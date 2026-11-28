@@ -1,0 +1,3754 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>重力加速度 g 随纬度与高度的动态变化 — 交互式物理实验室</title>
+  <style>
+    /* =========================================================================
+       顶级深空天文台美学设计令牌（零外部依赖，纯原生 CSS3）
+       ========================================================================= */
+    :root {
+      --bg-deep: #040812;
+      --bg-panel: rgba(11, 20, 38, 0.84);
+      --bg-card: rgba(16, 29, 54, 0.72);
+      --bg-canvas: #030711;
+      --border-dim: rgba(56, 189, 248, 0.14);
+      --border-bright: rgba(56, 189, 248, 0.34);
+      --border-specular: rgba(255, 255, 255, 0.09);
+      --text-main: #f1f7ff;
+      --text-sub: #9cb2d4;
+      --text-muted: #647c9e;
+
+      /* 高对比度天体物理矢量色板 */
+      --c-grav: #38bdf8;     /* 万有引力加速度 g_万：极光青 */
+      --c-cent: #fb7185;     /* 惯性离心效应 a_离：星云珊瑚红 */
+      --c-app: #34d399;      /* 表观重力加速度 g：翡翠荧光绿 */
+      --c-gold: #fbbf24;     /* 教学高亮/向心力/时间差：日冕琥珀金 */
+      --c-purple: #a78bfa;   /* 高空轨道/理论卡片：星云紫 */
+      --radius-lg: 18px;
+      --radius-md: 13px;
+      --radius-sm: 9px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100vh;
+      background-color: var(--bg-deep);
+      background-image:
+        radial-gradient(rgba(148, 163, 184, 0.07) 1px, transparent 1px),
+        radial-gradient(ellipse 70% 45% at 14% 6%, rgba(56, 189, 248, 0.13) 0%, transparent 60%),
+        radial-gradient(ellipse 65% 45% at 88% 14%, rgba(167, 139, 250, 0.10) 0%, transparent 60%),
+        radial-gradient(ellipse 75% 50% at 50% 92%, rgba(52, 211, 153, 0.08) 0%, transparent 65%);
+      background-size: 24px 24px, 100% 100%, 100% 100%, 100% 100%;
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      line-height: 1.55;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* 高级玻璃拟态面板（顶部高光边缘 + 柔和深邃阴影） */
+    .panel {
+      position: relative;
+      background: linear-gradient(160deg, rgba(14, 25, 46, 0.88) 0%, rgba(7, 13, 27, 0.94) 100%);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-dim);
+      border-top-color: rgba(125, 211, 252, 0.22);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow:
+        0 18px 44px rgba(0, 0, 0, 0.55),
+        0 2px 10px rgba(0, 0, 0, 0.35),
+        inset 0 1px 0 var(--border-specular);
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .panel:hover {
+      border-color: rgba(56, 189, 248, 0.24);
+    }
+
+    .sub-card {
+      background: var(--bg-card);
+      border: 1px solid rgba(56, 189, 248, 0.16);
+      border-radius: var(--radius-md);
+      padding: 13px 15px;
+    }
+
+    /* 板块标题行 */
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .section-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-main);
+      letter-spacing: 0.015em;
+    }
+
+    .title-bar {
+      width: 4px;
+      height: 18px;
+      border-radius: 99px;
+      display: inline-block;
+      box-shadow: 0 0 10px currentColor;
+    }
+
+    .section-sub {
+      font-size: 12.2px;
+      color: var(--text-sub);
+      margin-top: 3px;
+    }
+
+    /* ==================== 1. 顶部标题与场景预设 ==================== */
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+    }
+
+    .brand-icon {
+      width: 50px;
+      height: 50px;
+      border-radius: 14px;
+      background: radial-gradient(circle at 30% 25%, rgba(56, 189, 248, 0.32), rgba(52, 211, 153, 0.14) 70%, rgba(15, 23, 42, 0.9));
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      box-shadow: 0 0 24px rgba(56, 189, 248, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      background: linear-gradient(95deg, #bae6fd 0%, #ffffff 42%, #6ee7b7 82%, #fde68a 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .brand-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(8, 16, 33, 0.85);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      box-shadow: 0 0 18px rgba(52, 211, 153, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: #e2e8f0;
+    }
+
+    @keyframes pulseBeacon {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.32); opacity: 0.65; }
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--c-app);
+      box-shadow: 0 0 10px var(--c-app);
+      animation: pulseBeacon 2.4s ease-in-out infinite;
+    }
+
+    /* 6 大典型场景按钮网格 */
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 11px;
+      margin-bottom: 14px;
+    }
+
+    .preset-btn {
+      appearance: none;
+      position: relative;
+      text-align: left;
+      background: linear-gradient(155deg, rgba(18, 32, 59, 0.72), rgba(10, 19, 36, 0.85));
+      border: 1px solid rgba(56, 189, 248, 0.15);
+      border-radius: var(--radius-md);
+      padding: 11px 13px;
+      color: var(--text-main);
+      cursor: pointer;
+      transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      overflow: hidden;
+    }
+
+    .preset-btn::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 85% 15%, rgba(56, 189, 248, 0.14), transparent 65%);
+      opacity: 0;
+      transition: opacity 0.22s ease;
+    }
+
+    .preset-btn:hover {
+      background: linear-gradient(155deg, rgba(26, 46, 84, 0.88), rgba(14, 26, 48, 0.94));
+      border-color: rgba(56, 189, 248, 0.5);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+    }
+
+    .preset-btn:hover::before {
+      opacity: 1;
+    }
+
+    .preset-btn.active {
+      background: linear-gradient(145deg, rgba(14, 52, 82, 0.92), rgba(13, 38, 56, 0.94));
+      border-color: var(--c-grav);
+      box-shadow:
+        0 0 24px rgba(56, 189, 248, 0.26),
+        inset 0 1px 0 rgba(255, 255, 255, 0.16);
+      transform: translateY(-1px);
+    }
+
+    .preset-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .preset-icon-wrap {
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.24);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #7dd3fc;
+      flex-shrink: 0;
+    }
+
+    .preset-btn.active .preset-icon-wrap {
+      background: rgba(56, 189, 248, 0.24);
+      border-color: var(--c-grav);
+      color: #e0f2fe;
+    }
+
+    .preset-name {
+      font-size: 13.5px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .preset-meta {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-sub);
+      position: relative;
+      z-index: 1;
+    }
+
+    .preset-tag {
+      padding: 1px 6px;
+      border-radius: 99px;
+      font-size: 9.5px;
+      font-weight: 700;
+      background: rgba(251, 191, 36, 0.18);
+      color: #fde68a;
+      border: 1px solid rgba(251, 191, 36, 0.4);
+    }
+
+    /* 教学情境提示条 */
+    .teaching-banner {
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+      padding: 12px 15px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(90deg, rgba(14, 46, 74, 0.55), rgba(12, 28, 52, 0.45));
+      border: 1px solid rgba(56, 189, 248, 0.32);
+      border-left: 3.5px solid var(--c-grav);
+      font-size: 13px;
+      color: #e2eeff;
+      transition: all 0.25s ease;
+    }
+
+    .teaching-banner.highlight {
+      background: linear-gradient(90deg, rgba(74, 21, 38, 0.55), rgba(38, 16, 36, 0.45));
+      border-color: rgba(251, 113, 133, 0.48);
+      border-left-color: var(--c-cent);
+      color: #ffe4e6;
+    }
+
+    .banner-badge {
+      padding: 2px 9px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      background: rgba(56, 189, 248, 0.2);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      margin-top: 1px;
+    }
+
+    .teaching-banner.highlight .banner-badge {
+      background: rgba(251, 113, 133, 0.24);
+      color: #fda4af;
+      border-color: rgba(251, 113, 133, 0.45);
+    }
+
+    /* ==================== 2. 主交互区两栏网格 ==================== */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 7fr 5fr;
+      gap: 20px;
+      align-items: stretch;
+    }
+
+    /* Canvas 容器：深空观测视口边框与内阴影 */
+    .canvas-box {
+      position: relative;
+      width: 100%;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      background: var(--bg-canvas);
+      border: 1px solid rgba(56, 189, 248, 0.22);
+      box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.75), 0 4px 16px rgba(0, 0, 0, 0.35);
+    }
+
+    .canvas-box-earth {
+      height: 472px;
+    }
+
+    .canvas-box-chart {
+      height: 286px;
+    }
+
+    .canvas-box-drop {
+      height: 306px;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    #earth-canvas {
+      touch-action: none;
+      cursor: grab;
+    }
+
+    #earth-canvas:active {
+      cursor: grabbing;
+    }
+
+    .chart-canvas {
+      cursor: crosshair;
+    }
+
+    /* 画布内 HUD 浮层 */
+    .hud-overlay {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .hud-pill {
+      padding: 5px 11px;
+      border-radius: 8px;
+      background: rgba(4, 9, 20, 0.78);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(56, 189, 248, 0.26);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: #e2e8f0;
+      width: fit-content;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    }
+
+    .hud-right-badge {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      pointer-events: none;
+      padding: 5px 11px;
+      border-radius: 8px;
+      background: rgba(11, 22, 42, 0.84);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(56, 189, 248, 0.42);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #7dd3fc;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    }
+
+    .canvas-formula-pill {
+      position: absolute;
+      bottom: 12px;
+      left: 12px;
+      right: 12px;
+      pointer-events: none;
+      padding: 7px 12px;
+      border-radius: 9px;
+      background: rgba(4, 9, 20, 0.84);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(56, 189, 248, 0.34);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: #f1f5f9;
+      width: fit-content;
+      max-width: calc(100% - 24px);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+    }
+
+    /* 画布底部工具开关条 */
+    .earth-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 13px;
+      padding-top: 13px;
+      border-top: 1px solid rgba(56, 189, 248, 0.14);
+    }
+
+    .toggle-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .toggle-btn {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid rgba(56, 189, 248, 0.24);
+      background: rgba(15, 28, 52, 0.85);
+      color: var(--text-sub);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .toggle-btn:hover {
+      background: rgba(25, 45, 82, 0.95);
+      color: var(--text-main);
+      border-color: rgba(56, 189, 248, 0.45);
+    }
+
+    .toggle-btn.on {
+      background: rgba(56, 189, 248, 0.18);
+      border-color: var(--c-grav);
+      color: #e0f2fe;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.15);
+    }
+
+    .toggle-btn.on-gold {
+      background: rgba(251, 191, 36, 0.18);
+      border-color: var(--c-gold);
+      color: #fef3c7;
+      box-shadow: 0 0 12px rgba(251, 191, 36, 0.15);
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--text-muted);
+      transition: all 0.2s ease;
+    }
+
+    .toggle-btn.on .status-dot {
+      background: var(--c-grav);
+      box-shadow: 0 0 8px var(--c-grav);
+    }
+
+    .toggle-btn.on-gold .status-dot {
+      background: var(--c-gold);
+      box-shadow: 0 0 8px var(--c-gold);
+    }
+
+    /* 图例条 */
+    .legend-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+      font-size: 12px;
+      color: var(--text-sub);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-swatch {
+      width: 15px;
+      height: 3.5px;
+      border-radius: 2px;
+      box-shadow: 0 0 6px currentColor;
+    }
+
+    /* ==================== 3. 右侧控制面板与物理仪表盘 ==================== */
+    .right-column {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 11px;
+    }
+
+    .metric-card {
+      background: linear-gradient(155deg, rgba(17, 31, 58, 0.82), rgba(10, 19, 37, 0.88));
+      border: 1px solid rgba(56, 189, 248, 0.16);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: border-color 0.2s ease;
+    }
+
+    .metric-card:hover {
+      border-color: rgba(56, 189, 248, 0.35);
+    }
+
+    .metric-card.primary {
+      grid-column: span 2;
+      background: linear-gradient(135deg, rgba(13, 44, 62, 0.92), rgba(11, 22, 42, 0.95));
+      border-color: rgba(52, 211, 153, 0.45);
+      box-shadow: inset 0 1px 0 rgba(52, 211, 153, 0.2), 0 6px 20px rgba(0, 0, 0, 0.28);
+    }
+
+    .metric-label {
+      font-size: 11.5px;
+      color: var(--text-sub);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .metric-val-row {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      margin-top: 5px;
+    }
+
+    .metric-val {
+      font-family: var(--font-mono);
+      font-size: 20.5px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .metric-card.primary .metric-val {
+      font-size: 32px;
+      color: var(--c-app);
+      text-shadow: 0 0 22px rgba(52, 211, 153, 0.32);
+    }
+
+    .metric-unit {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-sub);
+    }
+
+    .metric-foot {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 5px;
+    }
+
+    .pct-bar-bg {
+      width: 100%;
+      height: 6px;
+      border-radius: 99px;
+      background: rgba(4, 9, 20, 0.92);
+      border: 1px solid rgba(56, 189, 248, 0.14);
+      margin-top: 9px;
+      overflow: hidden;
+    }
+
+    .pct-bar-fill {
+      height: 100%;
+      border-radius: 99px;
+      background: linear-gradient(90deg, var(--c-grav), var(--c-app));
+      box-shadow: 0 0 10px rgba(52, 211, 153, 0.5);
+      transition: width 0.2s ease;
+    }
+
+    /* 控制滑块与输入控件 */
+    .control-block {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      padding-bottom: 13px;
+      border-bottom: 1px solid rgba(56, 189, 248, 0.12);
+    }
+
+    .control-block:last-child {
+      padding-bottom: 0;
+      border-bottom: none;
+    }
+
+    .control-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .control-val-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+    }
+
+    .step-btn {
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      background: rgba(16, 30, 56, 0.9);
+      color: var(--text-main);
+      font-family: var(--font-mono);
+      font-size: 14px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s ease;
+    }
+
+    .step-btn:hover {
+      background: rgba(28, 52, 94, 0.95);
+      border-color: var(--c-grav);
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.25);
+    }
+
+    /* 自定义原生 range 滑块（支持 JS 动态填充左侧发光轨道） */
+    input[type="range"].sci-range {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 99px;
+      background: #162544;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"].sci-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #e0f2fe;
+      border: 3px solid var(--c-grav);
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.9);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    input[type="range"].sci-range::-webkit-slider-thumb:hover {
+      transform: scale(1.18);
+      box-shadow: 0 0 16px rgba(56, 189, 248, 1);
+    }
+
+    input[type="range"].sci-range::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #e0f2fe;
+      border: 3px solid var(--c-grav);
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.9);
+    }
+
+    input[type="range"].sci-range-gold::-webkit-slider-thumb {
+      background: #fef3c7;
+      border-color: var(--c-gold);
+      box-shadow: 0 0 12px rgba(251, 191, 36, 0.9);
+    }
+    input[type="range"].sci-range-gold::-moz-range-thumb {
+      background: #fef3c7;
+      border-color: var(--c-gold);
+      box-shadow: 0 0 12px rgba(251, 191, 36, 0.9);
+    }
+
+    input[type="range"].sci-range-green::-webkit-slider-thumb {
+      background: #ecfdf5;
+      border-color: var(--c-app);
+      box-shadow: 0 0 12px rgba(52, 211, 153, 0.9);
+    }
+    input[type="range"].sci-range-green::-moz-range-thumb {
+      background: #ecfdf5;
+      border-color: var(--c-app);
+      box-shadow: 0 0 12px rgba(52, 211, 153, 0.9);
+    }
+
+    .range-ticks {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--text-muted);
+    }
+
+    /* 胶囊分段开关 */
+    .segmented {
+      display: inline-flex;
+      padding: 3px;
+      border-radius: 9px;
+      background: rgba(5, 10, 22, 0.9);
+      border: 1px solid rgba(56, 189, 248, 0.18);
+      gap: 3px;
+    }
+
+    .seg-btn {
+      appearance: none;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-sub);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 4.5px 11px;
+      border-radius: 6.5px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .seg-btn:hover {
+      color: var(--text-main);
+    }
+
+    .seg-btn.active {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.26), rgba(56, 189, 248, 0.14));
+      border-color: rgba(56, 189, 248, 0.52);
+      color: #e0f2fe;
+      box-shadow: 0 2px 8px rgba(56, 189, 248, 0.16);
+    }
+
+    .seg-btn.active-gold {
+      background: linear-gradient(135deg, rgba(251, 191, 36, 0.24), rgba(251, 191, 36, 0.12));
+      border-color: rgba(251, 191, 36, 0.52);
+      color: #fef3c7;
+      box-shadow: 0 2px 8px rgba(251, 191, 36, 0.14);
+    }
+
+    .alt-input-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .num-input-wrap {
+      display: inline-flex;
+      align-items: center;
+      background: rgba(5, 10, 22, 0.92);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      border-radius: 8px;
+      padding: 4px 9px;
+      flex-shrink: 0;
+    }
+
+    .num-input {
+      width: 68px;
+      background: transparent;
+      border: none;
+      color: var(--c-gold);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      text-align: right;
+      outline: none;
+    }
+
+    .quick-alt-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .mini-chip {
+      appearance: none;
+      padding: 3.5px 9px;
+      border-radius: 6px;
+      border: 1px solid rgba(56, 189, 248, 0.16);
+      background: rgba(15, 28, 52, 0.78);
+      color: var(--text-sub);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .mini-chip:hover {
+      border-color: var(--c-gold);
+      color: #fef3c7;
+      background: rgba(251, 191, 36, 0.16);
+      transform: translateY(-1px);
+    }
+
+    /* 重量三格对比盒 */
+    .weight-compare-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      text-align: center;
+      background: rgba(5, 10, 22, 0.85);
+      border: 1px solid rgba(56, 189, 248, 0.16);
+      border-radius: var(--radius-md);
+      padding: 11px 8px;
+    }
+
+    .wc-title {
+      font-size: 11px;
+      color: var(--text-sub);
+    }
+
+    .wc-val {
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 800;
+      margin-top: 3px;
+    }
+
+    .wc-sub {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* ==================== 4. 双联动函数曲线区 ==================== */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 20px;
+    }
+
+    /* ==================== 5. 自由落体对比实验室 + 底层公式 ==================== */
+    .bottom-grid {
+      display: grid;
+      grid-template-columns: 5fr 7fr;
+      gap: 20px;
+      align-items: stretch;
+    }
+
+    .drop-layout {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 13px;
+      align-items: stretch;
+    }
+
+    .drop-stats {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .drop-ball-card {
+      background: rgba(15, 28, 52, 0.76);
+      border: 1px solid rgba(56, 189, 248, 0.16);
+      border-left-width: 3.5px;
+      border-radius: var(--radius-sm);
+      padding: 9px 11px;
+    }
+
+    .drop-ball-card.std {
+      border-left-color: var(--c-grav);
+    }
+
+    .drop-ball-card.cur {
+      border-left-color: var(--c-app);
+    }
+
+    .drop-stat-line {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      margin-top: 4px;
+    }
+
+    /* 放大镜差异高亮卡 */
+    .magnifier-card {
+      background: linear-gradient(145deg, rgba(52, 40, 12, 0.58), rgba(15, 28, 52, 0.88));
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      border-radius: var(--radius-sm);
+      padding: 10px 11px;
+      box-shadow: inset 0 1px 0 rgba(251, 191, 36, 0.16);
+    }
+
+    .action-btn-row {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 8px;
+    }
+
+    .btn-primary {
+      appearance: none;
+      border: none;
+      border-radius: var(--radius-sm);
+      padding: 9.5px 12px;
+      background: linear-gradient(135deg, #38bdf8 0%, #34d399 100%);
+      color: #03101c;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 4px 16px rgba(52, 211, 153, 0.28);
+      transition: transform 0.14s ease, filter 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.08);
+      box-shadow: 0 6px 22px rgba(52, 211, 153, 0.4);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.97);
+    }
+
+    .btn-secondary {
+      appearance: none;
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      border-radius: var(--radius-sm);
+      padding: 9.5px 12px;
+      background: rgba(16, 30, 56, 0.9);
+      color: var(--text-main);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn-secondary:hover {
+      background: rgba(26, 48, 88, 0.95);
+      border-color: var(--c-grav);
+    }
+
+    /* ==================== 6. 纯 HTML/CSS 数学公式与易错辨析 ==================== */
+    .formula-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 11px;
+      margin-bottom: 13px;
+    }
+
+    .formula-card {
+      background: linear-gradient(160deg, rgba(10, 19, 37, 0.88), rgba(6, 12, 25, 0.94));
+      border: 1px solid rgba(56, 189, 248, 0.16);
+      border-top-width: 3px;
+      border-radius: var(--radius-md);
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .formula-box {
+      background: #040812;
+      border: 1px solid rgba(56, 189, 248, 0.16);
+      border-radius: 8px;
+      padding: 10px 8px;
+      text-align: center;
+      font-family: "Times New Roman", Cambria, Georgia, serif;
+      font-size: 15.5px;
+      color: #f8fafc;
+      overflow-x: auto;
+      white-space: nowrap;
+      box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.5);
+    }
+
+    /* 纯 CSS 数学分数线排版 */
+    .frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 3px;
+      font-size: 0.9em;
+    }
+
+    .frac .num {
+      border-bottom: 1px solid currentColor;
+      padding: 0 4px 2px;
+      line-height: 1.15;
+    }
+
+    .frac .den {
+      padding: 2px 4px 0;
+      line-height: 1.15;
+    }
+
+    .sqrt {
+      display: inline-flex;
+      align-items: stretch;
+    }
+
+    .sqrt-rad {
+      font-size: 1.15em;
+      line-height: 1;
+      margin-right: 1px;
+    }
+
+    .sqrt-body {
+      border-top: 1px solid currentColor;
+      padding: 1px 3px 0;
+    }
+
+    .notes-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 11px;
+    }
+
+    .note-card {
+      background: rgba(15, 28, 52, 0.65);
+      border: 1px solid rgba(56, 189, 248, 0.16);
+      border-radius: var(--radius-md);
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .note-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .note-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .note-body {
+      font-size: 12.2px;
+      color: #cbd5e1;
+      line-height: 1.6;
+    }
+
+    .footer-note {
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--text-muted);
+      padding: 4px 0 10px;
+    }
+
+    /* 颜色辅助类 */
+    .c-grav { color: var(--c-grav); }
+    .c-cent { color: var(--c-cent); }
+    .c-app  { color: var(--c-app); }
+    .c-gold { color: var(--c-gold); }
+    .c-purp { color: var(--c-purple); }
+    .mono   { font-family: var(--font-mono); }
+
+    /* ==================== 响应式自适应断点 ==================== */
+    @media (max-width: 1180px) {
+      .preset-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+      .main-grid,
+      .bottom-grid {
+        grid-template-columns: 1fr;
+      }
+      .formula-grid,
+      .notes-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 860px) {
+      .charts-grid {
+        grid-template-columns: 1fr;
+      }
+      .drop-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .app-container {
+        padding: 10px;
+        gap: 12px;
+      }
+      .panel {
+        padding: 13px;
+      }
+      .preset-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .brand-title {
+        font-size: 17px;
+      }
+      .canvas-box-earth {
+        height: 360px;
+      }
+      .canvas-box-chart {
+        height: 250px;
+      }
+      .metrics-grid {
+        grid-template-columns: 1fr;
+      }
+      .metric-card.primary {
+        grid-column: span 1;
+      }
+      .weight-compare-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+
+    <!-- ==================== 模块 1：顶部标题与六大典型场景预设 ==================== -->
+    <header class="panel">
+      <div class="header-top">
+        <div class="brand-group">
+          <div class="brand-icon" aria-hidden="true">
+            <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
+              <circle cx="16" cy="16" r="10.5" stroke="#38bdf8" stroke-width="1.8" />
+              <ellipse cx="16" cy="16" rx="10.5" ry="3.8" stroke="#38bdf8" stroke-opacity="0.6" stroke-dasharray="2.5 2" stroke-width="1.2" />
+              <line x1="16" y1="2" x2="16" y2="30" stroke="#94a8c8" stroke-width="1.2" />
+              <circle cx="23.5" cy="9.5" r="2.5" fill="#34d399" />
+              <line x1="23.5" y1="9.5" x2="18.2" y2="14.1" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round" />
+              <line x1="23.5" y1="9.5" x2="28.2" y2="9.5" stroke="#fb7185" stroke-width="1.8" stroke-linecap="round" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="brand-title">重力加速度 g 随纬度与高度的动态变化</h1>
+            <p class="section-sub">高中物理交互式实验室 · 宇宙惯性系矢量分解（g<sub>万</sub> = g + a<sub>向</sub>）与 WGS84 动态演示</p>
+          </div>
+        </div>
+        <div class="brand-badge">
+          <span class="pulse-dot"></span>
+          <span>标准重力 g<sub>0</sub> = 9.80665 m/s²</span>
+        </div>
+      </div>
+
+      <!-- 六大典型场景一键预设 -->
+      <div class="preset-grid" id="preset-grid"></div>
+
+      <!-- 教学情境提示条 -->
+      <div class="teaching-banner" id="teaching-banner">
+        <span class="banner-badge" id="banner-badge">教学要点</span>
+        <div id="banner-text"></div>
+      </div>
+    </header>
+
+    <!-- ==================== 模块 2 & 3：地球剖面动态主画布 + 控制仪表盘 ==================== -->
+    <section class="main-grid">
+
+      <!-- 左侧：地球剖面动态受力与矢量合成（Canvas 1） -->
+      <div class="panel" style="display:flex; flex-direction:column;">
+        <div class="section-head">
+          <div>
+            <div class="section-title">
+              <span class="title-bar" style="background:var(--c-grav);"></span>
+              地球剖面动态受力与参考系视角
+            </div>
+            <div class="section-sub">拖动观测点调纬度 · 对比「宇宙惯性系分解」与「地面非惯性系合成」</div>
+          </div>
+          <div class="segmented" role="group" aria-label="参考系切换">
+            <button type="button" class="seg-btn active" id="frame-inertial">🔭 宇宙惯性系（分解）</button>
+            <button type="button" class="seg-btn" id="frame-noninertial">🌍 地面非惯性系（合成）</button>
+          </div>
+        </div>
+
+        <div class="canvas-box canvas-box-earth" id="earth-canvas-box">
+          <canvas id="earth-canvas" width="760" height="460"></canvas>
+
+          <div class="hud-overlay">
+            <div class="hud-pill">
+              纬度 φ = <span class="c-grav" id="hud-lat">39.9°</span>
+              &nbsp;|&nbsp;
+              高度 h = <span class="c-gold" id="hud-alt">0.05 km</span>
+            </div>
+            <div class="hud-pill">
+              铅垂线真实偏角 α = <span class="c-app" id="hud-alpha">0.189°</span>
+              <span style="color:#647b9e;">（最大约 0.19°）</span>
+            </div>
+          </div>
+
+          <div class="hud-right-badge" id="hud-mode-badge">🔭 宇宙惯性系 · 万有引力分解</div>
+          <div class="canvas-formula-pill" id="canvas-formula-pill">
+            宇宙惯性系（力的分解）：<span class="c-grav">g万 (母矢量)</span> = <span class="c-app">g (重力)</span> + <span class="c-gold">a向 (指向地轴圆心 O')</span>
+          </div>
+        </div>
+
+        <div class="earth-toolbar">
+          <div class="toggle-group">
+            <button type="button" class="toggle-btn on-gold" id="btn-exaggerate">
+              <span class="status-dot"></span>
+              <span>夸大扁率与偏角：开</span>
+            </button>
+            <button type="button" class="toggle-btn on" id="btn-rotate">
+              <span class="status-dot"></span>
+              <span>自转动画：播放中</span>
+            </button>
+            <button type="button" class="toggle-btn on" id="btn-para">
+              <span class="status-dot"></span>
+              <span>平行四边形辅助线：开</span>
+            </button>
+          </div>
+
+          <div class="legend-row">
+            <span class="legend-item"><span class="legend-swatch" style="background:var(--c-grav);"></span><span id="legend-grav-text">万有引力 <strong class="c-grav mono">g<sub>万</sub></strong>（对角线）</span></span>
+            <span class="legend-item"><span class="legend-swatch" id="legend-cent-swatch" style="background:var(--c-gold);"></span><span id="legend-cent-text">自转向心 <strong class="c-gold mono">a<sub>向</sub></strong>（指向地轴）</span></span>
+            <span class="legend-item"><span class="legend-swatch" style="background:var(--c-app);"></span><span id="legend-app-text">表观重力 <strong class="c-app mono">g</strong>（分矢量）</span></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右侧：实时物理仪表盘 + 参数交互控制 -->
+      <div class="right-column">
+
+        <!-- 实时物理读数仪表盘 -->
+        <div class="panel">
+          <div class="section-head" style="margin-bottom:10px;">
+            <div class="section-title">
+              <span class="title-bar" style="background:var(--c-app);"></span>
+              实时物理仪表盘（WGS84）
+            </div>
+            <span class="mono" style="font-size:11px; color:var(--text-muted);">精确至 0.0001 m/s²</span>
+          </div>
+
+          <div class="metrics-grid">
+            <!-- 主卡片：表观重力加速度 g -->
+            <div class="metric-card primary">
+              <div class="metric-label">
+                <span>表观重力加速度 g(φ, h)</span>
+                <span class="mono c-app" id="read-pct-badge">99.95% g₀</span>
+              </div>
+              <div class="metric-val-row">
+                <span class="metric-val" id="read-g">9.8017</span>
+                <span class="metric-unit">m/s²</span>
+                <span class="mono" style="font-size:12px; color:#94a8c8; margin-left:auto;" id="read-g-diff">较 g₀ -0.0050</span>
+              </div>
+              <div class="pct-bar-bg">
+                <div class="pct-bar-fill" id="read-pct-bar" style="width:99.95%;"></div>
+              </div>
+            </div>
+
+            <!-- 万有引力加速度 g_万 -->
+            <div class="metric-card">
+              <div class="metric-label">
+                <span>万有引力加速度 g<sub>万</sub></span>
+              </div>
+              <div class="metric-val-row">
+                <span class="metric-val c-grav" id="read-g-grav">9.8216</span>
+                <span class="metric-unit">m/s²</span>
+              </div>
+              <div class="metric-foot">指向地心 O</div>
+            </div>
+
+            <!-- 向心/离心加速度分量 -->
+            <div class="metric-card">
+              <div class="metric-label">
+                <span id="label-a-cent">自转向心加速度 a<sub>向</sub></span>
+              </div>
+              <div class="metric-val-row">
+                <span class="metric-val c-gold" id="read-a-cent">0.0260</span>
+                <span class="metric-unit">m/s²</span>
+              </div>
+              <div class="metric-foot" id="read-a-cent-note">指向地轴圆心 O' · ω²(R+h)cosφ</div>
+            </div>
+
+            <!-- 重力方向偏角 α -->
+            <div class="metric-card">
+              <div class="metric-label">
+                <span>重力方向偏角 α</span>
+              </div>
+              <div class="metric-val-row">
+                <span class="metric-val c-gold" id="read-alpha">0.189</span>
+                <span class="metric-unit">°</span>
+              </div>
+              <div class="metric-foot">真实最大偏角 ≈ 0.19° (45°)</div>
+            </div>
+
+            <!-- 当前地心距 R(φ)+h -->
+            <div class="metric-card">
+              <div class="metric-label">
+                <span>当前地心距 R(φ)+h</span>
+              </div>
+              <div class="metric-val-row">
+                <span class="metric-val c-purp" id="read-dist">6369.4</span>
+                <span class="metric-unit">km</span>
+              </div>
+              <div class="metric-foot" id="read-radius-note">地表半径 R = 6369.4 km</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 交互参数控制面板 -->
+        <div class="panel" style="display:flex; flex-direction:column; gap:14px; flex:1;">
+          <!-- 1. 纬度控制 -->
+          <div class="control-block">
+            <div class="control-head">
+              <label for="slider-lat">地理纬度 <span class="mono c-grav">φ</span> <span style="font-size:11px; color:var(--text-muted); font-weight:400;">(0°赤道 → 90°北极)</span></label>
+              <div class="control-val-group">
+                <button type="button" class="step-btn" id="btn-lat-dec" title="减少 0.5°">−</button>
+                <span class="c-grav" id="disp-lat" style="min-width:52px; text-align:right; font-weight:700;">39.9°</span>
+                <button type="button" class="step-btn" id="btn-lat-inc" title="增加 0.5°">+</button>
+              </div>
+            </div>
+            <input type="range" id="slider-lat" class="sci-range" min="0" max="90" step="0.1" value="39.9" />
+            <div class="range-ticks">
+              <span>0° 赤道</span><span>30°</span><span>45°</span><span>60°</span><span>90° 北极</span>
+            </div>
+          </div>
+
+          <!-- 2. 高度控制（双量程模式 + 快速按钮） -->
+          <div class="control-block">
+            <div class="control-head">
+              <label for="slider-alt">海拔 / 轨道高度 <span class="mono c-gold">h</span></label>
+              <div class="segmented">
+                <button type="button" class="seg-btn active-gold" id="mode-near">近地 0~100 km</button>
+                <button type="button" class="seg-btn" id="mode-space">太空 0~36000 km</button>
+              </div>
+            </div>
+
+            <div class="alt-input-row">
+              <input type="range" id="slider-alt" class="sci-range sci-range-gold" min="0" max="1000" step="1" value="0" />
+              <div class="num-input-wrap">
+                <input type="number" id="input-alt" class="num-input" min="0" max="36000" step="0.05" value="0.05" />
+                <span class="mono" style="font-size:11px; color:var(--text-sub); margin-left:4px;">km</span>
+              </div>
+            </div>
+
+            <div class="quick-alt-row" id="quick-alt-row">
+              <button type="button" class="mini-chip" data-alt="0">海平面 0km</button>
+              <button type="button" class="mini-chip" data-alt="8.85">珠峰 8.85km</button>
+              <button type="button" class="mini-chip" data-alt="100">卡门线 100km</button>
+              <button type="button" class="mini-chip" data-alt="400">空间站 400km</button>
+              <button type="button" class="mini-chip" data-alt="20200">中轨 20200km</button>
+              <button type="button" class="mini-chip" data-alt="35786">同步 35786km</button>
+            </div>
+          </div>
+
+          <!-- 3. 物体质量与视重对比（赤道 vs 北极 vs 当前） -->
+          <div class="control-block">
+            <div class="control-head">
+              <label for="slider-mass">测试物体质量 <span class="mono c-app">m</span></label>
+              <span class="mono c-app" id="disp-mass" style="font-weight:700;">60 kg</span>
+            </div>
+            <input type="range" id="slider-mass" class="sci-range sci-range-green" min="1" max="200" step="1" value="60" />
+
+            <div class="weight-compare-grid">
+              <div>
+                <div class="wc-title">当前视重 G = mg</div>
+                <div class="wc-val c-app" id="wc-cur">588.10 N</div>
+                <div class="wc-sub" id="wc-cur-vs-eq">较赤道 +1.28 N</div>
+              </div>
+              <div style="border-left:1px solid var(--border-dim); border-right:1px solid var(--border-dim);">
+                <div class="wc-title">赤道海平面 G<sub>赤</sub></div>
+                <div class="wc-val c-gold" id="wc-eq">586.82 N</div>
+                <div class="wc-sub">0° · 0 km 最轻</div>
+              </div>
+              <div>
+                <div class="wc-title">北极点视重 G<sub>极</sub></div>
+                <div class="wc-val c-grav" id="wc-pole">589.93 N</div>
+                <div class="wc-sub" id="wc-pole-diff">极−赤 = +3.11 N</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 模块 4：双联动函数曲线图（Canvas 2 & Canvas 3） ==================== -->
+    <section class="charts-grid">
+
+      <!-- 左图：海平面重力加速度 g 随纬度 φ 变化曲线 -->
+      <div class="panel">
+        <div class="section-head">
+          <div>
+            <div class="section-title">
+              <span class="title-bar" style="background:var(--c-grav);"></span>
+              海平面重力加速度 g 随纬度 φ 变化曲线
+            </div>
+            <div class="section-sub">拆分展示自转离心贡献（~65%，0.0339 m/s²）与地球扁率贡献（~35%，0.0180 m/s²）· 点击曲线跳转纬度</div>
+          </div>
+        </div>
+        <div class="canvas-box canvas-box-chart" id="chart-lat-box">
+          <canvas id="chart-lat" class="chart-canvas" width="640" height="280"></canvas>
+        </div>
+      </div>
+
+      <!-- 右图：重力加速度 g 随高度 h 衰减曲线 -->
+      <div class="panel">
+        <div class="section-head">
+          <div>
+            <div class="section-title">
+              <span class="title-bar" style="background:var(--c-cent);"></span>
+              重力加速度 g 随高度 h 平方反比衰减曲线
+            </div>
+            <div class="section-sub">标注珠峰、空间站、中轨卫星与同步轨道 · 点击曲线跳转高度</div>
+          </div>
+          <div class="segmented">
+            <button type="button" class="seg-btn active" id="scale-log">对数坐标</button>
+            <button type="button" class="seg-btn" id="scale-lin">线性坐标</button>
+          </div>
+        </div>
+        <div class="canvas-box canvas-box-chart" id="chart-alt-box">
+          <canvas id="chart-alt" class="chart-canvas" width="640" height="280"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 模块 5 & 6：100m 自由落体双球对比 + 物理公式与易错辨析 ==================== -->
+    <section class="bottom-grid">
+
+      <!-- 模块 5：100 m 自由落体双球对比实验室（Canvas 4） -->
+      <div class="panel" style="display:flex; flex-direction:column;">
+        <div class="section-head">
+          <div>
+            <div class="section-title">
+              <span class="title-bar" style="background:var(--c-gold);"></span>
+              100 m 自由落体双球对比实验室
+            </div>
+            <div class="section-sub">真空玻璃下落管同时释放：左侧标准 g<sub>0</sub> vs 右侧当前位置 g</div>
+          </div>
+          <div class="segmented">
+            <button type="button" class="seg-btn active" id="drop-speed-1x">1× 实时</button>
+            <button type="button" class="seg-btn" id="drop-speed-slow">0.25× 慢放</button>
+          </div>
+        </div>
+
+        <div class="drop-layout" style="flex:1;">
+          <div class="canvas-box canvas-box-drop" id="drop-canvas-box">
+            <canvas id="drop-canvas" width="320" height="300"></canvas>
+          </div>
+
+          <div class="drop-stats">
+            <div class="drop-ball-card std">
+              <div style="font-size:12px; font-weight:700;" class="c-grav">左管：标准重力 (9.8067 m/s²)</div>
+              <div class="drop-stat-line"><span style="color:var(--text-sub);">下落距离 y₁</span><span id="drop-y1">0.00 m</span></div>
+              <div class="drop-stat-line"><span style="color:var(--text-sub);">瞬时速度 v₁</span><span id="drop-v1">0.00 m/s</span></div>
+              <div class="drop-stat-line"><span style="color:var(--text-sub);">下落用时 t₁</span><span class="c-grav" id="drop-t1">0.000 s</span></div>
+            </div>
+
+            <div class="drop-ball-card cur">
+              <div style="font-size:12px; font-weight:700;" class="c-app">右管：当前位置 (<span id="drop-g-label">9.8017</span> m/s²)</div>
+              <div class="drop-stat-line"><span style="color:var(--text-sub);">下落距离 y₂</span><span id="drop-y2">0.00 m</span></div>
+              <div class="drop-stat-line"><span style="color:var(--text-sub);">瞬时速度 v₂</span><span id="drop-v2">0.00 m/s</span></div>
+              <div class="drop-stat-line"><span style="color:var(--text-sub);">下落用时 t₂</span><span class="c-app" id="drop-t2">0.000 s</span></div>
+            </div>
+
+            <!-- 放大镜差异对比卡 -->
+            <div class="magnifier-card">
+              <div style="font-size:11.5px; font-weight:700; color:var(--c-gold); margin-bottom:4px;">
+                🔍 精细放大镜对比（100 m 终点）
+              </div>
+              <div class="drop-stat-line">
+                <span style="color:#fde68a;">落地时间差 Δt</span>
+                <span class="c-gold" style="font-weight:800;" id="drop-dt">+1.1 ms</span>
+              </div>
+              <div class="drop-stat-line">
+                <span style="color:#fde68a;">首球落地高度差 Δy</span>
+                <span class="c-gold" style="font-weight:800;" id="drop-dy">0.05 m</span>
+              </div>
+              <div style="font-size:11px; color:#cbd5e1; margin-top:4px;" id="drop-msg">准备就绪，点击「释放下落」开始对比</div>
+            </div>
+
+            <div class="action-btn-row">
+              <button type="button" class="btn-primary" id="btn-drop-toggle">释放下落</button>
+              <button type="button" class="btn-secondary" id="btn-drop-reset">重置</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 模块 6：底层物理公式与课堂易错辨析卡片 -->
+      <div class="panel" style="display:flex; flex-direction:column; justify-content:space-between;">
+        <div class="section-head">
+          <div>
+            <div class="section-title">
+              <span class="title-bar" style="background:var(--c-purple);"></span>
+              核心物理公式与高中课堂易错辨析
+            </div>
+            <div class="section-sub">纯 HTML/CSS 数学公式排版 · 紧扣新课标万有引力与重力核心考点</div>
+          </div>
+        </div>
+
+        <!-- 三大核心公式 -->
+        <div class="formula-grid">
+          <div class="formula-card" style="border-top-color:var(--c-grav);">
+            <div style="font-size:12.5px; font-weight:700;" class="c-grav">① WGS84 / Somigliana 纬度公式</div>
+            <div class="formula-box">
+              <i>g</i><sub>s</sub>(<i>φ</i>) = <i>g</i><sub>赤</sub>
+              <span class="frac">
+                <span class="num">1 + <i>k</i> sin²<i>φ</i></span>
+                <span class="den">
+                  <span class="sqrt"><span class="sqrt-rad">√</span><span class="sqrt-body">1 − <i>e</i>² sin²<i>φ</i></span></span>
+                </span>
+              </span>
+            </div>
+            <div style="font-size:11.5px; color:var(--text-sub); line-height:1.5;">
+              <i>g</i><sub>赤</sub> = 9.7803 m/s²，<i>g</i><sub>极</sub> = 9.8322 m/s²，<i>k</i> = 0.001932，偏心率平方 <i>e</i>² = 0.006694。
+            </div>
+          </div>
+
+          <div class="formula-card" style="border-top-color:var(--c-gold);">
+            <div style="font-size:12.5px; font-weight:700;" class="c-gold">② 宇宙惯性系矢量分解式</div>
+            <div class="formula-box">
+              <i><b>g</b></i><sub>万</sub> = <i><b>g</b></i> + <i><b>a</b></i><sub>向</sub> ， <i>a</i><sub>向</sub> = <i>ω</i>²(<i>R</i> + <i>h</i>)cos <i>φ</i>
+            </div>
+            <div style="font-size:11.5px; color:var(--text-sub); line-height:1.5;">
+              在宇宙惯性系中，万有引力分解为沿铅垂线的重力 <i><b>g</b></i> 与垂直指向地轴圆心 <i>O'</i> 的自转向心力 <i><b>a</b></i><sub>向</sub>。
+            </div>
+          </div>
+
+          <div class="formula-card" style="border-top-color:var(--c-app);">
+            <div style="font-size:12.5px; font-weight:700;" class="c-app">③ 高度平方反比修正公式</div>
+            <div class="formula-box">
+              <i>g</i>(<i>φ</i>, <i>h</i>) = <i>g</i><sub>s</sub>(<i>φ</i>) ·
+              <span style="font-size:1.15em;">[</span>
+              <span class="frac">
+                <span class="num"><i>R</i>(<i>φ</i>)</span>
+                <span class="den"><i>R</i>(<i>φ</i>) + <i>h</i></span>
+              </span>
+              <span style="font-size:1.15em;">]</span><sup>2</sup>
+            </div>
+            <div style="font-size:11.5px; color:var(--text-sub); line-height:1.5;">
+              由 <i>GM</i> = <i>g</i><sub>s</sub><i>R</i>² 导出。当 <i>h</i> ≪ <i>R</i> 时可近似为 <i>g</i>(<i>h</i>) ≈ <i>g</i><sub>s</sub>(1 − 2<i>h</i>/<i>R</i>)，每升高 1 km 减小约 0.0031 m/s²。
+            </div>
+          </div>
+        </div>
+
+        <!-- 三大课堂易错辨析 -->
+        <div class="notes-grid">
+          <div class="note-card">
+            <div class="note-head c-grav">
+              <span class="note-num" style="background:rgba(56,189,248,0.2); border:1px solid rgba(56,189,248,0.4);">01</span>
+              <span>两极比赤道重：自转 vs 扁率谁占主导？</span>
+            </div>
+            <p class="note-body">
+              北极重力比赤道大 <strong class="mono c-grav">0.0519 m/s²</strong>（约 0.53%）。其中<strong class="c-cent">自转离心效应占约 65%</strong>（0.0339 m/s²），<strong class="c-grav">地球扁率（极半径短 21.4 km）占约 35%</strong>（0.0180 m/s²）。同一 60 kg 物体在北极称重比赤道重约 3.11 N。
+            </p>
+          </div>
+
+          <div class="note-card">
+            <div class="note-head c-gold">
+              <span class="note-num" style="background:rgba(251,191,36,0.2); border:1px solid rgba(251,191,36,0.4);">02</span>
+              <span>易错点：空间站里“没有重力”吗？</span>
+            </div>
+            <p class="note-body">
+              <strong class="c-cent">绝对不是！</strong>在 400 km 高空的中国空间站，重力加速度仍有 <strong class="mono c-app">8.68 m/s²</strong>（约为地表的 88.5%）。宇航员漂浮是因为万有引力<strong>完全提供绕地圆周运动的向心力</strong>，处于“完全失重”状态。
+            </p>
+          </div>
+
+          <div class="note-card">
+            <div class="note-head c-app">
+              <span class="note-num" style="background:rgba(52,211,153,0.2); border:1px solid rgba(52,211,153,0.4);">03</span>
+              <span>宇宙惯性系 vs 地面非惯性系视角</span>
+            </div>
+            <p class="note-body">
+              <strong>宇宙惯性系（力的分解）：</strong>物体随地球绕地轴做圆周运动，万有引力 <i><b>F</b></i><sub>万</sub> 为母矢量（平行四边形对角线），按效果分解为指向地轴圆心 <i>O'</i> 的<strong>自转向心力 <i><b>F</b></i><sub>向</sub></strong> 与使物体紧压地面的<strong>重力 <i><b>G</b></i></strong>；<strong>地面非惯性系</strong>则引入虚拟离心力，视作 <i><b>G</b></i> = <i><b>F</b></i><sub>万</sub> + <i><b>F</b></i><sub>离</sub>。
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer-note">
+      WGS84 参数：a = 6378.137 km · b = 6356.752 km · ω = 7.292115×10⁻⁵ rad/s · 标准重力 g₀ = 9.80665 m/s² · 纯原生离线实验室
+    </footer>
+  </div>
+
+  <!-- =========================================================================
+       纯原生 Vanilla JS 物理引擎 + 高清 Canvas 2D 渲染器（零外部依赖）
+       ========================================================================= -->
+  <script>
+    (function () {
+      'use strict';
+
+      // =======================================================================
+      // 1. WGS84 精确物理常数与计算引擎
+      // =======================================================================
+      var PHYS = {
+        G_STD: 9.80665,              // 国际标准重力 (m/s^2)
+        G_EQ: 9.7803253359,          // WGS84 赤道海平面正常重力 (m/s^2)
+        G_POLE: 9.8321849378,        // WGS84 极点海平面正常重力 (m/s^2)
+        K_SOM: 0.00193185265241,     // Somigliana 常数 k
+        E2: 0.00669437999014,        // WGS84 第一偏心率平方 e^2
+        A_KM: 6378.137,              // 赤道半径 (km)
+        B_KM: 6356.7523142,          // 极半径 (km)
+        OMEGA: 7.292115e-5,          // 地球自转角速度 (rad/s)
+        DROP_H: 100,                 // 自由落体管高度 (m)
+        MAX_NEAR: 100,               // 近地精细最大高度 (km)
+        MAX_SPACE: 36000             // 太空轨道最大高度 (km)
+      };
+
+      /**
+       * 计算地理纬度 latDeg (°) 处的 WGS84 参考椭球地心半径 R(φ) (km)
+       */
+      function getEarthRadiusKm(latDeg) {
+        var phi = (latDeg * Math.PI) / 180;
+        var cosP = Math.cos(phi);
+        var sinP = Math.sin(phi);
+        var a2 = PHYS.A_KM * PHYS.A_KM;
+        var b2 = PHYS.B_KM * PHYS.B_KM;
+        var num = (a2 * cosP) * (a2 * cosP) + (b2 * sinP) * (b2 * sinP);
+        var den = (PHYS.A_KM * cosP) * (PHYS.A_KM * cosP) + (PHYS.B_KM * sinP) * (PHYS.B_KM * sinP);
+        return Math.sqrt(num / den);
+      }
+
+      /**
+       * WGS84 / Somigliana 海平面正常重力公式 g_s(φ) (m/s^2)
+       */
+      function getSeaLevelGravity(latDeg) {
+        var phi = (latDeg * Math.PI) / 180;
+        var sin2 = Math.sin(phi) * Math.sin(phi);
+        return PHYS.G_EQ * (1 + PHYS.K_SOM * sin2) / Math.sqrt(1 - PHYS.E2 * sin2);
+      }
+
+      /**
+       * 给定纬度与高度的表观重力加速度 g(φ, h) (m/s^2)
+       */
+      function getGravity(latDeg, altKm) {
+        var gs = getSeaLevelGravity(latDeg);
+        var R = getEarthRadiusKm(latDeg);
+        var h = Math.max(0, altKm);
+        var ratio = R / (R + h);
+        return gs * ratio * ratio;
+      }
+
+      /**
+       * 计算给定位置完整的物理分量（万有引力、自转离心、径向减小量、偏角 α 等）
+       */
+      function getFullPhysics(latDeg, altKm) {
+        var phi = (latDeg * Math.PI) / 180;
+        var cosP = Math.cos(phi);
+        var sinP = Math.sin(phi);
+        var R = getEarthRadiusKm(latDeg);
+        var h = Math.max(0, altKm);
+        var distKm = R + h;
+        var ratio = R / distKm;
+
+        // 海平面正常重力与高度衰减后重力
+        var gs = getSeaLevelGravity(latDeg);
+        var g = gs * ratio * ratio;
+
+        // 地表自转离心加速度 a_cf0 = ω^2 * R * cosφ，径向分量 = a_cf0 * cosφ
+        var aCfSurf = PHYS.OMEGA * PHYS.OMEGA * (R * 1000) * cosP;
+        var aCfSurfRad = aCfSurf * cosP;
+
+        // 当前高度处（同步随地球自转参考系）的离心加速度 a_离 = ω^2 * (R + h) * cosφ
+        var aCent = PHYS.OMEGA * PHYS.OMEGA * (distKm * 1000) * cosP;
+
+        // 万有引力加速度：地表 g_万0 ≈ gs + ω^2 R cos^2φ，随高度按平方反比衰减
+        var gGravSurf = gs + aCfSurfRad;
+        var gGrav = gGravSurf * ratio * ratio;
+
+        // 真实铅垂线方向偏角 α（WGS84 法线与地心连线夹角，45° 处达最大约 0.1924°）
+        var geocentricRad = Math.atan(((PHYS.B_KM * PHYS.B_KM) / (PHYS.A_KM * PHYS.A_KM)) * Math.tan(phi));
+        var alphaSurfDeg = Math.abs(phi - geocentricRad) * (180 / Math.PI);
+        // 高空仍显示该纬度参考椭球铅垂偏角（随 J2 衰减示意或地表基准）
+        var alphaDeg = (latDeg <= 0.01 || latDeg >= 89.99) ? 0 : alphaSurfDeg;
+
+        return {
+          R: R,
+          distKm: distKm,
+          gs: gs,
+          g: g,
+          gGrav: gGrav,
+          aCent: aCent,
+          aCfSurfRad: aCfSurfRad,
+          alphaDeg: alphaDeg
+        };
+      }
+
+      // =======================================================================
+      // 2. 六大典型教学场景预设
+      // =======================================================================
+      var PRESETS = [
+        {
+          id: 'equator',
+          name: '赤道海平面',
+          meta: '0° · 0 km',
+          lat: 0,
+          alt: 0,
+          mode: 'near',
+          highlight: false,
+          badge: '海平面最小值',
+          svg: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><line x1="2" y1="12" x2="22" y2="12"/></svg>',
+          tip: '赤道海平面（0°，0 km）：从宇宙惯性系看，物体绕地心做圆周运动所需向心力最大（a向 = 0.0339 m/s²），万有引力 g万（9.8142 m/s²）沿径向分解为同向的 a向 与重力 g（9.7803 m/s²），故重力为海平面最小值。'
+        },
+        {
+          id: 'beijing',
+          name: '北京',
+          meta: '39.9° · 0.05 km',
+          lat: 39.9,
+          alt: 0.05,
+          mode: 'near',
+          highlight: false,
+          badge: '宇宙惯性系分解',
+          svg: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M5 21V9l7-5 7 5v12M9 21v-6h6v6"/></svg>',
+          tip: '北京（北纬 39.9°，海拔 50 m）：以宇宙深空某点为惯性参考系，物体所受万有引力 g万（9.8216 m/s²，指向地心 O）分解为水平指向地轴圆心 O\' 的自转向心加速度 a向（0.0260 m/s²）和沿铅垂线向下的重力 g（9.8017 m/s²），二者夹角使铅垂线略偏南约 0.189°。'
+        },
+        {
+          id: 'everest',
+          name: '珠穆朗玛峰顶',
+          meta: '27.99° · 8.85 km',
+          lat: 27.99,
+          alt: 8.85,
+          mode: 'near',
+          highlight: false,
+          badge: '地表最高峰',
+          svg: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 20L9 6l4.5 7L17 9l5 11H2z"/></svg>',
+          tip: '珠穆朗玛峰顶（27.99°，8.85 km）：高度仅为地球半径的 0.14%，万有引力按平方反比仅略微减弱，分解得到的重力约 9.7646 m/s²，比同纬度海平面减小约 0.28%。'
+        },
+        {
+          id: 'pole',
+          name: '北极点',
+          meta: '90° · 0 km',
+          lat: 90,
+          alt: 0,
+          mode: 'near',
+          highlight: false,
+          badge: '海平面最大值',
+          svg: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M2 12h20M4.9 4.9l14.2 14.2M19.1 4.9L4.9 19.1"/></svg>',
+          tip: '北极点（90°，0 km）：在宇宙惯性系中观察，北极点位于地球自转轴上，圆周运动半径 r = 0，无需向心力（a向 = 0），因此万有引力无需分出向心分量，全部表现为重力 g = g万 = 9.8322 m/s²！'
+        },
+        {
+          id: 'css',
+          name: '中国空间站',
+          meta: '41.5° · 400 km',
+          lat: 41.5,
+          alt: 400,
+          mode: 'space',
+          highlight: true,
+          badge: '核心易错点',
+          svg: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M2 10h7v4H2zM15 10h7v4h-7zM12 4v5M12 15v5"/></svg>',
+          tip: '【课堂重点】中国空间站（41.5°，高度 400 km）：从宇宙惯性系看，此处地球万有引力加速度仍高达 8.68 m/s²（约地表的 88.5%），它全部充当空间站高速绕地圆周运动的向心力，故宇航员处于完全失重状态！'
+        },
+        {
+          id: 'geo',
+          name: '地球同步轨道',
+          meta: '0° · 35,786 km',
+          lat: 0,
+          alt: 35786,
+          mode: 'space',
+          highlight: true,
+          badge: '高空同步轨道',
+          svg: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M5 19A10 10 0 0 1 19 5M19 19A10 10 0 0 1 5 5"/></svg>',
+          tip: '地球同步轨道（0°，35,786 km）：从宇宙惯性系看，此处万有引力衰减至 0.2238 m/s²，恰好等于 24 小时同步圆周运动所需的向心加速度 a向 = ω²(R+h)，万有引力 100% 用于提供向心力，表观重力趋近于零！'
+        }
+      ];
+
+      // =======================================================================
+      // 3. 全局状态
+      // =======================================================================
+      var state = {
+        lat: 39.9,
+        alt: 0.05,
+        mass: 60,
+        refFrame: 'inertial',     // 'inertial' (宇宙惯性系：万有引力分解) | 'non-inertial' (地面非惯性系：重力合成)
+        altMode: 'near',          // 'near' | 'space'
+        altChartScale: 'log',     // 'log' | 'linear'
+        exaggerate: true,
+        rotating: true,
+        showPara: true,
+        rotPhase: 0,
+        activePresetId: 'beijing',
+        draggingEarth: false,
+        draggingLatChart: false,
+        draggingAltChart: false,
+        hoverLatChart: null,      // 鼠标悬浮纬度
+        hoverAltChart: null,      // 鼠标悬浮高度
+        drop: {
+          running: false,
+          finished: false,
+          simTime: 0,
+          speedMul: 1.0
+        }
+      };
+
+      // =======================================================================
+      // 4. DOM 元素引用
+      // =======================================================================
+      var el = {
+        presetGrid: document.getElementById('preset-grid'),
+        banner: document.getElementById('teaching-banner'),
+        bannerBadge: document.getElementById('banner-badge'),
+        bannerText: document.getElementById('banner-text'),
+
+        frameInertial: document.getElementById('frame-inertial'),
+        frameNonInertial: document.getElementById('frame-noninertial'),
+        earthCanvas: document.getElementById('earth-canvas'),
+        hudLat: document.getElementById('hud-lat'),
+        hudAlt: document.getElementById('hud-alt'),
+        hudAlpha: document.getElementById('hud-alpha'),
+        hudModeBadge: document.getElementById('hud-mode-badge'),
+        canvasFormulaPill: document.getElementById('canvas-formula-pill'),
+        legendGravText: document.getElementById('legend-grav-text'),
+        legendCentSwatch: document.getElementById('legend-cent-swatch'),
+        legendCentText: document.getElementById('legend-cent-text'),
+        legendAppText: document.getElementById('legend-app-text'),
+        btnExaggerate: document.getElementById('btn-exaggerate'),
+        btnRotate: document.getElementById('btn-rotate'),
+        btnPara: document.getElementById('btn-para'),
+
+        readG: document.getElementById('read-g'),
+        readGDiff: document.getElementById('read-g-diff'),
+        readPctBadge: document.getElementById('read-pct-badge'),
+        readPctBar: document.getElementById('read-pct-bar'),
+        readGGrav: document.getElementById('read-g-grav'),
+        labelACent: document.getElementById('label-a-cent'),
+        readACent: document.getElementById('read-a-cent'),
+        readACentNote: document.getElementById('read-a-cent-note'),
+        readAlpha: document.getElementById('read-alpha'),
+        readDist: document.getElementById('read-dist'),
+        readRadiusNote: document.getElementById('read-radius-note'),
+
+        sliderLat: document.getElementById('slider-lat'),
+        dispLat: document.getElementById('disp-lat'),
+        btnLatDec: document.getElementById('btn-lat-dec'),
+        btnLatInc: document.getElementById('btn-lat-inc'),
+
+        modeNear: document.getElementById('mode-near'),
+        modeSpace: document.getElementById('mode-space'),
+        sliderAlt: document.getElementById('slider-alt'),
+        inputAlt: document.getElementById('input-alt'),
+        quickAltRow: document.getElementById('quick-alt-row'),
+
+        sliderMass: document.getElementById('slider-mass'),
+        dispMass: document.getElementById('disp-mass'),
+        wcCur: document.getElementById('wc-cur'),
+        wcCurVsEq: document.getElementById('wc-cur-vs-eq'),
+        wcEq: document.getElementById('wc-eq'),
+        wcPole: document.getElementById('wc-pole'),
+        wcPoleDiff: document.getElementById('wc-pole-diff'),
+
+        chartLat: document.getElementById('chart-lat'),
+        chartAlt: document.getElementById('chart-alt'),
+        scaleLog: document.getElementById('scale-log'),
+        scaleLin: document.getElementById('scale-lin'),
+
+        dropCanvas: document.getElementById('drop-canvas'),
+        dropSpeed1x: document.getElementById('drop-speed-1x'),
+        dropSpeedSlow: document.getElementById('drop-speed-slow'),
+        dropY1: document.getElementById('drop-y1'),
+        dropV1: document.getElementById('drop-v1'),
+        dropT1: document.getElementById('drop-t1'),
+        dropGLabel: document.getElementById('drop-g-label'),
+        dropY2: document.getElementById('drop-y2'),
+        dropV2: document.getElementById('drop-v2'),
+        dropT2: document.getElementById('drop-t2'),
+        dropDt: document.getElementById('drop-dt'),
+        dropDy: document.getElementById('drop-dy'),
+        dropMsg: document.getElementById('drop-msg'),
+        btnDropToggle: document.getElementById('btn-drop-toggle'),
+        btnDropReset: document.getElementById('btn-drop-reset')
+      };
+
+      // =======================================================================
+      // 5. 健壮的 Canvas 尺寸自适应与兼容绘图工具（严防 0 尺寸或 API 兼容失败）
+      // =======================================================================
+      var canvasCache = new WeakMap();
+
+      function prepareCanvas(canvas, fallbackW, fallbackH) {
+        var rect = canvas.getBoundingClientRect();
+        var w = Math.max(120, Math.round(rect.width || fallbackW || 640));
+        var h = Math.max(120, Math.round(rect.height || fallbackH || 300));
+        var dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+        var targetW = Math.round(w * dpr);
+        var targetH = Math.round(h * dpr);
+        var prev = canvasCache.get(canvas);
+
+        if (!prev || prev.targetW !== targetW || prev.targetH !== targetH) {
+          canvas.width = targetW;
+          canvas.height = targetH;
+          canvasCache.set(canvas, { targetW: targetW, targetH: targetH });
+        }
+
+        var ctx = canvas.getContext('2d');
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        return { ctx: ctx, w: w, h: h };
+      }
+
+      function traceRoundRect(ctx, x, y, w, h, r) {
+        var radius = Math.max(0, Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2));
+        ctx.beginPath();
+        ctx.moveTo(x + radius, y);
+        ctx.lineTo(x + w - radius, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
+        ctx.lineTo(x + w, y + h - radius);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+        ctx.lineTo(x + radius, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
+        ctx.lineTo(x, y + radius);
+        ctx.quadraticCurveTo(x, y, x + radius, y);
+        ctx.closePath();
+      }
+
+      function formatAlt(altKm) {
+        if (altKm < 1) return Math.round(altKm * 1000) + ' m';
+        if (altKm < 10) return altKm.toFixed(2) + ' km';
+        if (altKm < 1000) return altKm.toFixed(1) + ' km';
+        return Math.round(altKm).toLocaleString('en-US') + ' km';
+      }
+
+      function altToSlider(altKm, mode) {
+        if (mode === 'near') {
+          var clampedNear = Math.max(0, Math.min(PHYS.MAX_NEAR, altKm));
+          return Math.round(Math.sqrt(clampedNear / PHYS.MAX_NEAR) * 1000);
+        }
+        var clampedSpace = Math.max(0, Math.min(PHYS.MAX_SPACE, altKm));
+        var t = Math.log(1 + clampedSpace / 10) / Math.log(1 + PHYS.MAX_SPACE / 10);
+        return Math.round(t * 1000);
+      }
+
+      function sliderToAlt(sliderVal, mode) {
+        var t = Math.max(0, Math.min(1, sliderVal / 1000));
+        if (mode === 'near') {
+          var nearKm = t * t * PHYS.MAX_NEAR;
+          return nearKm < 10 ? Math.round(nearKm * 100) / 100 : Math.round(nearKm * 10) / 10;
+        }
+        var spaceKm = 10 * (Math.pow(1 + PHYS.MAX_SPACE / 10, t) - 1);
+        return spaceKm < 20 ? Math.round(spaceKm * 100) / 100 : Math.round(spaceKm);
+      }
+
+      // 预生成深空背景星点（带恒星色温与星等层次）
+      var starPalette = ['rgba(224, 242, 254,', 'rgba(254, 243, 199,', 'rgba(199, 210, 254,', 'rgba(186, 230, 253,'];
+      var stars = [];
+      for (var si = 0; si < 115; si++) {
+        stars.push({
+          x: Math.random(),
+          y: Math.random(),
+          r: Math.random() * 1.45 + 0.35,
+          phase: Math.random() * Math.PI * 2,
+          speed: Math.random() * 0.9 + 0.35,
+          col: starPalette[si % starPalette.length]
+        });
+      }
+
+      // 简化世界大陆轮廓经纬度多边形（[经度deg, 纬度deg]，用于 3D 球面实时自转投影）
+      var CONTINENTS = [
+        // 欧亚大陆主体
+        [[-9, 36], [4, 44], [12, 54], [28, 60], [45, 68], [75, 72], [115, 73], [155, 66], [172, 62], [142, 46], [122, 39], [121, 24], [108, 20], [102, 4], [96, 17], [80, 9], [68, 24], [56, 25], [44, 13], [35, 31], [26, 38], [14, 38], [3, 37]],
+        // 非洲大陆
+        [[-17, 15], [-6, 35], [10, 37], [32, 31], [43, 12], [51, 11], [40, -10], [33, -26], [20, -34], [15, -26], [12, -6], [8, 4], [-8, 5]],
+        // 北美洲
+        [[-166, 65], [-135, 70], [-95, 73], [-65, 62], [-55, 48], [-75, 36], [-81, 25], [-97, 26], [-84, 10], [-92, 16], [-105, 20], [-117, 33], [-125, 49], [-148, 60]],
+        // 南美洲
+        [[-78, 9], [-62, 10], [-50, 1], [-35, -7], [-40, -22], [-54, -34], [-67, -54], [-74, -52], [-71, -30], [-81, -5]],
+        // 澳大利亚
+        [[114, -22], [130, -12], [142, -11], [153, -28], [147, -38], [131, -32], [115, -34]],
+        // 格陵兰岛
+        [[-52, 61], [-44, 60], [-22, 70], [-20, 81], [-58, 81], [-60, 72]],
+        // 南极洲
+        [[-180, -72], [-120, -74], [-60, -66], [0, -70], [60, -68], [120, -67], [175, -73], [180, -88], [-180, -88]]
+      ];
+
+      // =======================================================================
+      // 6. Canvas 1：地球剖面动态受力与矢量合成
+      // =======================================================================
+      var earthGeom = { cx: 300, cy: 230, rx: 120, ry: 105, obsX: 390, obsY: 160 };
+
+      /**
+       * 绘制带发光箭头与标签的物理矢量
+       */
+      function drawArrow(ctx, x1, y1, x2, y2, color, width, label, offsetX, offsetY) {
+        var dx = x2 - x1;
+        var dy = y2 - y1;
+        var len = Math.sqrt(dx * dx + dy * dy);
+        if (len < 3) return;
+
+        var ang = Math.atan2(dy, dx);
+        var head = Math.min(13.5, Math.max(7.5, len * 0.28));
+
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineWidth = width;
+        ctx.lineCap = 'round';
+        ctx.shadowColor = color;
+        ctx.shadowBlur = 10;
+
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2 - Math.cos(ang) * head * 0.65, y2 - Math.sin(ang) * head * 0.65);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(x2, y2);
+        ctx.lineTo(x2 - head * Math.cos(ang - 0.42), y2 - head * Math.sin(ang - 0.42));
+        ctx.lineTo(x2 - head * Math.cos(ang + 0.42), y2 - head * Math.sin(ang + 0.42));
+        ctx.closePath();
+        ctx.fill();
+
+        if (label) {
+          ctx.shadowBlur = 0;
+          ctx.font = '700 12px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          var lx = x2 + (offsetX || 0);
+          var ly = y2 + (offsetY || 0);
+          var tw = ctx.measureText(label).width;
+          ctx.fillStyle = 'rgba(4, 9, 20, 0.88)';
+          traceRoundRect(ctx, lx - tw / 2 - 7, ly - 10.5, tw + 14, 21, 6);
+          ctx.fill();
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 0.9;
+          ctx.stroke();
+          ctx.fillStyle = color;
+          ctx.fillText(label, lx, ly);
+        }
+        ctx.restore();
+      }
+
+      function renderEarthCanvas(timeSec) {
+        var info = prepareCanvas(el.earthCanvas, 760, 472);
+        var ctx = info.ctx;
+        var w = info.w;
+        var h = info.h;
+
+        // 1. 深空背景与银河尘埃星云渐变
+        ctx.fillStyle = '#030711';
+        ctx.fillRect(0, 0, w, h);
+
+        var nebulaGrad = ctx.createLinearGradient(0, h * 0.15, w, h * 0.85);
+        nebulaGrad.addColorStop(0, 'rgba(56, 189, 248, 0.04)');
+        nebulaGrad.addColorStop(0.45, 'rgba(99, 102, 241, 0.06)');
+        nebulaGrad.addColorStop(0.75, 'rgba(52, 211, 153, 0.03)');
+        nebulaGrad.addColorStop(1, 'rgba(3, 7, 17, 0)');
+        ctx.fillStyle = nebulaGrad;
+        ctx.fillRect(0, 0, w, h);
+
+        // 背景多色温星点
+        for (var i = 0; i < stars.length; i++) {
+          var s = stars[i];
+          var a = 0.22 + 0.58 * (0.5 + 0.5 * Math.sin(timeSec * s.speed + s.phase));
+          ctx.fillStyle = s.col + a.toFixed(2) + ')';
+          ctx.beginPath();
+          ctx.arc(s.x * w, s.y * h, s.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // 2. 地球中心与自适应尺寸
+        var minDim = Math.min(w, h);
+        var cx = w * 0.44;
+        var cy = h * 0.54;
+        var isSpaceView = state.alt > 100 || state.altMode === 'space';
+        var shrink = (state.alt > 100)
+          ? Math.min(0.45, (Math.log(state.alt / 100) / Math.log(360)) * 0.45)
+          : 0;
+        var baseR = minDim * (0.32 - shrink * 0.36);
+
+        var flat = state.exaggerate ? 0.14 : (1 / 298.257);
+        var rx = baseR;
+        var ry = baseR * (1 - flat);
+
+        var maxSpacePx = Math.max(40, Math.min(w - cx - 54, cy - 44));
+        function altToPx(altKm) {
+          if (altKm <= 0) return 0;
+          if (!isSpaceView && altKm <= 100) {
+            return Math.pow(altKm / 100, 0.72) * (maxSpacePx * 0.52);
+          }
+          var t = Math.log(altKm / 10 + 1) / Math.log(36000 / 10 + 1);
+          return t * (maxSpacePx * 0.9);
+        }
+
+        // 3. 轨道参考示意圈
+        var shells = isSpaceView
+          ? [
+              { alt: 400, name: '空间站 400km', color: 'rgba(52, 211, 153, 0.36)' },
+              { alt: 20200, name: '中轨 20200km', color: 'rgba(167, 139, 250, 0.32)' },
+              { alt: 35786, name: '同步轨道 35786km', color: 'rgba(251, 191, 36, 0.34)' }
+            ]
+          : [
+              { alt: 8.85, name: '珠峰 8.85km', color: 'rgba(251, 191, 36, 0.32)' },
+              { alt: 100, name: '卡门线 100km', color: 'rgba(56, 189, 248, 0.30)' }
+            ];
+
+        ctx.save();
+        for (var si2 = 0; si2 < shells.length; si2++) {
+          var sh = shells[si2];
+          var off = altToPx(sh.alt);
+          ctx.strokeStyle = sh.color;
+          ctx.lineWidth = 1.1;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.ellipse(cx, cy, rx + off, ry + off, 0, -Math.PI * 0.56, Math.PI * 0.22);
+          ctx.stroke();
+
+          ctx.setLineDash([]);
+          ctx.fillStyle = sh.color.replace(/0\.\d+\)/, '0.90)');
+          ctx.font = '10.5px ui-monospace, monospace';
+          ctx.textAlign = 'left';
+          var angLbl = -0.18 - si2 * 0.16;
+          ctx.fillText(sh.name, cx + (rx + off) * Math.cos(angLbl) + 5, cy + (ry + off) * Math.sin(angLbl));
+        }
+        ctx.restore();
+
+        // 4. 多层瑞利散射大气层光晕
+        var atmoGrad = ctx.createRadialGradient(cx, cy, ry * 0.88, cx, cy, rx * 1.28);
+        atmoGrad.addColorStop(0, 'rgba(56, 189, 248, 0.42)');
+        atmoGrad.addColorStop(0.32, 'rgba(56, 189, 248, 0.18)');
+        atmoGrad.addColorStop(0.68, 'rgba(14, 165, 233, 0.06)');
+        atmoGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+        ctx.fillStyle = atmoGrad;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, rx * 1.28, ry * 1.28, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 5. 地球椭球主体 + 3D 投影自转大陆板块 + 昼夜晨昏线 + 经纬网格
+        ctx.save();
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+        ctx.clip();
+
+        // 深海立体光照渐变
+        var earthGrad = ctx.createRadialGradient(cx - rx * 0.34, cy - ry * 0.34, rx * 0.06, cx, cy, rx * 1.18);
+        earthGrad.addColorStop(0, '#256ba3');
+        earthGrad.addColorStop(0.42, '#0f3966');
+        earthGrad.addColorStop(0.82, '#071b38');
+        earthGrad.addColorStop(1, '#020814');
+        ctx.fillStyle = earthGrad;
+        ctx.fillRect(cx - rx - 4, cy - ry - 4, rx * 2 + 8, ry * 2 + 8);
+
+        // 3D 球面正交投影渲染实时自转大陆板块
+        ctx.fillStyle = 'rgba(20, 88, 82, 0.56)';
+        ctx.strokeStyle = 'rgba(94, 234, 212, 0.32)';
+        ctx.lineWidth = 1;
+        for (var ci = 0; ci < CONTINENTS.length; ci++) {
+          var poly = CONTINENTS[ci];
+          var hasFront = false;
+          for (var vi = 0; vi < poly.length; vi++) {
+            var lamTest = (poly[vi][0] * Math.PI) / 180 + state.rotPhase;
+            var phiTest = (poly[vi][1] * Math.PI) / 180;
+            if (Math.cos(phiTest) * Math.cos(lamTest) > 0.05) {
+              hasFront = true;
+              break;
+            }
+          }
+          if (!hasFront) continue;
+
+          ctx.beginPath();
+          for (var vj = 0; vj < poly.length; vj++) {
+            var lam = (poly[vj][0] * Math.PI) / 180 + state.rotPhase;
+            var pLat = (poly[vj][1] * Math.PI) / 180;
+            var x3 = Math.cos(pLat) * Math.sin(lam);
+            var y3 = Math.sin(pLat);
+            var z3 = Math.cos(pLat) * Math.cos(lam);
+            if (z3 < 0) {
+              var rimLen = Math.sqrt(x3 * x3 + y3 * y3) || 1;
+              x3 /= rimLen;
+              y3 /= rimLen;
+            }
+            var px = cx + x3 * rx;
+            var py = cy - y3 * ry;
+            if (vj === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        // 动态旋转经线
+        ctx.strokeStyle = 'rgba(125, 211, 252, 0.16)';
+        ctx.lineWidth = 1;
+        var meridians = 8;
+        for (var m = 0; m < meridians; m++) {
+          var th = (m / meridians) * Math.PI + (state.rotPhase % Math.PI);
+          var mRx = Math.max(0.8, Math.abs(Math.cos(th)) * rx);
+          ctx.beginPath();
+          ctx.ellipse(cx, cy, mRx, ry, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // 纬线
+        var lats = [-60, -30, 0, 30, 60];
+        for (var li = 0; li < lats.length; li++) {
+          var deg = lats[li];
+          var rad = (deg * Math.PI) / 180;
+          var yy = cy - ry * Math.sin(rad);
+          var hw = rx * Math.cos(rad);
+          ctx.strokeStyle = (deg === 0) ? 'rgba(56, 189, 248, 0.65)' : 'rgba(125, 211, 252, 0.15)';
+          ctx.lineWidth = (deg === 0) ? 1.5 : 1;
+          ctx.setLineDash(deg === 0 ? [5, 3] : []);
+          ctx.beginPath();
+          ctx.moveTo(cx - hw, yy);
+          ctx.lineTo(cx + hw, yy);
+          ctx.stroke();
+        }
+        ctx.setLineDash([]);
+
+        // 柔和边缘大气内辉光（Rim Light）
+        var rimGrad = ctx.createRadialGradient(cx, cy, ry * 0.72, cx, cy, rx * 1.02);
+        rimGrad.addColorStop(0, 'rgba(56, 189, 248, 0)');
+        rimGrad.addColorStop(0.82, 'rgba(56, 189, 248, 0.08)');
+        rimGrad.addColorStop(1, 'rgba(125, 211, 252, 0.36)');
+        ctx.fillStyle = rimGrad;
+        ctx.fillRect(cx - rx - 2, cy - ry - 2, rx * 2 + 4, ry * 2 + 4);
+
+        // 夸大扁率模式下绘制正圆参考虚线
+        if (state.exaggerate) {
+          ctx.strokeStyle = 'rgba(148, 168, 200, 0.26)';
+          ctx.lineWidth = 1;
+          ctx.setLineDash([3, 4]);
+          ctx.beginPath();
+          ctx.arc(cx, cy, rx, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+        ctx.restore();
+
+        // 地球表面高光边界
+        ctx.strokeStyle = 'rgba(125, 211, 252, 0.78)';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // 6. 绘制地轴 N-S、赤道延长线与自转角速度 ω 弧形箭头
+        ctx.save();
+        ctx.strokeStyle = 'rgba(148, 168, 200, 0.35)';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([5, 5]);
+        ctx.beginPath();
+        ctx.moveTo(cx - rx - 24, cy);
+        ctx.lineTo(cx + rx + 42, cy);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#94a8c8';
+        ctx.font = '11px -apple-system, "PingFang SC", sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText('赤道面', cx + rx + 8, cy + 14);
+
+        var axisTop = cy - ry - 36;
+        var axisBot = cy + ry + 26;
+        ctx.strokeStyle = 'rgba(226, 232, 240, 0.65)';
+        ctx.lineWidth = 1.4;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        ctx.moveTo(cx, axisTop);
+        ctx.lineTo(cx, axisBot);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = '#f1f5f9';
+        ctx.font = '700 12px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('N (北极)', cx, axisTop - 8);
+        ctx.fillStyle = '#94a8c8';
+        ctx.fillText('S (南极)', cx, axisBot + 14);
+
+        // ω 旋转弧箭头
+        ctx.strokeStyle = '#fb7185';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.ellipse(cx, axisTop + 16, 17, 6, 0, 0.15 * Math.PI, 1.82 * Math.PI);
+        ctx.stroke();
+        ctx.fillStyle = '#fb7185';
+        ctx.beginPath();
+        ctx.moveTo(cx + 17, axisTop + 17);
+        ctx.lineTo(cx + 11, axisTop + 13);
+        ctx.lineTo(cx + 12, axisTop + 21);
+        ctx.closePath();
+        ctx.fill();
+        ctx.font = 'italic 700 13px Georgia, serif';
+        ctx.fillText('ω', cx + 26, axisTop + 19);
+
+        // 地心 O
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.arc(cx, cy, 3.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = '11px ui-monospace, monospace';
+        ctx.textAlign = 'right';
+        ctx.fillText('O 地心', cx - 7, cy + 15);
+        ctx.restore();
+
+        // 7. 观测点位置与该纬度自转圆轨迹虚线（r = R cosφ）
+        var phi = (state.lat * Math.PI) / 180;
+        var surfX = cx + rx * Math.cos(phi);
+        var surfY = cy - ry * Math.sin(phi);
+        var radAng = Math.atan2(surfY - cy, surfX - cx);
+        var altPx = altToPx(state.alt);
+        var obsX = surfX + Math.cos(radAng) * altPx;
+        var obsY = surfY + Math.sin(radAng) * altPx;
+
+        earthGeom = { cx: cx, cy: cy, rx: rx, ry: ry, obsX: obsX, obsY: obsY };
+
+        if (state.alt > 20) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(52, 211, 153, 0.35)';
+          ctx.lineWidth = 1.2;
+          ctx.setLineDash([6, 4]);
+          ctx.beginPath();
+          ctx.ellipse(cx, cy, rx + altPx, ry + altPx, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // 该纬度自转圆轨迹虚线 + 动态绕轴示踪光点
+        var rotRadiusPx = obsX - cx;
+        if (rotRadiusPx > 8) {
+          ctx.save();
+          var rotRy = Math.max(4, rotRadiusPx * 0.14);
+          var orbitCol = (state.refFrame === 'inertial') ? 'rgba(251, 191, 36, 0.38)' : 'rgba(251, 113, 133, 0.36)';
+          ctx.strokeStyle = orbitCol;
+          ctx.lineWidth = 1.2;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.ellipse(cx, obsY, rotRadiusPx, rotRy, 0, 0, Math.PI * 2);
+          ctx.stroke();
+
+          // 自转半径线段 r（连接地轴圆心 O' 与观测点 P）
+          ctx.strokeStyle = (state.refFrame === 'inertial') ? 'rgba(251, 191, 36, 0.68)' : 'rgba(251, 113, 133, 0.65)';
+          ctx.lineWidth = 1.35;
+          ctx.setLineDash([3, 3]);
+          ctx.beginPath();
+          ctx.moveTo(cx, obsY);
+          ctx.lineTo(obsX, obsY);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // 绕自转轴运动的示踪微光粒子（直观体现圆周运动方向）
+          var orbAng = -state.rotPhase * 2.2;
+          var orbX = cx + rotRadiusPx * Math.cos(orbAng);
+          var orbY = obsY + rotRy * Math.sin(orbAng);
+          ctx.fillStyle = (state.refFrame === 'inertial') ? 'rgba(251, 191, 36, 0.85)' : 'rgba(251, 113, 133, 0.8)';
+          ctx.beginPath();
+          ctx.arc(orbX, orbY, 2.5, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (state.lat > 3) {
+            ctx.fillStyle = '#fbbf24';
+            ctx.beginPath();
+            ctx.arc(cx, obsY, 3.2, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.font = '700 10.5px ui-monospace, monospace';
+            ctx.textAlign = 'right';
+            ctx.fillText("圆心 O'", cx - 7, obsY + 4);
+          }
+
+          if (rotRadiusPx > 52) {
+            ctx.fillStyle = (state.refFrame === 'inertial') ? '#fde68a' : '#fda4af';
+            ctx.font = '600 10.5px ui-monospace, monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText(state.alt > 10 ? 'r=(R+h)cosφ' : 'r=Rcosφ', cx + rotRadiusPx * 0.46, obsY - 8);
+          }
+          ctx.restore();
+        }
+
+        // 宇宙深空静止观察者视角标记（惯性系模式下在右上角显示）
+        if (state.refFrame === 'inertial') {
+          ctx.save();
+          var refX = w - 82;
+          var refY = 90;
+
+          // 外圈天文瞄准环
+          ctx.strokeStyle = 'rgba(251, 191, 36, 0.25)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.arc(refX, refY, 18, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.strokeStyle = 'rgba(251, 191, 36, 0.65)';
+          ctx.lineWidth = 1.25;
+          ctx.beginPath();
+          ctx.moveTo(refX - 25, refY);
+          ctx.lineTo(refX + 25, refY);
+          ctx.moveTo(refX, refY + 25);
+          ctx.lineTo(refX, refY - 25);
+          ctx.stroke();
+
+          ctx.fillStyle = '#fbbf24';
+          ctx.beginPath();
+          ctx.moveTo(refX + 27, refY);
+          ctx.lineTo(refX + 21, refY - 3);
+          ctx.lineTo(refX + 21, refY + 3);
+          ctx.closePath();
+          ctx.fill();
+          ctx.beginPath();
+          ctx.moveTo(refX, refY - 27);
+          ctx.lineTo(refX - 3, refY - 21);
+          ctx.lineTo(refX + 3, refY - 21);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.fillStyle = 'rgba(251, 191, 36, 0.28)';
+          ctx.beginPath();
+          ctx.arc(refX, refY, 9, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#fef3c7';
+          ctx.beginPath();
+          ctx.arc(refX, refY, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.strokeStyle = 'rgba(251, 191, 36, 0.24)';
+          ctx.lineWidth = 1;
+          ctx.setLineDash([3, 4]);
+          ctx.beginPath();
+          ctx.moveTo(refX, refY);
+          ctx.lineTo(obsX, obsY);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          ctx.font = '700 10.5px -apple-system, "PingFang SC", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#fde68a';
+          ctx.fillText('🌌 宇宙惯性系原点', refX, refY + 37);
+          ctx.restore();
+        }
+
+        // 地心到观测点径向连线 + 纬度角 φ 标注
+        ctx.save();
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+        ctx.lineWidth = 1.2;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(obsX, obsY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        if (state.lat > 3) {
+          var arcR = Math.min(34, rx * 0.32);
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.arc(cx, cy, arcR, radAng, 0);
+          ctx.stroke();
+          var midPhi = radAng / 2;
+          ctx.fillStyle = '#7dd3fc';
+          ctx.font = 'italic 700 12px Georgia, serif';
+          ctx.textAlign = 'left';
+          ctx.fillText('φ', cx + (arcR + 7) * Math.cos(midPhi), cy + (arcR + 7) * Math.sin(midPhi) + 4);
+        }
+        ctx.restore();
+
+        // 8. 平行四边形矢量分解（宇宙惯性系） vs 矢量合成（地面非惯性系）
+        var phys = getFullPhysics(state.lat, state.alt);
+        var gRatio = phys.g / PHYS.G_STD;
+        var maxVecLen = Math.min(124, minDim * 0.26);
+        var gravLen = Math.max(34, maxVecLen * (0.26 + 0.74 * Math.pow(gRatio, 0.52)));
+
+        var distPx = Math.sqrt((cx - obsX) * (cx - obsX) + (cy - obsY) * (cy - obsY)) || 1;
+        var dirX = (cx - obsX) / distPx;
+        var dirY = (cy - obsY) / distPx;
+
+        var gGravX = dirX * gravLen;
+        var gGravY = dirY * gravLen;
+
+        var centScale = state.exaggerate ? 0.44 : 0.055;
+        var cosPhi = Math.cos(phi);
+        var centLen = 0;
+        if (cosPhi > 0.002) {
+          if (state.alt > 22000) {
+            centLen = gravLen * Math.min(0.92, 0.48 + (state.alt - 22000) / 14000 * 0.44) * cosPhi;
+          } else {
+            centLen = gravLen * centScale * cosPhi;
+          }
+        }
+
+        var isInertial = state.refFrame === 'inertial';
+        var sideX = isInertial ? -centLen : centLen;
+        var sideY = 0;
+
+        var gAppX = gGravX + centLen;
+        var gAppY = gGravY;
+
+        // 半透明光影填充平行四边形 + 虚线边框
+        if (state.showPara && centLen > 4 && state.lat > 3) {
+          ctx.save();
+          ctx.beginPath();
+          if (isInertial) {
+            ctx.moveTo(obsX, obsY);
+            ctx.lineTo(obsX + sideX, obsY + sideY);
+            ctx.lineTo(obsX + gGravX, obsY + gGravY);
+            ctx.lineTo(obsX + gAppX, obsY + gAppY);
+            ctx.closePath();
+            ctx.fillStyle = 'rgba(251, 191, 36, 0.11)';
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(251, 191, 36, 0.56)';
+          } else {
+            ctx.moveTo(obsX, obsY);
+            ctx.lineTo(obsX + gGravX, obsY + gGravY);
+            ctx.lineTo(obsX + gAppX, obsY + gAppY);
+            ctx.lineTo(obsX + sideX, obsY + sideY);
+            ctx.closePath();
+            ctx.fillStyle = 'rgba(52, 211, 153, 0.11)';
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(226, 232, 240, 0.48)';
+          }
+          ctx.lineWidth = 1.25;
+          ctx.setLineDash([4, 3]);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // 绘制偏角 α 弧线
+        if (centLen > 8 && state.lat > 3 && state.lat < 87) {
+          var a1 = Math.atan2(gGravY, gGravX);
+          var a2 = Math.atan2(gAppY, gAppX);
+          ctx.save();
+          ctx.strokeStyle = '#fbbf24';
+          ctx.lineWidth = 1.7;
+          ctx.beginPath();
+          ctx.arc(obsX, obsY, 33, Math.min(a1, a2), Math.max(a1, a2));
+          ctx.stroke();
+          var midAlpha = (a1 + a2) / 2;
+          ctx.fillStyle = '#fbbf24';
+          ctx.font = 'italic 700 12px Georgia, serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('α', obsX + 44 * Math.cos(midAlpha), obsY + 44 * Math.sin(midAlpha) + 4);
+          ctx.restore();
+        }
+
+        var nearEq = state.lat <= 6;
+        if (isInertial) {
+          drawArrow(
+            ctx, obsX, obsY, obsX + gGravX, obsY + gGravY,
+            '#38bdf8', 3.2,
+            nearEq ? 'g万(母)' : 'g万(分解)',
+            nearEq ? -30 : -28, nearEq ? 0 : -6
+          );
+          if (centLen > 3) {
+            drawArrow(
+              ctx, obsX, obsY, obsX + sideX, obsY + sideY,
+              '#fbbf24', 2.6,
+              'a向(向心)',
+              nearEq ? 0 : -14, -16
+            );
+          }
+          drawArrow(
+            ctx, obsX, obsY, obsX + gAppX, obsY + gAppY,
+            '#34d399', 2.8,
+            nearEq ? 'g(重力)' : 'g(分矢量)',
+            nearEq ? 0 : 24, 16
+          );
+        } else {
+          drawArrow(ctx, obsX, obsY, obsX + gGravX, obsY + gGravY, '#38bdf8', 2.6, 'g万', -22, 12);
+          if (centLen > 3) {
+            drawArrow(ctx, obsX, obsY, obsX + sideX, obsY + sideY, '#fb7185', 2.6, 'a离(离心)', 22, -15);
+          }
+          drawArrow(ctx, obsX, obsY, obsX + gAppX, obsY + gAppY, '#34d399', 3.2, 'g(合力)', 22, 15);
+        }
+
+        // 9. 绘制观测点
+        ctx.save();
+        ctx.translate(obsX, obsY);
+        var pulse = 11.5 + Math.sin(timeSec * 3.6) * 3.2;
+        ctx.strokeStyle = 'rgba(52, 211, 153, 0.58)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(0, 0, pulse, 0, Math.PI * 2);
+        ctx.stroke();
+
+        if (state.alt >= 100) {
+          ctx.rotate(radAng + Math.PI / 2);
+          ctx.fillStyle = '#38bdf8';
+          ctx.fillRect(-16, -3.5, 10, 7);
+          ctx.fillRect(6, -3.5, 10, 7);
+          ctx.strokeStyle = '#e0f2fe';
+          ctx.lineWidth = 0.8;
+          ctx.strokeRect(-16, -3.5, 10, 7);
+          ctx.strokeRect(6, -3.5, 10, 7);
+          ctx.fillStyle = '#f8fafc';
+          traceRoundRect(ctx, -5, -5, 10, 10, 2);
+          ctx.fill();
+          ctx.fillStyle = '#34d399';
+          ctx.beginPath();
+          ctx.arc(0, 0, 2.3, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.fillStyle = '#34d399';
+          ctx.shadowColor = '#34d399';
+          ctx.shadowBlur = 12;
+          ctx.beginPath();
+          ctx.arc(0, 0, 5.8, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#ecfdf5';
+          ctx.beginPath();
+          ctx.arc(0, 0, 2.3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // 主地球画布拖动调节纬度
+      function updateLatFromEarthPointer(clientX, clientY) {
+        var rect = el.earthCanvas.getBoundingClientRect();
+        var x = clientX - rect.left;
+        var y = clientY - rect.top;
+        var dx = Math.max(0.01, x - earthGeom.cx);
+        var dy = earthGeom.cy - y;
+        var deg = (Math.atan2(dy, dx) * 180) / Math.PI;
+        deg = Math.max(0, Math.min(90, deg));
+        var snapped = Math.round(deg * 2) / 2;
+        setLatAlt(snapped, state.alt, null);
+      }
+
+      el.earthCanvas.addEventListener('pointerdown', function (e) {
+        state.draggingEarth = true;
+        if (el.earthCanvas.setPointerCapture) {
+          try { el.earthCanvas.setPointerCapture(e.pointerId); } catch (err) {}
+        }
+        updateLatFromEarthPointer(e.clientX, e.clientY);
+      });
+      el.earthCanvas.addEventListener('pointermove', function (e) {
+        if (!state.draggingEarth) return;
+        updateLatFromEarthPointer(e.clientX, e.clientY);
+      });
+      el.earthCanvas.addEventListener('pointerup', function () { state.draggingEarth = false; });
+      el.earthCanvas.addEventListener('pointercancel', function () { state.draggingEarth = false; });
+
+      // =======================================================================
+      // 7. Canvas 2：海平面重力加速度 g 随纬度 φ 变化曲线（拆分成因占比）
+      // =======================================================================
+      var latPlot = { padL: 56, padR: 22, padT: 26, padB: 36, pw: 1, ph: 1 };
+
+      function renderLatChart() {
+        var info = prepareCanvas(el.chartLat, 640, 280);
+        var ctx = info.ctx;
+        var w = info.w;
+        var h = info.h;
+
+        ctx.fillStyle = '#050a15';
+        ctx.fillRect(0, 0, w, h);
+
+        var padL = 56, padR = 22, padT = 26, padB = 36;
+        var pw = w - padL - padR;
+        var ph = h - padT - padB;
+        latPlot = { padL: padL, padR: padR, padT: padT, padB: padB, pw: pw, ph: ph };
+
+        var gMin = 9.776;
+        var gMax = 9.838;
+        function xOf(deg) { return padL + (deg / 90) * pw; }
+        function yOf(gv) { return padT + (1 - (gv - gMin) / (gMax - gMin)) * ph; }
+
+        // 水平网格与 Y 轴刻度
+        ctx.font = '10.5px ui-monospace, monospace';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        var yTicks = [9.78, 9.79, 9.80, 9.81, 9.82, 9.83];
+        for (var i = 0; i < yTicks.length; i++) {
+          var yy = yOf(yTicks[i]);
+          ctx.strokeStyle = 'rgba(30, 49, 84, 0.72)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(padL, yy);
+          ctx.lineTo(w - padR, yy);
+          ctx.stroke();
+          ctx.fillStyle = '#94a8c8';
+          ctx.fillText(yTicks[i].toFixed(2), padL - 8, yy);
+        }
+
+        // 垂直网格与 X 轴刻度
+        var xTicks = [0, 15, 30, 45, 60, 75, 90];
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        for (var j = 0; j < xTicks.length; j++) {
+          var xx = xOf(xTicks[j]);
+          ctx.strokeStyle = 'rgba(30, 49, 84, 0.45)';
+          ctx.beginPath();
+          ctx.moveTo(xx, padT);
+          ctx.lineTo(xx, padT + ph);
+          ctx.stroke();
+          ctx.fillStyle = '#94a8c8';
+          ctx.fillText(xTicks[j] + '°', xx, padT + ph + 8);
+        }
+
+        // 坐标轴线
+        ctx.strokeStyle = '#3b5685';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(padL, padT);
+        ctx.lineTo(padL, padT + ph);
+        ctx.lineTo(w - padR, padT + ph);
+        ctx.stroke();
+
+        // 计算总曲线与纯自转贡献曲线
+        var eqRot = PHYS.OMEGA * PHYS.OMEGA * (PHYS.A_KM * 1000); // ~0.033916
+        var ptsTotal = [];
+        var ptsRot = [];
+        var steps = 90;
+        for (var k = 0; k <= steps; k++) {
+          var d = (k / steps) * 90;
+          var gTot = getSeaLevelGravity(d);
+          var pRad = (d * Math.PI) / 180;
+          var rAtD = getEarthRadiusKm(d) * 1000;
+          var rotAtD = PHYS.OMEGA * PHYS.OMEGA * rAtD * Math.cos(pRad) * Math.cos(pRad);
+          var gRotOnly = PHYS.G_EQ + (eqRot - rotAtD);
+          ptsTotal.push({ x: xOf(d), y: yOf(gTot) });
+          ptsRot.push({ x: xOf(d), y: yOf(gRotOnly) });
+        }
+
+        var yBase = yOf(PHYS.G_EQ);
+
+        // 分层阴影 1：地球自转离心贡献（约 65%，橙红半透明）
+        ctx.beginPath();
+        ctx.moveTo(ptsRot[0].x, yBase);
+        for (var r1 = 0; r1 < ptsRot.length; r1++) ctx.lineTo(ptsRot[r1].x, ptsRot[r1].y);
+        ctx.lineTo(ptsRot[ptsRot.length - 1].x, yBase);
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(251, 113, 133, 0.22)';
+        ctx.fill();
+
+        // 分层阴影 2：地球扁率贡献（约 35%，亮青半透明）
+        ctx.beginPath();
+        ctx.moveTo(ptsRot[0].x, ptsRot[0].y);
+        for (var r2 = 0; r2 < ptsTotal.length; r2++) ctx.lineTo(ptsTotal[r2].x, ptsTotal[r2].y);
+        for (var r3 = ptsRot.length - 1; r3 >= 0; r3--) ctx.lineTo(ptsRot[r3].x, ptsRot[r3].y);
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.24)';
+        ctx.fill();
+
+        // 赤道基准虚线
+        ctx.strokeStyle = 'rgba(148, 168, 200, 0.45)';
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(padL, yBase);
+        ctx.lineTo(w - padR, yBase);
+        ctx.stroke();
+
+        // 自转贡献边界虚线
+        ctx.strokeStyle = '#fb7185';
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([5, 3]);
+        ctx.beginPath();
+        for (var b1 = 0; b1 < ptsRot.length; b1++) {
+          if (b1 === 0) ctx.moveTo(ptsRot[b1].x, ptsRot[b1].y);
+          else ctx.lineTo(ptsRot[b1].x, ptsRot[b1].y);
+        }
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // 总重力曲线
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        for (var t1 = 0; t1 < ptsTotal.length; t1++) {
+          if (t1 === 0) ctx.moveTo(ptsTotal[t1].x, ptsTotal[t1].y);
+          else ctx.lineTo(ptsTotal[t1].x, ptsTotal[t1].y);
+        }
+        ctx.stroke();
+
+        // 区域成因标注
+        ctx.font = '600 10.5px -apple-system, "PingFang SC", sans-serif';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#7dd3fc';
+        ctx.fillText('地球扁率贡献 (~35%)', w - padR - 8, yOf(9.824));
+        ctx.fillStyle = '#fda4af';
+        ctx.fillText('自转离心贡献 (~65%)', w - padR - 8, yOf(9.798));
+
+        // 鼠标悬浮参考线与智能数据浮窗
+        if (state.hoverLatChart !== null) {
+          var hx = xOf(state.hoverLatChart);
+          var hGs = getSeaLevelGravity(state.hoverLatChart);
+          var hy = yOf(hGs);
+          ctx.strokeStyle = 'rgba(251, 191, 36, 0.5)';
+          ctx.lineWidth = 1;
+          ctx.setLineDash([2, 3]);
+          ctx.beginPath();
+          ctx.moveTo(hx, padT);
+          ctx.lineTo(hx, padT + ph);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          ctx.fillStyle = '#fbbf24';
+          ctx.beginPath();
+          ctx.arc(hx, hy, 3.5, 0, Math.PI * 2);
+          ctx.fill();
+
+          var hLbl = '预览 φ=' + state.hoverLatChart.toFixed(1) + '° → ' + hGs.toFixed(4) + ' m/s²';
+          ctx.font = '600 10.5px ui-monospace, monospace';
+          var hTw = ctx.measureText(hLbl).width;
+          var hBx = Math.min(w - padR - hTw - 12, Math.max(padL + 6, hx - hTw / 2 - 6));
+          ctx.fillStyle = 'rgba(15, 25, 46, 0.92)';
+          traceRoundRect(ctx, hBx, padT + 4, hTw + 12, 18, 4);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(251, 191, 36, 0.55)';
+          ctx.lineWidth = 0.9;
+          ctx.stroke();
+          ctx.fillStyle = '#fef3c7';
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(hLbl, hBx + 6, padT + 13);
+        }
+
+        // 当前纬度发光圆点与十字虚线
+        var curGs = getSeaLevelGravity(state.lat);
+        var cx = xOf(state.lat);
+        var cy = yOf(curGs);
+
+        ctx.strokeStyle = 'rgba(52, 211, 153, 0.65)';
+        ctx.lineWidth = 1.2;
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.moveTo(cx, padT);
+        ctx.lineTo(cx, padT + ph);
+        ctx.moveTo(padL, cy);
+        ctx.lineTo(cx, cy);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = 'rgba(52, 211, 153, 0.28)';
+        ctx.beginPath();
+        ctx.arc(cx, cy, 10, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#34d399';
+        ctx.beginPath();
+        ctx.arc(cx, cy, 4.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#ecfdf5';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        // 实时数值气泡
+        var lbl = 'φ=' + state.lat.toFixed(1) + '° · g=' + curGs.toFixed(4);
+        ctx.font = '700 11px ui-monospace, monospace';
+        var tw = ctx.measureText(lbl).width;
+        var bx = Math.min(w - padR - tw - 14, Math.max(padL + 6, cx - tw / 2 - 6));
+        var by = cy > padT + 38 ? cy - 29 : cy + 13;
+        ctx.fillStyle = 'rgba(9, 16, 32, 0.94)';
+        traceRoundRect(ctx, bx, by, tw + 12, 20, 5);
+        ctx.fill();
+        ctx.strokeStyle = '#34d399';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.fillStyle = '#a7f3d0';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(lbl, bx + 6, by + 10);
+      }
+
+      // =======================================================================
+      // 8. Canvas 3：重力加速度 g 随高度 h 平方反比衰减曲线
+      // =======================================================================
+      var altPlot = { padL: 50, padR: 22, padT: 26, padB: 36, pw: 1, ph: 1 };
+
+      function renderAltChart() {
+        var info = prepareCanvas(el.chartAlt, 640, 280);
+        var ctx = info.ctx;
+        var w = info.w;
+        var h = info.h;
+
+        ctx.fillStyle = '#050a15';
+        ctx.fillRect(0, 0, w, h);
+
+        var padL = 50, padR = 22, padT = 26, padB = 36;
+        var pw = w - padL - padR;
+        var ph = h - padT - padB;
+        altPlot = { padL: padL, padR: padR, padT: padT, padB: padB, pw: pw, ph: ph };
+
+        var isLog = state.altChartScale === 'log';
+        var maxH = PHYS.MAX_SPACE;
+
+        function xOf(altKm) {
+          var c = Math.max(0, Math.min(maxH, altKm));
+          if (isLog) {
+            var t = Math.log(1 + c / 5) / Math.log(1 + maxH / 5);
+            return padL + t * pw;
+          }
+          return padL + (c / maxH) * pw;
+        }
+        function yOf(gv) {
+          return padT + (1 - Math.max(0, Math.min(10.2, gv)) / 10.2) * ph;
+        }
+
+        // Y 轴网格
+        ctx.font = '10.5px ui-monospace, monospace';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        for (var gv = 0; gv <= 10; gv += 2) {
+          var yy = yOf(gv);
+          ctx.strokeStyle = 'rgba(30, 49, 84, 0.72)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(padL, yy);
+          ctx.lineTo(w - padR, yy);
+          ctx.stroke();
+          ctx.fillStyle = '#94a8c8';
+          ctx.fillText(gv.toFixed(0), padL - 8, yy);
+        }
+
+        // X 轴网格
+        var xMarks = isLog ? [0, 10, 100, 1000, 10000, 36000] : [0, 6000, 12000, 18000, 24000, 30000, 36000];
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        for (var xi = 0; xi < xMarks.length; xi++) {
+          var xm = xMarks[xi];
+          var xx = xOf(xm);
+          ctx.strokeStyle = 'rgba(30, 49, 84, 0.45)';
+          ctx.beginPath();
+          ctx.moveTo(xx, padT);
+          ctx.lineTo(xx, padT + ph);
+          ctx.stroke();
+          ctx.fillStyle = '#94a8c8';
+          ctx.fillText(xm >= 1000 ? (xm / 1000) + 'k' : String(xm), xx, padT + ph + 8);
+        }
+
+        // 坐标轴线
+        ctx.strokeStyle = '#3b5685';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(padL, padT);
+        ctx.lineTo(padL, padT + ph);
+        ctx.lineTo(w - padR, padT + ph);
+        ctx.stroke();
+
+        // 采样衰减曲线
+        var samples = 180;
+        var pts = [];
+        for (var s = 0; s <= samples; s++) {
+          var u = s / samples;
+          var km = isLog ? 5 * (Math.pow(1 + maxH / 5, u) - 1) : u * maxH;
+          pts.push({ x: xOf(km), y: yOf(getGravity(state.lat, km)) });
+        }
+
+        // 渐变面积填充
+        var fillGrad = ctx.createLinearGradient(0, padT, 0, padT + ph);
+        fillGrad.addColorStop(0, 'rgba(251, 113, 133, 0.28)');
+        fillGrad.addColorStop(1, 'rgba(251, 113, 133, 0.02)');
+        ctx.beginPath();
+        ctx.moveTo(pts[0].x, padT + ph);
+        for (var p1 = 0; p1 < pts.length; p1++) ctx.lineTo(pts[p1].x, pts[p1].y);
+        ctx.lineTo(pts[pts.length - 1].x, padT + ph);
+        ctx.closePath();
+        ctx.fillStyle = fillGrad;
+        ctx.fill();
+
+        // 衰减主曲线
+        ctx.strokeStyle = '#fb7185';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        for (var p2 = 0; p2 < pts.length; p2++) {
+          if (p2 === 0) ctx.moveTo(pts[p2].x, pts[p2].y);
+          else ctx.lineTo(pts[p2].x, pts[p2].y);
+        }
+        ctx.stroke();
+
+        // 参考标线：珠峰、空间站、中轨卫星、同步轨道
+        var landmarks = [
+          { name: '珠峰', alt: 8.85, color: '#fbbf24', dy: 16, logOnly: true },
+          { name: '空间站 400km', alt: 400, color: '#34d399', dy: -15, logOnly: false },
+          { name: '中轨 20200km', alt: 20200, color: '#a78bfa', dy: -16, logOnly: false },
+          { name: '同步 35786km', alt: 35786, color: '#38bdf8', dy: -16, logOnly: false }
+        ];
+
+        for (var lmIdx = 0; lmIdx < landmarks.length; lmIdx++) {
+          var lm = landmarks[lmIdx];
+          if (!isLog && lm.logOnly) continue;
+          var lx = xOf(lm.alt);
+          var ly = yOf(getGravity(state.lat, lm.alt));
+
+          ctx.strokeStyle = lm.color;
+          ctx.globalAlpha = 0.45;
+          ctx.setLineDash([2, 3]);
+          ctx.beginPath();
+          ctx.moveTo(lx, ly);
+          ctx.lineTo(lx, padT + ph);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.globalAlpha = 1;
+
+          ctx.fillStyle = lm.color;
+          ctx.beginPath();
+          ctx.arc(lx, ly, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.font = '600 10px -apple-system, "PingFang SC", sans-serif';
+          ctx.textAlign = lm.alt > 25000 ? 'right' : 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(lm.name, lm.alt > 25000 ? lx - 4 : lx, Math.max(padT + 10, ly + lm.dy));
+        }
+
+        // 悬浮辅助线与智能数据浮窗
+        if (state.hoverAltChart !== null) {
+          var hx = xOf(state.hoverAltChart);
+          var hAltG = getGravity(state.lat, state.hoverAltChart);
+          var hy = yOf(hAltG);
+          ctx.strokeStyle = 'rgba(251, 191, 36, 0.5)';
+          ctx.lineWidth = 1;
+          ctx.setLineDash([2, 3]);
+          ctx.beginPath();
+          ctx.moveTo(hx, padT);
+          ctx.lineTo(hx, padT + ph);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          ctx.fillStyle = '#fbbf24';
+          ctx.beginPath();
+          ctx.arc(hx, hy, 3.5, 0, Math.PI * 2);
+          ctx.fill();
+
+          var hLbl = '预览 h=' + formatAlt(state.hoverAltChart) + ' → ' + hAltG.toFixed(4) + ' m/s²';
+          ctx.font = '600 10.5px ui-monospace, monospace';
+          var hTw = ctx.measureText(hLbl).width;
+          var hBx = Math.min(w - padR - hTw - 12, Math.max(padL + 6, hx - hTw / 2 - 6));
+          ctx.fillStyle = 'rgba(15, 25, 46, 0.92)';
+          traceRoundRect(ctx, hBx, padT + 4, hTw + 12, 18, 4);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(251, 191, 36, 0.55)';
+          ctx.lineWidth = 0.9;
+          ctx.stroke();
+          ctx.fillStyle = '#fef3c7';
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(hLbl, hBx + 6, padT + 13);
+        }
+
+        // 当前高度发光高亮圆点
+        var curG = getGravity(state.lat, state.alt);
+        var cx = xOf(state.alt);
+        var cy = yOf(curG);
+
+        ctx.strokeStyle = 'rgba(52, 211, 153, 0.65)';
+        ctx.lineWidth = 1.2;
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.moveTo(cx, padT);
+        ctx.lineTo(cx, padT + ph);
+        ctx.moveTo(padL, cy);
+        ctx.lineTo(cx, cy);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = 'rgba(52, 211, 153, 0.30)';
+        ctx.beginPath();
+        ctx.arc(cx, cy, 10, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#34d399';
+        ctx.beginPath();
+        ctx.arc(cx, cy, 4.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#ecfdf5';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        // 数值气泡
+        var lbl = 'h=' + formatAlt(state.alt) + ' · g=' + curG.toFixed(4);
+        ctx.font = '700 11px ui-monospace, monospace';
+        var tw = ctx.measureText(lbl).width;
+        var bx = Math.min(w - padR - tw - 14, Math.max(padL + 6, cx - tw / 2 - 6));
+        var by = cy > padT + 40 ? cy - 30 : cy + 14;
+        ctx.fillStyle = 'rgba(9, 16, 32, 0.94)';
+        traceRoundRect(ctx, bx, by, tw + 12, 20, 5);
+        ctx.fill();
+        ctx.strokeStyle = '#34d399';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.fillStyle = '#a7f3d0';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(lbl, bx + 6, by + 10);
+      }
+
+      // 双曲线点击/拖动/悬浮交互
+      function latFromChartEvent(e) {
+        var rect = el.chartLat.getBoundingClientRect();
+        var t = (e.clientX - rect.left - latPlot.padL) / latPlot.pw;
+        return Math.round(Math.max(0, Math.min(90, t * 90)) * 2) / 2;
+      }
+
+      function altFromChartEvent(e) {
+        var rect = el.chartAlt.getBoundingClientRect();
+        var t = Math.max(0, Math.min(1, (e.clientX - rect.left - altPlot.padL) / altPlot.pw));
+        var km = (state.altChartScale === 'log')
+          ? 5 * (Math.pow(1 + PHYS.MAX_SPACE / 5, t) - 1)
+          : t * PHYS.MAX_SPACE;
+        return km < 20 ? Math.round(km * 100) / 100 : Math.round(km);
+      }
+
+      el.chartLat.addEventListener('pointerdown', function (e) {
+        state.draggingLatChart = true;
+        setLatAlt(latFromChartEvent(e), state.alt, null);
+      });
+      el.chartLat.addEventListener('pointermove', function (e) {
+        var deg = latFromChartEvent(e);
+        state.hoverLatChart = deg;
+        if (state.draggingLatChart) {
+          setLatAlt(deg, state.alt, null);
+        } else {
+          renderLatChart();
+        }
+      });
+      el.chartLat.addEventListener('pointerleave', function () {
+        state.draggingLatChart = false;
+        state.hoverLatChart = null;
+        renderLatChart();
+      });
+      window.addEventListener('pointerup', function () {
+        state.draggingLatChart = false;
+        state.draggingAltChart = false;
+      });
+
+      el.chartAlt.addEventListener('pointerdown', function (e) {
+        state.draggingAltChart = true;
+        var km = altFromChartEvent(e);
+        if (km > PHYS.MAX_NEAR && state.altMode === 'near') setAltMode('space');
+        setLatAlt(state.lat, km, null);
+      });
+      el.chartAlt.addEventListener('pointermove', function (e) {
+        var km = altFromChartEvent(e);
+        state.hoverAltChart = km;
+        if (state.draggingAltChart) {
+          if (km > PHYS.MAX_NEAR && state.altMode === 'near') setAltMode('space');
+          setLatAlt(state.lat, km, null);
+        } else {
+          renderAltChart();
+        }
+      });
+      el.chartAlt.addEventListener('pointerleave', function () {
+        state.draggingAltChart = false;
+        state.hoverAltChart = null;
+        renderAltChart();
+      });
+
+      // =======================================================================
+      // 9. Canvas 4：100 m 自由落体双球对比实验室
+      // =======================================================================
+      function resetDropLab() {
+        state.drop.running = false;
+        state.drop.finished = false;
+        state.drop.simTime = 0;
+        el.btnDropToggle.textContent = '释放下落';
+        el.dropMsg.textContent = '准备就绪，点击「释放下落」开始对比';
+        updateDropReadouts();
+        renderDropCanvas();
+      }
+
+      function updateDropReadouts() {
+        var H = PHYS.DROP_H;
+        var g1 = PHYS.G_STD;
+        var g2 = getGravity(state.lat, state.alt);
+
+        var t1Tot = Math.sqrt((2 * H) / g1);
+        var t2Tot = Math.sqrt((2 * H) / g2);
+
+        var t1Now = Math.min(state.drop.simTime, t1Tot);
+        var t2Now = Math.min(state.drop.simTime, t2Tot);
+
+        var y1 = Math.min(H, 0.5 * g1 * t1Now * t1Now);
+        var y2 = Math.min(H, 0.5 * g2 * t2Now * t2Now);
+
+        el.dropGLabel.textContent = g2.toFixed(4);
+        el.dropY1.textContent = y1.toFixed(2) + ' m';
+        el.dropV1.textContent = (g1 * t1Now).toFixed(2) + ' m/s';
+        el.dropT1.textContent = t1Now.toFixed(3) + ' s';
+
+        el.dropY2.textContent = y2.toFixed(2) + ' m';
+        el.dropV2.textContent = (g2 * t2Now).toFixed(2) + ' m/s';
+        el.dropT2.textContent = t2Now.toFixed(3) + ' s';
+
+        // 理论时间差 Δt = t2 - t1
+        var dt = t2Tot - t1Tot;
+        if (Math.abs(dt) < 0.0001) {
+          el.dropDt.textContent = '0.0 ms';
+        } else if (Math.abs(dt) < 1) {
+          el.dropDt.textContent = (dt >= 0 ? '+' : '') + (dt * 1000).toFixed(1) + ' ms';
+        } else {
+          el.dropDt.textContent = (dt >= 0 ? '+' : '') + dt.toFixed(2) + ' s';
+        }
+
+        // 首球触地瞬间两球高度差 Δy
+        var tFirst = Math.min(t1Tot, t2Tot);
+        var slowerG = Math.min(g1, g2);
+        var dyAtImpact = H - 0.5 * slowerG * tFirst * tFirst;
+        var leaderText = Math.abs(g2 - g1) < 0.0005
+          ? '几乎同步'
+          : (g2 < g1 ? '右球滞后 ' : '右球领先 ');
+        el.dropDy.textContent = leaderText + dyAtImpact.toFixed(2) + ' m';
+      }
+
+      function renderDropCanvas() {
+        var info = prepareCanvas(el.dropCanvas, 320, 300);
+        var ctx = info.ctx;
+        var w = info.w;
+        var h = info.h;
+
+        ctx.fillStyle = '#050a15';
+        ctx.fillRect(0, 0, w, h);
+
+        var padT = 32;
+        var padB = 22;
+        var tubeH = h - padT - padB;
+        var tubeW = Math.min(54, w * 0.22);
+        var leftX = w * 0.36;
+        var rightX = w * 0.74;
+        var H = PHYS.DROP_H;
+        var g1 = PHYS.G_STD;
+        var g2 = getGravity(state.lat, state.alt);
+
+        // 左侧高度标尺刻度 (0m ~ 100m)
+        ctx.font = '10px ui-monospace, monospace';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        for (var mTick = 0; mTick <= 100; mTick += 25) {
+          var ry = padT + (mTick / 100) * tubeH;
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.22)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(14, ry);
+          ctx.lineTo(w - 12, ry);
+          ctx.stroke();
+
+          ctx.fillStyle = '#7c93b8';
+          ctx.fillText(mTick + 'm', leftX - tubeW / 2 - 8, ry);
+        }
+
+        // 左右真空玻璃管（金属封口端盖 + 玻璃高光）
+        function drawGlassTube(tx, strokeCol, title, titleCol) {
+          var grad = ctx.createLinearGradient(tx - tubeW / 2, 0, tx + tubeW / 2, 0);
+          grad.addColorStop(0, 'rgba(255, 255, 255, 0.11)');
+          grad.addColorStop(0.22, 'rgba(15, 28, 52, 0.52)');
+          grad.addColorStop(0.78, 'rgba(15, 28, 52, 0.42)');
+          grad.addColorStop(1, 'rgba(255, 255, 255, 0.08)');
+
+          ctx.fillStyle = grad;
+          traceRoundRect(ctx, tx - tubeW / 2, padT - 6, tubeW, tubeH + 12, 10);
+          ctx.fill();
+          ctx.strokeStyle = strokeCol;
+          ctx.lineWidth = 1.25;
+          ctx.stroke();
+
+          // 玻璃管左侧高光反射条
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(tx - tubeW * 0.32, padT + 4);
+          ctx.lineTo(tx - tubeW * 0.32, padT + tubeH - 4);
+          ctx.stroke();
+
+          // 顶部金属真空法兰盖
+          ctx.fillStyle = '#1e3154';
+          traceRoundRect(ctx, tx - tubeW / 2 - 2, padT - 8, tubeW + 4, 5, 2);
+          ctx.fill();
+
+          ctx.fillStyle = titleCol;
+          ctx.font = '700 11px -apple-system, "PingFang SC", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(title, tx, 14);
+        }
+
+        drawGlassTube(leftX, 'rgba(56, 189, 248, 0.48)', '标准 g₀', '#7dd3fc');
+        drawGlassTube(rightX, 'rgba(52, 211, 153, 0.48)', '当前位置', '#6ee7b7');
+
+        // 底部缓冲底座
+        ctx.fillStyle = '#1e3154';
+        ctx.fillRect(10, padT + tubeH + 6, w - 20, 5);
+
+        // 计算位置并绘制频闪虚影与彗星光轨
+        var t1Tot = Math.sqrt((2 * H) / g1);
+        var t2Tot = Math.sqrt((2 * H) / g2);
+        var tNow = state.drop.simTime;
+
+        function drawStrobeAndTrail(tx, gv, col, trailRgb) {
+          var tMax = Math.min(tNow, Math.sqrt((2 * H) / gv));
+          var curY = padT + (Math.min(H, 0.5 * gv * tMax * tMax) / H) * tubeH;
+
+          // 运动光轨尾迹
+          if (tMax > 0.05 && curY > padT + 6) {
+            var trailTop = Math.max(padT, curY - 48);
+            var tGrad = ctx.createLinearGradient(0, trailTop, 0, curY);
+            tGrad.addColorStop(0, 'rgba(' + trailRgb + ', 0)');
+            tGrad.addColorStop(1, 'rgba(' + trailRgb + ', 0.36)');
+            ctx.fillStyle = tGrad;
+            ctx.fillRect(tx - 4.5, trailTop, 9, curY - trailTop);
+          }
+
+          ctx.fillStyle = col;
+          for (var st = 0.5; st < tMax; st += 0.5) {
+            var sm = 0.5 * gv * st * st;
+            if (sm >= H) break;
+            ctx.beginPath();
+            ctx.arc(tx, padT + (sm / H) * tubeH, 2.6, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        drawStrobeAndTrail(leftX, g1, 'rgba(56, 189, 248, 0.42)', '56, 189, 248');
+        drawStrobeAndTrail(rightX, g2, 'rgba(52, 211, 153, 0.42)', '52, 211, 153');
+
+        var y1Px = padT + (Math.min(H, 0.5 * g1 * tNow * tNow) / H) * tubeH;
+        var y2Px = padT + (Math.min(H, 0.5 * g2 * tNow * tNow) / H) * tubeH;
+
+        function drawBall(bx, by, mainCol, hlCol, landed) {
+          ctx.save();
+          ctx.shadowColor = mainCol;
+          ctx.shadowBlur = landed ? 16 : 10;
+          ctx.fillStyle = mainCol;
+          ctx.beginPath();
+          ctx.arc(bx, by, 8.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = hlCol;
+          ctx.beginPath();
+          ctx.arc(bx - 2.6, by - 2.6, 2.8, 0, Math.PI * 2);
+          ctx.fill();
+          if (landed) {
+            ctx.strokeStyle = mainCol;
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.arc(bx, by, 13.5, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        drawBall(leftX, y1Px, '#38bdf8', '#e0f2fe', tNow >= t1Tot);
+        drawBall(rightX, y2Px, '#34d399', '#ecfdf5', tNow >= t2Tot);
+      }
+
+      // =======================================================================
+      // 10. UI 状态同步与交互事件绑定
+      // =======================================================================
+      function syncSliderFill(sliderEl, colorHex) {
+        var min = parseFloat(sliderEl.min) || 0;
+        var max = parseFloat(sliderEl.max) || 100;
+        var val = parseFloat(sliderEl.value) || 0;
+        var pct = Math.max(0, Math.min(100, ((val - min) / (max - min)) * 100));
+        sliderEl.style.background = 'linear-gradient(90deg, ' + colorHex + ' ' + pct.toFixed(1) + '%, #162544 ' + pct.toFixed(1) + '%)';
+      }
+
+      function buildPresets() {
+        el.presetGrid.innerHTML = '';
+        for (var i = 0; i < PRESETS.length; i++) {
+          (function (preset) {
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'preset-btn' + (state.activePresetId === preset.id ? ' active' : '');
+            btn.setAttribute('data-id', preset.id);
+            btn.innerHTML =
+              '<div class="preset-top-row">' +
+                '<span class="preset-icon-wrap">' + preset.svg + '</span>' +
+                (preset.highlight ? '<span class="preset-tag">重点</span>' : '') +
+              '</div>' +
+              '<span class="preset-name">' + preset.name + '</span>' +
+              '<span class="preset-meta">' + preset.meta + '</span>';
+            btn.addEventListener('click', function () {
+              applyPreset(preset);
+            });
+            el.presetGrid.appendChild(btn);
+          })(PRESETS[i]);
+        }
+      }
+
+      function applyPreset(preset) {
+        setAltMode(preset.mode, false);
+        setLatAlt(preset.lat, preset.alt, preset.id);
+        updateBanner(preset.badge, preset.tip, preset.highlight);
+      }
+
+      function updateBanner(badge, text, isHighlight) {
+        el.bannerBadge.textContent = badge;
+        el.bannerText.textContent = text;
+        if (isHighlight) el.banner.classList.add('highlight');
+        else el.banner.classList.remove('highlight');
+      }
+
+      function setAltMode(mode, shouldRefresh) {
+        state.altMode = mode;
+        var isNear = mode === 'near';
+        el.modeNear.className = 'seg-btn' + (isNear ? ' active-gold' : '');
+        el.modeSpace.className = 'seg-btn' + (!isNear ? ' active-gold' : '');
+        if (isNear && state.alt > PHYS.MAX_NEAR) {
+          state.alt = PHYS.MAX_NEAR;
+        }
+        el.sliderAlt.value = altToSlider(state.alt, state.altMode);
+        if (shouldRefresh !== false) updateAllUI();
+      }
+
+      function setLatAlt(newLat, newAlt, presetId) {
+        state.lat = Math.max(0, Math.min(90, Number(newLat)));
+        state.alt = Math.max(0, Math.min(PHYS.MAX_SPACE, Number(newAlt)));
+        state.activePresetId = presetId;
+
+        var btns = el.presetGrid.querySelectorAll('.preset-btn');
+        for (var i = 0; i < btns.length; i++) {
+          var isAct = btns[i].getAttribute('data-id') === presetId;
+          btns[i].classList.toggle('active', isAct);
+        }
+
+        if (!presetId) {
+          var curG = getGravity(state.lat, state.alt);
+          if (state.alt >= 300 && state.alt <= 600) {
+            updateBanner(
+              '近地轨道失重',
+              '当前高度 ' + formatAlt(state.alt) + '，重力加速度仍达 ' + curG.toFixed(2) + ' m/s²（约占标准重力 ' + ((curG / PHYS.G_STD) * 100).toFixed(1) + '%）。航天器依靠高速绕地做自由落体运动实现微重力失重。',
+              true
+            );
+          } else if (state.alt > 20000) {
+            updateBanner(
+              '高空轨道衰减',
+              '当前高度 ' + formatAlt(state.alt) + '，距地心已达 ' + ((getEarthRadiusKm(state.lat) + state.alt) / getEarthRadiusKm(state.lat)).toFixed(2) + ' 倍地球半径，重力加速度按平方反比定律显著减弱至 ' + curG.toFixed(4) + ' m/s²。',
+              false
+            );
+          } else {
+            updateBanner(
+              '自定义观测点',
+              '当前位置（纬度 ' + state.lat.toFixed(1) + '°，高度 ' + formatAlt(state.alt) + '）：表观重力 g = ' + curG.toFixed(4) + ' m/s²。您可拖动地球观测点、滑块或点击下方曲线继续探索。',
+              false
+            );
+          }
+        }
+
+        updateAllUI();
+      }
+
+      function updateAllUI() {
+        var phys = getFullPhysics(state.lat, state.alt);
+        var gDiff = phys.g - PHYS.G_STD;
+        var pct = (phys.g / PHYS.G_STD) * 100;
+
+        // 同步滑块与数值输入框
+        el.sliderLat.value = state.lat;
+        el.dispLat.textContent = state.lat.toFixed(1) + '°';
+        el.sliderAlt.value = altToSlider(state.alt, state.altMode);
+        el.inputAlt.value = state.alt < 10 ? Number(state.alt.toFixed(2)) : Number(state.alt.toFixed(1));
+        syncSliderFill(el.sliderLat, '#38bdf8');
+        syncSliderFill(el.sliderAlt, '#fbbf24');
+        syncSliderFill(el.sliderMass, '#34d399');
+
+        // 画布 HUD 与参考系公式栏
+        var isInertial = state.refFrame === 'inertial';
+        el.hudLat.textContent = state.lat.toFixed(1) + '°';
+        el.hudAlt.textContent = formatAlt(state.alt);
+        el.hudAlpha.textContent = phys.alphaDeg.toFixed(3) + '°';
+        el.hudModeBadge.textContent = isInertial
+          ? (state.alt >= 100 ? '🔭 宇宙惯性系 · 轨道向心力' : '🔭 宇宙惯性系 · 万有引力分解')
+          : (state.alt >= 100 ? '🌍 非惯性系 · 轨道离心平衡' : '🌍 地面非惯性系 · 重力矢量合成');
+
+        if (isInertial) {
+          el.canvasFormulaPill.innerHTML =
+            '宇宙惯性系（力的分解）：<span class="c-grav">g万 (对角线母矢量)</span> = <span class="c-app">g (重力效果)</span> + <span class="c-gold">a向 (指向地轴圆心 O\')</span>';
+          el.legendGravText.innerHTML = '万有引力 <strong class="c-grav mono">g<sub>万</sub></strong>（母矢量）';
+          el.legendCentSwatch.style.background = 'var(--c-gold)';
+          el.legendCentText.innerHTML = '自转向心 <strong class="c-gold mono">a<sub>向</sub></strong>（指向地轴）';
+          el.legendAppText.innerHTML = '重力 <strong class="c-app mono">g</strong>（分矢量）';
+          el.labelACent.innerHTML = '自转向心加速度 a<sub>向</sub>';
+          el.readACent.className = 'metric-val c-gold';
+        } else {
+          el.canvasFormulaPill.innerHTML =
+            '地面非惯性系（力的合成）：<span class="c-app">g (对角线合矢量)</span> = <span class="c-grav">g万 (万有引力)</span> + <span class="c-cent">a离 (背离地轴虚拟力)</span>';
+          el.legendGravText.innerHTML = '万有引力 <strong class="c-grav mono">g<sub>万</sub></strong>（真实力）';
+          el.legendCentSwatch.style.background = 'var(--c-cent)';
+          el.legendCentText.innerHTML = '惯性离心 <strong class="c-cent mono">a<sub>离</sub></strong>（背离地轴）';
+          el.legendAppText.innerHTML = '表观重力 <strong class="c-app mono">g</strong>（合矢量）';
+          el.labelACent.innerHTML = '惯性离心加速度 a<sub>离</sub>';
+          el.readACent.className = 'metric-val c-cent';
+        }
+
+        // 实时仪表盘读数
+        el.readG.textContent = phys.g.toFixed(4);
+        el.readGDiff.textContent = '较 g₀ ' + (gDiff >= 0 ? '+' : '') + gDiff.toFixed(4);
+        el.readPctBadge.textContent = pct.toFixed(2) + '% g₀';
+        el.readPctBar.style.width = Math.max(1.5, Math.min(100, pct)) + '%';
+
+        el.readGGrav.textContent = phys.gGrav.toFixed(4);
+        el.readACent.textContent = phys.aCent.toFixed(4);
+        el.readACentNote.textContent = state.alt > 30000
+          ? (isInertial ? '同步高度 g万 = a向 = ω²(R+h)' : '同步高度 ω²(R+h) ≈ g')
+          : (isInertial ? "指向地轴圆心 O' · ω²(R+h)cosφ" : '背离地轴 · 径向减 ' + phys.aCfSurfRad.toFixed(4));
+        el.readAlpha.textContent = phys.alphaDeg.toFixed(3);
+        el.readDist.textContent = phys.distKm < 10000 ? phys.distKm.toFixed(1) : Math.round(phys.distKm).toLocaleString('en-US');
+        el.readRadiusNote.textContent = '地表半径 R = ' + phys.R.toFixed(1) + ' km';
+
+        // 质量与视重对比（当前 vs 赤道 vs 北极）
+        var m = state.mass;
+        var wCur = m * phys.g;
+        var wEq = m * PHYS.G_EQ;
+        var wPole = m * PHYS.G_POLE;
+        var dVsEq = wCur - wEq;
+        el.dispMass.textContent = m + ' kg';
+        el.wcCur.textContent = wCur.toFixed(2) + ' N';
+        el.wcCurVsEq.textContent = '较赤道 ' + (dVsEq >= 0 ? '+' : '') + dVsEq.toFixed(2) + ' N';
+        el.wcEq.textContent = wEq.toFixed(2) + ' N';
+        el.wcPole.textContent = wPole.toFixed(2) + ' N';
+        el.wcPoleDiff.textContent = '极−赤 = +' + (wPole - wEq).toFixed(2) + ' N';
+
+        // 重绘全部 Canvas
+        renderLatChart();
+        renderAltChart();
+        updateDropReadouts();
+        renderDropCanvas();
+      }
+
+      // 绑定控件事件
+      el.sliderLat.addEventListener('input', function (e) {
+        setLatAlt(parseFloat(e.target.value), state.alt, null);
+      });
+      el.btnLatDec.addEventListener('click', function () {
+        setLatAlt(Math.max(0, Math.round((state.lat - 0.5) * 10) / 10), state.alt, null);
+      });
+      el.btnLatInc.addEventListener('click', function () {
+        setLatAlt(Math.min(90, Math.round((state.lat + 0.5) * 10) / 10), state.alt, null);
+      });
+
+      el.modeNear.addEventListener('click', function () { setAltMode('near', true); });
+      el.modeSpace.addEventListener('click', function () { setAltMode('space', true); });
+
+      el.sliderAlt.addEventListener('input', function (e) {
+        setLatAlt(state.lat, sliderToAlt(parseFloat(e.target.value), state.altMode), null);
+      });
+      el.inputAlt.addEventListener('change', function (e) {
+        var val = parseFloat(e.target.value);
+        if (isNaN(val) || val < 0) val = 0;
+        if (val > PHYS.MAX_SPACE) val = PHYS.MAX_SPACE;
+        if (val > PHYS.MAX_NEAR && state.altMode === 'near') setAltMode('space', false);
+        setLatAlt(state.lat, val, null);
+      });
+
+      el.quickAltRow.addEventListener('click', function (e) {
+        var chip = e.target.closest('.mini-chip');
+        if (!chip) return;
+        var km = parseFloat(chip.getAttribute('data-alt'));
+        if (km > PHYS.MAX_NEAR) setAltMode('space', false);
+        else setAltMode('near', false);
+        setLatAlt(state.lat, km, null);
+      });
+
+      el.sliderMass.addEventListener('input', function (e) {
+        state.mass = parseInt(e.target.value, 10);
+        updateAllUI();
+      });
+
+      // 参考系切换按钮（宇宙惯性系分解 vs 地面非惯性系合成）
+      el.frameInertial.addEventListener('click', function () {
+        state.refFrame = 'inertial';
+        el.frameInertial.className = 'seg-btn active';
+        el.frameNonInertial.className = 'seg-btn';
+        updateBanner(
+          '宇宙惯性系（力的分解）',
+          '以宇宙深空某点为惯性参考系：观察者看到地球绕地轴自转，观测点随地球做圆周运动。此时万有引力 g万 为母矢量（平行四边形对角线），按效果分解为指向地轴圆心 O\' 的自转向心加速度 a向，以及沿铅垂线方向使物体紧压地面的重力 g（g万 = g + a向）。',
+          false
+        );
+        updateAllUI();
+      });
+
+      el.frameNonInertial.addEventListener('click', function () {
+        state.refFrame = 'non-inertial';
+        el.frameNonInertial.className = 'seg-btn active';
+        el.frameInertial.className = 'seg-btn';
+        updateBanner(
+          '地面非惯性系（力的合成）',
+          '以随地球自转的地面为非惯性参考系：地面观察者认为静止物体受力平衡，需引入垂直背离地轴向外的虚拟惯性离心加速度 a离，此时表观重力 g 为万有引力 g万 与惯性离心效应 a离 的矢量和（g = g万 + a离）。',
+          false
+        );
+        updateAllUI();
+      });
+
+      // 主画布开关按钮
+      el.btnExaggerate.addEventListener('click', function () {
+        state.exaggerate = !state.exaggerate;
+        el.btnExaggerate.className = 'toggle-btn' + (state.exaggerate ? ' on-gold' : '');
+        el.btnExaggerate.innerHTML = '<span class="status-dot"></span><span>夸大扁率与偏角：' + (state.exaggerate ? '开' : '关') + '</span>';
+      });
+      el.btnRotate.addEventListener('click', function () {
+        state.rotating = !state.rotating;
+        el.btnRotate.className = 'toggle-btn' + (state.rotating ? ' on' : '');
+        el.btnRotate.innerHTML = '<span class="status-dot"></span><span>自转动画：' + (state.rotating ? '播放中' : '已暂停') + '</span>';
+      });
+      el.btnPara.addEventListener('click', function () {
+        state.showPara = !state.showPara;
+        el.btnPara.className = 'toggle-btn' + (state.showPara ? ' on' : '');
+        el.btnPara.innerHTML = '<span class="status-dot"></span><span>平行四边形辅助线：' + (state.showPara ? '开' : '关') + '</span>';
+      });
+
+      // 高度曲线对数/线性切换
+      el.scaleLog.addEventListener('click', function () {
+        state.altChartScale = 'log';
+        el.scaleLog.className = 'seg-btn active';
+        el.scaleLin.className = 'seg-btn';
+        renderAltChart();
+      });
+      el.scaleLin.addEventListener('click', function () {
+        state.altChartScale = 'linear';
+        el.scaleLin.className = 'seg-btn active';
+        el.scaleLog.className = 'seg-btn';
+        renderAltChart();
+      });
+
+      // 自由落体实验按钮
+      el.dropSpeed1x.addEventListener('click', function () {
+        state.drop.speedMul = 1.0;
+        el.dropSpeed1x.className = 'seg-btn active';
+        el.dropSpeedSlow.className = 'seg-btn';
+      });
+      el.dropSpeedSlow.addEventListener('click', function () {
+        state.drop.speedMul = 0.25;
+        el.dropSpeedSlow.className = 'seg-btn active';
+        el.dropSpeed1x.className = 'seg-btn';
+      });
+
+      el.btnDropToggle.addEventListener('click', function () {
+        if (state.drop.finished) resetDropLab();
+        state.drop.running = !state.drop.running;
+        el.btnDropToggle.textContent = state.drop.running ? '暂停' : '继续下落';
+        el.dropMsg.textContent = state.drop.running ? '真空下落对比进行中…' : '实验已暂停';
+      });
+      el.btnDropReset.addEventListener('click', resetDropLab);
+
+      // =======================================================================
+      // 11. 响应式重绘与主动画循环（立即首帧渲染 + ResizeObserver 保障）
+      // =======================================================================
+      function renderAllStaticCanvases() {
+        renderEarthCanvas(performance.now() / 1000);
+        renderLatChart();
+        renderAltChart();
+        renderDropCanvas();
+      }
+
+      var resizeDebounce = null;
+      function scheduleRedraw() {
+        clearTimeout(resizeDebounce);
+        resizeDebounce = setTimeout(renderAllStaticCanvases, 40);
+      }
+
+      window.addEventListener('resize', scheduleRedraw);
+      if (typeof ResizeObserver !== 'undefined') {
+        try {
+          var ro = new ResizeObserver(scheduleRedraw);
+          ro.observe(document.getElementById('earth-canvas-box'));
+          ro.observe(document.getElementById('chart-lat-box'));
+          ro.observe(document.getElementById('chart-alt-box'));
+          ro.observe(document.getElementById('drop-canvas-box'));
+        } catch (err) {}
+      }
+
+      var lastTs = performance.now();
+      function animLoop(ts) {
+        var dt = Math.min(0.05, Math.max(0, (ts - lastTs) / 1000));
+        lastTs = ts;
+
+        if (state.rotating) {
+          state.rotPhase += dt * 0.45;
+        }
+        renderEarthCanvas(ts / 1000);
+
+        if (state.drop.running) {
+          state.drop.simTime += dt * state.drop.speedMul;
+          var H = PHYS.DROP_H;
+          var t1Tot = Math.sqrt((2 * H) / PHYS.G_STD);
+          var t2Tot = Math.sqrt((2 * H) / getGravity(state.lat, state.alt));
+          var tEnd = Math.max(t1Tot, t2Tot);
+
+          if (state.drop.simTime >= tEnd) {
+            state.drop.simTime = tEnd;
+            state.drop.running = false;
+            state.drop.finished = true;
+            el.btnDropToggle.textContent = '重新释放';
+            el.dropMsg.textContent = '双球均已触地！可切换「空间站」或「同步轨道」看剧烈差异';
+          }
+          updateDropReadouts();
+          renderDropCanvas();
+        }
+
+        requestAnimationFrame(animLoop);
+      }
+
+      // 立即执行初始化与首帧绘制（不等待外部资源）
+      try {
+        buildPresets();
+        applyPreset(PRESETS[1]); // 默认定位：北京
+        resetDropLab();
+        renderAllStaticCanvases();
+        requestAnimationFrame(animLoop);
+      } catch (err) {
+        console.error('Physics lab initialization error:', err);
+      }
+
+      // 页面完全稳定后再做一次保险重绘
+      window.addEventListener('load', renderAllStaticCanvases);
+    })();
+  </script>
+</body>
+</html>

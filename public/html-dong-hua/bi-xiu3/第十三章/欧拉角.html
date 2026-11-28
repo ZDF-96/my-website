@@ -1,0 +1,2221 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>三维刚体欧拉角 · 交互式物理教学实验室</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            obsidian: '#030305',
+            surface: 'rgba(14, 18, 26, 0.84)',
+          },
+          fontFamily: {
+            sans: ['"Inter"', '-apple-system', 'BlinkMacSystemFont', '"PingFang SC"', '"Microsoft YaHei"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Consolas', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Google Fonts (优雅降级) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <!-- KaTeX 数学公式渲染（支持离线优雅降级） -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" onload="window.onKatexLoaded && window.onKatexLoaded()"></script>
+
+  <style>
+    :root {
+      --bg-obsidian: #030305;
+      --surface-glass: rgba(14, 18, 26, 0.84);
+      --border-hairline: rgba(255, 255, 255, 0.08);
+      --cyan: #06b6d4;
+      --sky: #38bdf8;
+      --teal: #14b8a6;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-obsidian);
+      color: #f8fafc;
+      overflow-x: hidden;
+    }
+
+    body {
+      min-height: 100vh;
+      background-color: var(--bg-obsidian);
+      background-image:
+        radial-gradient(ellipse 75% 45% at 32% -12%, rgba(6, 182, 212, 0.13), transparent 70%),
+        radial-gradient(circle at 82% 88%, rgba(20, 184, 166, 0.07), transparent 45%),
+        radial-gradient(rgba(255, 255, 255, 0.055) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 24px 24px;
+      background-attachment: fixed;
+    }
+
+    /* 毛玻璃面板标准质感 */
+    .glass-panel {
+      background: var(--surface-glass);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border-hairline);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 12px 36px -16px rgba(0, 0, 0, 0.78);
+    }
+
+    .glass-subcard {
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+    }
+
+    /* KaTeX 零样式污染 */
+    .katex {
+      font-size: 1.02em;
+      color: #e2e8f0;
+    }
+
+    /* 离线公式降级排版 */
+    .math-fallback {
+      font-family: "Times New Roman", "Cambria Math", Georgia, serif;
+      font-style: italic;
+      letter-spacing: 0.02em;
+      color: #e2e8f0;
+    }
+    .math-fallback sub, .math-fallback sup {
+      font-size: 0.72em;
+      font-style: normal;
+    }
+
+    /* 精密范围滑块 */
+    input[type="range"].euler-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.11);
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"].euler-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: var(--thumb-color, #38bdf8);
+      border: 2px solid #030305;
+      box-shadow: 0 0 10px var(--thumb-glow, rgba(56, 189, 248, 0.7));
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+    input[type="range"].euler-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.18);
+    }
+    input[type="range"].euler-slider::-moz-range-thumb {
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: var(--thumb-color, #38bdf8);
+      border: 2px solid #030305;
+      box-shadow: 0 0 10px var(--thumb-glow, rgba(56, 189, 248, 0.7));
+      cursor: pointer;
+    }
+
+    /* 细滚动条 */
+    .thin-scroll::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    .thin-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .thin-scroll::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.13);
+      border-radius: 999px;
+    }
+    .thin-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 255, 255, 0.24);
+    }
+
+    /* 万向节死锁柔和脉冲边框 */
+    @keyframes lockPulse {
+      0%, 100% { box-shadow: 0 0 0 1px rgba(244, 63, 94, 0.45), 0 0 24px -4px rgba(244, 63, 94, 0.35); }
+      50% { box-shadow: 0 0 0 1.5px rgba(244, 63, 94, 0.85), 0 0 36px -2px rgba(244, 63, 94, 0.55); }
+    }
+    .gimbal-lock-glow {
+      animation: lockPulse 1.4s ease-in-out infinite;
+    }
+
+    /* 画布无选中拖拽 */
+    #viewportCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: grab;
+    }
+    #viewportCanvas:active {
+      cursor: grabbing;
+    }
+  </style>
+</head>
+<body class="font-sans text-slate-100 antialiased selection:bg-cyan-500/30 selection:text-sky-100">
+
+  <!-- ==================== 顶部紧凑导航栏 ==================== -->
+  <header class="sticky top-0 z-40 bg-[#030305]/85 backdrop-blur-xl border-b border-white/[0.08]">
+    <div class="max-w-[1720px] mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+      <!-- 标题标识 -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span class="w-2.5 h-2.5 rounded-full bg-gradient-to-br from-cyan-400 to-teal-400 shadow-[0_0_12px_rgba(6,182,212,0.85)] shrink-0"></span>
+        <div class="truncate">
+          <h1 class="text-sm sm:text-[15px] font-semibold tracking-tight text-slate-50 truncate">
+            三维刚体欧拉角 · 交互式物理可视化实验室
+          </h1>
+        </div>
+        <span class="hidden xl:inline-block px-2 py-0.5 rounded-md text-[10px] font-mono text-cyan-300/90 bg-cyan-500/10 border border-cyan-400/25">
+          SO(3) RIGID BODY
+        </span>
+      </div>
+
+      <!-- 双体系 + 内外旋核心切换区 -->
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- 经典力学 Z-X-Z vs 航空航天 Z-Y-X -->
+        <div class="inline-flex items-center p-0.5 rounded-lg bg-white/[0.04] border border-white/[0.08]" role="group" aria-label="欧拉角体系切换">
+          <button id="btnConvZXZ" onclick="setConvention('ZXZ')"
+                  class="px-2.5 sm:px-3 py-1 rounded-md text-xs font-medium transition text-sky-100 bg-cyan-500/20 border border-cyan-400/45">
+            经典力学 Z-X-Z
+          </button>
+          <button id="btnConvZYX" onclick="setConvention('ZYX')"
+                  class="px-2.5 sm:px-3 py-1 rounded-md text-xs font-medium transition text-slate-400 hover:text-slate-100 border border-transparent">
+            航空航天 Z-Y-X
+          </button>
+        </div>
+
+        <!-- 内旋 vs 外旋对比 -->
+        <div class="inline-flex items-center p-0.5 rounded-lg bg-white/[0.04] border border-white/[0.08]" role="group" aria-label="内旋与外旋切换">
+          <button id="btnModeIntrinsic" onclick="setRotationMode('intrinsic')"
+                  class="px-2.5 sm:px-3 py-1 rounded-md text-xs font-medium transition text-teal-100 bg-teal-500/20 border border-teal-400/45"
+                  title="每次绕刚体旋转后的新体轴旋转">
+            内旋 · 绕体轴
+          </button>
+          <button id="btnModeExtrinsic" onclick="setRotationMode('extrinsic')"
+                  class="px-2.5 sm:px-3 py-1 rounded-md text-xs font-medium transition text-slate-400 hover:text-slate-100 border border-transparent"
+                  title="按逆序绕固定空间轴旋转，最终姿态与内旋完全一致">
+            外旋 · 绕固定轴
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== 主体工作区（左 3D 视口 + 右精密侧边栏） ==================== -->
+  <div class="max-w-[1720px] mx-auto lg:h-[calc(100vh-53px)] flex flex-col lg:flex-row lg:overflow-hidden">
+
+    <!-- ==================== 左侧：全交互 3D 渲染视口 ==================== -->
+    <section id="viewportContainer" class="relative flex-1 min-h-[480px] sm:min-h-[560px] lg:min-h-0 lg:h-full overflow-hidden select-none">
+      <canvas id="viewportCanvas"></canvas>
+
+      <!-- 左上角：紧凑图例与死锁实时警报 -->
+      <div class="absolute top-3.5 left-3.5 z-20 flex flex-col gap-2 pointer-events-none max-w-[calc(100%-150px)]">
+        <div class="glass-panel rounded-xl px-3 py-2 flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[11px] text-slate-300 pointer-events-auto">
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-3 h-0.5 border-t border-dashed border-slate-400"></span>
+            <span>空间固定系 $(X,Y,Z)$</span>
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-3 h-0.5 bg-sky-400 rounded-full"></span>
+            <span>刚体体轴 $(x',y',z')$</span>
+          </span>
+          <span id="legendNodeItem" class="inline-flex items-center gap-1.5 text-amber-300">
+            <span class="w-3 h-0.5 bg-amber-400 rounded-full"></span>
+            <span>节线 N</span>
+          </span>
+        </div>
+
+        <!-- 万向节死锁动态警报牌 -->
+        <div id="gimbalLockBanner" class="hidden pointer-events-auto rounded-xl px-3.5 py-2.5 bg-rose-950/90 border border-rose-400/70 backdrop-blur-xl gimbal-lock-glow max-w-md">
+          <div class="flex items-center gap-2 text-rose-200 text-xs font-semibold">
+            <span class="relative flex h-2.5 w-2.5 shrink-0">
+              <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
+              <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-rose-500"></span>
+            </span>
+            <span>检测到万向节死锁（Gimbal Lock）· 自由度退化为 2</span>
+          </div>
+          <p id="gimbalLockDesc" class="mt-1 text-[11px] leading-relaxed text-rose-100/90">
+            外环轴与内环轴已重合，两层万向节环共面！请尝试拖动右侧第 1 个和第 3 个滑块，观察它们此刻绕同一根轴转动。
+          </p>
+        </div>
+      </div>
+
+      <!-- 右上角：视角控制与操作提示 -->
+      <div class="absolute top-3.5 right-3.5 z-20 flex flex-col items-end gap-1.5">
+        <div class="glass-panel rounded-xl p-1 flex items-center gap-1">
+          <button onclick="setCameraPreset('iso')" class="px-2.5 py-1 rounded-lg text-[11px] font-medium text-slate-300 hover:text-white hover:bg-white/[0.08] transition" title="恢复默认立体视角">
+            默认
+          </button>
+          <button onclick="setCameraPreset('top')" class="px-2.5 py-1 rounded-lg text-[11px] font-medium text-slate-300 hover:text-white hover:bg-white/[0.08] transition" title="俯视 XY 平面">
+            俯视
+          </button>
+          <button onclick="setCameraPreset('side')" class="px-2.5 py-1 rounded-lg text-[11px] font-medium text-slate-300 hover:text-white hover:bg-white/[0.08] transition" title="侧视观察章动/俯仰">
+            侧视
+          </button>
+          <button onclick="resetCamera()" class="px-2.5 py-1 rounded-lg text-[11px] font-medium text-sky-300 bg-sky-500/10 hover:bg-sky-500/20 border border-sky-400/25 transition" title="复位视角与缩放">
+            复位
+          </button>
+        </div>
+        <div class="hidden sm:block text-[10px] font-mono text-slate-500 bg-black/40 px-2 py-0.5 rounded-md border border-white/[0.05]">
+          左键拖拽旋转 · 滚轮缩放 · 双击复位
+        </div>
+      </div>
+
+      <!-- 底部悬浮：分步拆解动画步骤条 + 当前步骤物理说明 -->
+      <div class="absolute bottom-3.5 left-3.5 right-3.5 z-20 flex flex-col items-center gap-2 pointer-events-none">
+        <!-- 物理说明悬浮卡 -->
+        <div id="stepNarrationBox" class="glass-panel pointer-events-auto rounded-xl px-4 py-2.5 w-full max-w-3xl flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5">
+          <div class="flex items-start sm:items-center gap-2.5 min-w-0">
+            <span id="stepBadge" class="shrink-0 px-2 py-0.5 rounded-md font-mono text-[11px] font-semibold text-cyan-200 bg-cyan-500/15 border border-cyan-400/35">
+              最终姿态
+            </span>
+            <p id="stepNarrationText" class="text-xs sm:text-[13px] text-slate-200 leading-snug">
+              体坐标系已按完整三步欧拉旋转达到目标姿态。点击下方步骤可逐帧拆解每次旋转的几何意义。
+            </p>
+          </div>
+          <span id="equivBadge" class="hidden shrink-0 px-2 py-0.5 rounded-md text-[10px] font-mono font-medium text-teal-200 bg-teal-500/15 border border-teal-400/35">
+            外旋逆序 ≡ 内旋
+          </span>
+        </div>
+
+        <!-- 交互式分步控制条 -->
+        <div class="glass-panel pointer-events-auto rounded-xl p-1.5 w-full max-w-3xl flex flex-wrap items-center justify-between gap-1.5">
+          <div class="flex flex-wrap items-center gap-1 flex-1">
+            <button id="stepBtn0" onclick="jumpToStep(0)" class="step-pill px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-medium transition">
+              0. 初始重合
+            </button>
+            <span class="text-slate-600 text-xs hidden sm:inline">→</span>
+            <button id="stepBtn1" onclick="jumpToStep(1)" class="step-pill px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-medium transition">
+              1. 绕Z转 φ
+            </button>
+            <span class="text-slate-600 text-xs hidden sm:inline">→</span>
+            <button id="stepBtn2" onclick="jumpToStep(2)" class="step-pill px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-medium transition">
+              2. 绕节线N转 θ
+            </button>
+            <span class="text-slate-600 text-xs hidden sm:inline">→</span>
+            <button id="stepBtn3" onclick="jumpToStep(3)" class="step-pill px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-medium transition">
+              3. 绕z'转 ψ
+            </button>
+          </div>
+
+          <button id="btnPlaySequence" onclick="togglePlaySequence()"
+                  class="shrink-0 px-3.5 py-1.5 rounded-lg text-xs font-semibold text-[#030305] bg-gradient-to-r from-sky-400 to-teal-300 hover:brightness-110 active:scale-[0.98] shadow-[0_0_18px_rgba(56,189,248,0.28)] transition flex items-center gap-1.5">
+            <span id="playSeqIcon">▶</span>
+            <span id="playSeqLabel">三步连贯演示</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 右侧：精密参数控制与理论解析侧边栏 ==================== -->
+    <aside class="w-full lg:w-[410px] xl:w-[445px] shrink-0 lg:h-full lg:overflow-y-auto thin-scroll border-t lg:border-t-0 lg:border-l border-white/[0.08] bg-[#06080d]/75 backdrop-blur-xl p-4 flex flex-col gap-3.5">
+
+      <!-- 卡片 1：经典物理预设与动态演示 -->
+      <div class="glass-panel rounded-2xl p-3.5 flex flex-col gap-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-slate-200 tracking-wide">物理场景预设</span>
+          <span id="precessionStatus" class="hidden text-[10px] font-mono text-teal-300 bg-teal-500/15 px-2 py-0.5 rounded border border-teal-400/30">
+            ● 连续进动运行中
+          </span>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <button onclick="applyPreset('standard')"
+                  class="px-2.5 py-2 rounded-xl text-xs font-medium text-sky-200 bg-sky-500/10 hover:bg-sky-500/20 border border-sky-400/30 transition text-center">
+            标准演示姿态
+          </button>
+          <button id="btnPresetPrecession" onclick="toggleSteadyPrecession()"
+                  class="px-2.5 py-2 rounded-xl text-xs font-medium text-teal-200 bg-teal-500/10 hover:bg-teal-500/20 border border-teal-400/30 transition text-center">
+            陀螺稳态进动
+          </button>
+          <button onclick="applyPreset('gimbalLock')"
+                  class="px-2.5 py-2 rounded-xl text-xs font-medium text-rose-200 bg-rose-500/12 hover:bg-rose-500/22 border border-rose-400/35 transition text-center">
+            万向节死锁
+          </button>
+        </div>
+      </div>
+
+      <!-- 卡片 2：欧拉角精密滑块控制 -->
+      <div class="glass-panel rounded-2xl p-4 flex flex-col gap-3.5">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-xs font-semibold text-slate-200 tracking-wide">欧拉角参数控制</h2>
+            <p id="conventionSubtitle" class="text-[11px] text-slate-400 mt-0.5">经典力学 Z-X-Z：进动 φ · 章动 θ · 自转 ψ</p>
+          </div>
+          <button onclick="resetAngles()"
+                  class="px-2.5 py-1 rounded-lg text-[11px] font-medium text-slate-300 bg-white/[0.04] hover:bg-white/[0.1] border border-white/[0.09] transition">
+            全部归零
+          </button>
+        </div>
+
+        <!-- 滑块 1 -->
+        <div class="flex flex-col gap-1.5">
+          <div class="flex items-center justify-between text-xs">
+            <label for="slider1" class="flex items-center gap-1.5 font-medium text-slate-200">
+              <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+              <span id="labelAngle1">进动角 φ（绕空间 Z 轴）</span>
+            </label>
+            <div class="flex items-center gap-2 font-mono">
+              <span id="valAngle1" class="text-sky-300 font-semibold">40.0°</span>
+              <span id="radAngle1" class="text-[10px] text-slate-500 w-12 text-right">0.70 rad</span>
+            </div>
+          </div>
+          <input id="slider1" type="range" min="-180" max="180" step="0.5" value="40"
+                 style="--thumb-color: #38bdf8; --thumb-glow: rgba(56,189,248,0.75);"
+                 class="euler-slider" oninput="onSliderInput(0, this.value)" />
+        </div>
+
+        <!-- 滑块 2 -->
+        <div class="flex flex-col gap-1.5">
+          <div class="flex items-center justify-between text-xs">
+            <label for="slider2" class="flex items-center gap-1.5 font-medium text-slate-200">
+              <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+              <span id="labelAngle2">章动角 θ（绕节线 N 轴）</span>
+            </label>
+            <div class="flex items-center gap-2 font-mono">
+              <span id="valAngle2" class="text-amber-300 font-semibold">35.0°</span>
+              <span id="radAngle2" class="text-[10px] text-slate-500 w-12 text-right">0.61 rad</span>
+            </div>
+          </div>
+          <input id="slider2" type="range" min="0" max="180" step="0.5" value="35"
+                 style="--thumb-color: #f59e0b; --thumb-glow: rgba(245,158,11,0.75);"
+                 class="euler-slider" oninput="onSliderInput(1, this.value)" />
+        </div>
+
+        <!-- 滑块 3 -->
+        <div class="flex flex-col gap-1.5">
+          <div class="flex items-center justify-between text-xs">
+            <label for="slider3" class="flex items-center gap-1.5 font-medium text-slate-200">
+              <span class="w-2 h-2 rounded-full bg-teal-400"></span>
+              <span id="labelAngle3">自转角 ψ（绕体轴 z' 轴）</span>
+            </label>
+            <div class="flex items-center gap-2 font-mono">
+              <span id="valAngle3" class="text-teal-300 font-semibold">50.0°</span>
+              <span id="radAngle3" class="text-[10px] text-slate-500 w-12 text-right">0.87 rad</span>
+            </div>
+          </div>
+          <input id="slider3" type="range" min="-180" max="180" step="0.5" value="50"
+                 style="--thumb-color: #14b8a6; --thumb-glow: rgba(20,184,166,0.75);"
+                 class="euler-slider" oninput="onSliderInput(2, this.value)" />
+        </div>
+
+        <!-- 死锁互动提示条 -->
+        <div id="sidebarLockHint" class="hidden rounded-xl p-2.5 bg-rose-500/10 border border-rose-400/35 text-[11px] text-rose-200 leading-relaxed">
+          <strong class="text-rose-300">死锁实验提示：</strong>当前 <span id="lockSumLabel" class="font-mono text-white">φ + ψ = 90.0°</span>。请左右拖动第 1 和第 3 滑块，只要其组合值不变，刚体空间姿态完全一致！
+        </div>
+      </div>
+
+      <!-- 卡片 3：显示图层与 3D 刚体模型 -->
+      <div class="glass-panel rounded-2xl p-3.5 flex flex-col gap-3">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-slate-200 tracking-wide">刚体模型与显示图层</span>
+          <!-- 刚体切换 -->
+          <div class="inline-flex items-center p-0.5 rounded-lg bg-white/[0.04] border border-white/[0.08]">
+            <button id="btnModelGyro" onclick="setBodyModel('gyro')"
+                    class="px-2.5 py-1 rounded-md text-[11px] font-medium transition text-sky-100 bg-sky-500/20 border border-sky-400/40">
+              经典陀螺
+            </button>
+            <button id="btnModelAircraft" onclick="setBodyModel('aircraft')"
+                    class="px-2.5 py-1 rounded-md text-[11px] font-medium transition text-slate-400 hover:text-slate-100 border border-transparent">
+              非对称飞行器
+            </button>
+          </div>
+        </div>
+
+        <!-- 图层复选胶囊 -->
+        <div class="flex flex-wrap gap-1.5">
+          <button id="layerGimbals" onclick="toggleLayer('gimbals')" class="layer-chip px-2.5 py-1.5 rounded-lg text-[11px] font-medium border transition">
+            万向节环
+          </button>
+          <button id="layerArcs" onclick="toggleLayer('arcs')" class="layer-chip px-2.5 py-1.5 rounded-lg text-[11px] font-medium border transition">
+            3D 角度弧
+          </button>
+          <button id="layerNodeLine" onclick="toggleLayer('nodeLine')" class="layer-chip px-2.5 py-1.5 rounded-lg text-[11px] font-medium border transition">
+            节线 N
+          </button>
+          <button id="layerFixedFrame" onclick="toggleLayer('fixedFrame')" class="layer-chip px-2.5 py-1.5 rounded-lg text-[11px] font-medium border transition">
+            固定参考系
+          </button>
+          <button id="layerGrid" onclick="toggleLayer('grid')" class="layer-chip px-2.5 py-1.5 rounded-lg text-[11px] font-medium border transition">
+            参考网格
+          </button>
+        </div>
+      </div>
+
+      <!-- 卡片 4：实时第一性原理数学面板 -->
+      <div class="glass-panel rounded-2xl p-4 flex flex-col gap-3.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-semibold text-sky-300 tracking-wide">第一性原理 · 旋转矩阵与运动学</h2>
+          <span id="detBadge" class="font-mono text-[10px] text-teal-300 bg-teal-500/10 border border-teal-400/25 px-1.5 py-0.5 rounded">
+            det(R) = +1.000
+          </span>
+        </div>
+
+        <!-- 矩阵分解公式 -->
+        <div class="glass-subcard rounded-xl p-3 flex flex-col gap-1.5">
+          <div class="flex items-center justify-between text-[11px] text-slate-400">
+            <span id="formulaOrderTitle">矩阵连乘分解（内旋右乘 · 外旋左乘）</span>
+          </div>
+          <div id="mathMatrixFormula" class="py-1 overflow-x-auto thin-scroll text-center text-sm"></div>
+          <p id="mathEquivHint" class="text-[11px] text-slate-400 leading-relaxed border-t border-white/[0.06] pt-2">
+            从左向右读为<span class="text-sky-300">内旋</span>（依次绕体轴 Z → X' → Z''），从右向左读为<span class="text-teal-300">外旋</span>（依次绕固定轴 Z → X → Z，角度 ψ → θ → φ），最终矩阵完全等价。
+          </p>
+        </div>
+
+        <!-- 实时 3x3 旋转矩阵数值 -->
+        <div class="glass-subcard rounded-xl p-3 flex flex-col gap-2">
+          <div class="flex items-center justify-between text-[11px] text-slate-400">
+            <span>实时方向余弦矩阵 R（列向量为体轴在空间系坐标）</span>
+          </div>
+          <div class="grid grid-cols-3 gap-1 text-center text-[10px] font-mono mb-0.5">
+            <span class="text-sky-300/90">x' 轴列</span>
+            <span class="text-teal-300/90">y' 轴列</span>
+            <span class="text-amber-300/90">z' 轴列</span>
+          </div>
+          <div class="relative px-2.5 py-2 rounded-lg bg-black/45 border border-white/[0.07]">
+            <!-- 左右矩阵括号装饰 -->
+            <div class="pointer-events-none absolute inset-y-1.5 left-1.5 w-1.5 border-l-2 border-t-2 border-b-2 border-slate-500/60 rounded-l-sm"></div>
+            <div class="pointer-events-none absolute inset-y-1.5 right-1.5 w-1.5 border-r-2 border-t-2 border-b-2 border-slate-500/60 rounded-r-sm"></div>
+            <div id="matrixGrid" class="grid grid-cols-3 gap-y-1.5 gap-x-2 text-center font-mono text-xs sm:text-[13px]">
+              <!-- JS 实时填充 -->
+            </div>
+          </div>
+        </div>
+
+        <!-- 欧拉运动学方程（Z-X-Z 重点展示，Z-Y-X 同步展示对应角速度关系） -->
+        <div class="glass-subcard rounded-xl p-3 flex flex-col gap-2">
+          <div class="flex items-center justify-between gap-2">
+            <span id="kinematicsTitle" class="text-[11px] font-medium text-slate-300">欧拉运动学方程（体坐标系角速度分量）</span>
+            <span id="singularityVal" class="font-mono text-[10px] text-amber-300 bg-amber-500/10 border border-amber-400/25 px-1.5 py-0.5 rounded">
+              sin θ = 0.574
+            </span>
+          </div>
+          <div id="mathKinematics" class="py-1 overflow-x-auto thin-scroll text-xs sm:text-[13px] leading-relaxed"></div>
+          <p id="kinematicsNote" class="text-[11px] text-slate-400 leading-relaxed">
+            当 <span class="font-mono text-rose-300">sin θ → 0</span>（θ = 0° 或 180°）时，由角速度反解欧拉角速率会出现除零奇异，这正是万向节死锁的解析根源。
+          </p>
+        </div>
+      </div>
+
+    </aside>
+  </div>
+
+  <script>
+    /* =========================================================================
+       一、核心向量与 3x3 旋转矩阵数学引擎（纯右手笛卡尔坐标系，Z 轴竖直向上）
+       ========================================================================= */
+    const DEG = Math.PI / 180;
+    const RAD = 180 / Math.PI;
+
+    function vAdd(a, b) { return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; }
+    function vSub(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
+    function vScale(a, s) { return [a[0] * s, a[1] * s, a[2] * s]; }
+    function vDot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+    function vCross(a, b) {
+      return [
+        a[1] * b[2] - a[2] * b[1],
+        a[2] * b[0] - a[0] * b[2],
+        a[0] * b[1] - a[1] * b[0]
+      ];
+    }
+    function vLen(a) { return Math.hypot(a[0], a[1], a[2]); }
+    function vNorm(a) {
+      const l = vLen(a);
+      return l > 1e-9 ? [a[0] / l, a[1] / l, a[2] / l] : [0, 0, 0];
+    }
+
+    // 3x3 矩阵以行主序 9 元素数组存储
+    function mIdentity() {
+      return [1, 0, 0,  0, 1, 0,  0, 0, 1];
+    }
+
+    function mRotX(rad) {
+      const c = Math.cos(rad), s = Math.sin(rad);
+      return [1, 0, 0,  0, c, -s,  0, s, c];
+    }
+
+    function mRotY(rad) {
+      const c = Math.cos(rad), s = Math.sin(rad);
+      return [c, 0, s,  0, 1, 0,  -s, 0, c];
+    }
+
+    function mRotZ(rad) {
+      const c = Math.cos(rad), s = Math.sin(rad);
+      return [c, -s, 0,  s, c, 0,  0, 0, 1];
+    }
+
+    function mMul(A, B) {
+      const C = new Array(9);
+      for (let r = 0; r < 3; r++) {
+        for (let c = 0; c < 3; c++) {
+          C[r * 3 + c] =
+            A[r * 3 + 0] * B[0 * 3 + c] +
+            A[r * 3 + 1] * B[1 * 3 + c] +
+            A[r * 3 + 2] * B[2 * 3 + c];
+        }
+      }
+      return C;
+    }
+
+    function mMulVec(M, v) {
+      return [
+        M[0] * v[0] + M[1] * v[1] + M[2] * v[2],
+        M[3] * v[0] + M[4] * v[1] + M[5] * v[2],
+        M[6] * v[0] + M[7] * v[1] + M[8] * v[2]
+      ];
+    }
+
+    function mDet(M) {
+      return (
+        M[0] * (M[4] * M[8] - M[5] * M[7]) -
+        M[1] * (M[3] * M[8] - M[5] * M[6]) +
+        M[2] * (M[3] * M[7] - M[4] * M[6])
+      );
+    }
+
+    function wrapDeg(deg) {
+      let d = ((deg + 180) % 360 + 360) % 360 - 180;
+      if (d <= -180) d += 360;
+      return d;
+    }
+
+    /* =========================================================================
+       二、全局应用状态与配置
+       ========================================================================= */
+    const state = {
+      convention: 'ZXZ',         // 'ZXZ' | 'ZYX'
+      rotationMode: 'intrinsic', // 'intrinsic' | 'extrinsic'
+      // angles: ZXZ -> [phi, theta, psi]; ZYX -> [yaw(psi), pitch(theta), roll(phi)]
+      angles: [40, 35, 50],
+      // 分步拆解插值权重 w = [w1, w2, w3] 均在 [0, 1]
+      stepWeights: [1, 1, 1],
+      currentStep: 3,            // 0 | 1 | 2 | 3
+      activeHighlightStep: 0,    // 1 | 2 | 3 (动画或单步停留时高亮)
+
+      // 动画控制
+      isPlayingSequence: false,
+      seqTimer: 0,
+      isSteadyPrecession: false,
+      transitionAnim: null,      // { startTime, duration, fromAngles, toAngles, fromWeights, toWeights, targetStep, onDone }
+
+      // 刚体模型与显示图层
+      bodyModel: 'gyro',         // 'gyro' | 'aircraft'
+      layers: {
+        gimbals: true,
+        arcs: true,
+        nodeLine: true,
+        fixedFrame: true,
+        grid: true
+      },
+
+      // 相机轨道参数（Z 轴竖直向上，azimuth=38° 使 X 指向左下、Y 指向右下）
+      camera: {
+        azimuth: 38 * DEG,
+        elevation: 23 * DEG,
+        distance: 8.6,
+        targetAzimuth: 38 * DEG,
+        targetElevation: 23 * DEG,
+        targetDistance: 8.6
+      }
+    };
+
+    const CONVENTION_META = {
+      ZXZ: {
+        subtitle: '经典力学 Z-X-Z：进动 φ · 章动 θ · 自转 ψ',
+        sliders: [
+          { label: '进动角 φ（绕空间 Z 轴）', min: -180, max: 180, defaultVal: 40 },
+          { label: '章动角 θ（绕节线 N 轴）', min: 0, max: 180, defaultVal: 35 },
+          { label: '自转角 ψ（绕体轴 z\' 轴）', min: -180, max: 180, defaultVal: 50 }
+        ],
+        intrinsicSteps: ['0. 初始重合', '1. 绕 Z 转 φ', '2. 绕节线 N 转 θ', '3. 绕 z\' 转 ψ'],
+        extrinsicSteps: ['0. 初始重合', '1. 绕固定 Z 转 ψ', '2. 绕固定 X 转 θ', '3. 绕固定 Z 转 φ'],
+        matrixLatex: 'R = R_z(\\phi)\\,R_x(\\theta)\\,R_z(\\psi)',
+        matrixFallback: 'R = R<sub>z</sub>(φ) · R<sub>x</sub>(θ) · R<sub>z</sub>(ψ)',
+        equivText: '从左向右读为<span class="text-sky-300">内旋</span>（绕体轴 Z → N(x\') → z\'\'，角度 φ → θ → ψ）；从右向左读为<span class="text-teal-300">外旋</span>（绕固定空间轴 Z → X → Z，角度 ψ → θ → φ），最终矩阵完全等价。',
+        kinematicsTitle: '欧拉运动学方程（体坐标系角速度分量）',
+        kinematicsLatex: '\\begin{aligned} \\omega_1 &= \\dot{\\phi}\\sin\\theta\\sin\\psi + \\dot{\\theta}\\cos\\psi \\\\ \\omega_2 &= \\dot{\\phi}\\sin\\theta\\cos\\psi - \\dot{\\theta}\\sin\\psi \\\\ \\omega_3 &= \\dot{\\phi}\\cos\\theta + \\dot{\\psi} \\end{aligned}',
+        kinematicsFallback: 'ω<sub>1</sub> = φ̇ sinθ sinψ + θ̇ cosψ<br/>ω<sub>2</sub> = φ̇ sinθ cosψ − θ̇ sinψ<br/>ω<sub>3</sub> = φ̇ cosθ + ψ̇',
+        kinematicsNote: '当 <span class="font-mono text-rose-300">sin θ → 0</span>（θ = 0° 或 180°）时，由体轴角速度反解 (φ̇, θ̇, ψ̇) 会出现除零奇异，外轴 Z 与内轴 z\' 重合，发生万向节死锁。'
+      },
+      ZYX: {
+        subtitle: '航空航天 Z-Y-X（Tait-Bryan）：偏航 ψ · 俯仰 θ · 滚转 φ',
+        sliders: [
+          { label: '偏航角 Yaw ψ（绕 Z 轴）', min: -180, max: 180, defaultVal: 35 },
+          { label: '俯仰角 Pitch θ（绕 y\' 轴）', min: -90, max: 90, defaultVal: -25 },
+          { label: '滚转角 Roll φ（绕 x\'\' 轴）', min: -180, max: 180, defaultVal: 30 }
+        ],
+        intrinsicSteps: ['0. 初始重合', '1. 偏航绕 Z 转 ψ', '2. 俯仰绕 y\' 转 θ', '3. 滚转绕 x\'\' 转 φ'],
+        extrinsicSteps: ['0. 初始重合', '1. 绕固定 X 转 φ', '2. 绕固定 Y 转 θ', '3. 绕固定 Z 转 ψ'],
+        matrixLatex: 'R = R_z(\\psi)\\,R_y(\\theta)\\,R_x(\\phi)',
+        matrixFallback: 'R = R<sub>z</sub>(ψ) · R<sub>y</sub>(θ) · R<sub>x</sub>(φ)',
+        equivText: '从左向右读为<span class="text-sky-300">内旋</span>（偏航 Z → 俯仰 y\' → 滚转 x\'\'，角度 ψ → θ → φ）；从右向左读为<span class="text-teal-300">外旋</span>（绕固定空间轴 X → Y → Z，角度 φ → θ → ψ），最终姿态完全等价。',
+        kinematicsTitle: 'Tait-Bryan 角速度运动学关系',
+        kinematicsLatex: '\\begin{aligned} \\omega_1 &= \\dot{\\phi} - \\dot{\\psi}\\sin\\theta \\\\ \\omega_2 &= \\dot{\\theta}\\cos\\phi + \\dot{\\psi}\\cos\\theta\\sin\\phi \\\\ \\omega_3 &= -\\dot{\\theta}\\sin\\phi + \\dot{\\psi}\\cos\\theta\\cos\\phi \\end{aligned}',
+        kinematicsFallback: 'ω<sub>1</sub> = φ̇ − ψ̇ sinθ<br/>ω<sub>2</sub> = θ̇ cosφ + ψ̇ cosθ sinφ<br/>ω<sub>3</sub> = −θ̇ sinφ + ψ̇ cosθ cosφ',
+        kinematicsNote: '当俯仰角 <span class="font-mono text-rose-300">θ → ±90°</span>（cos θ → 0）时，滚转轴 x\'\' 与偏航轴 Z 竖直重合，偏航与滚转退化为同一旋转自由度，即航空万向节死锁。'
+      }
+    };
+
+    /* =========================================================================
+       三、计算当前有效旋转矩阵、中间坐标系与万向节死锁状态
+       ========================================================================= */
+    function computeKinematicsState() {
+      const a1 = state.angles[0] * DEG;
+      const a2 = state.angles[1] * DEG;
+      const a3 = state.angles[2] * DEG;
+      const [w1, w2, w3] = state.stepWeights;
+
+      // 计算最终完整姿态矩阵（始终由完整三个角度确定，用于在完整状态对比）
+      let R_full, R_cur;
+      let eff1, eff2, eff3;
+
+      if (state.rotationMode === 'intrinsic') {
+        eff1 = a1 * w1;
+        eff2 = a2 * w2;
+        eff3 = a3 * w3;
+        if (state.convention === 'ZXZ') {
+          R_cur = mMul(mMul(mRotZ(eff1), mRotX(eff2)), mRotZ(eff3));
+          R_full = mMul(mMul(mRotZ(a1), mRotX(a2)), mRotZ(a3));
+        } else {
+          R_cur = mMul(mMul(mRotZ(eff1), mRotY(eff2)), mRotX(eff3));
+          R_full = mMul(mMul(mRotZ(a1), mRotY(a2)), mRotX(a3));
+        }
+      } else {
+        // 外旋：逆序绕固定空间轴依次左乘
+        // 步骤 1: 角度 3 绕固定轴；步骤 2: 角度 2 绕固定轴；步骤 3: 角度 1 绕固定轴
+        const eStep1 = a3 * w1;
+        const eStep2 = a2 * w2;
+        const eStep3 = a1 * w3;
+        eff1 = eStep3;
+        eff2 = eStep2;
+        eff3 = eStep1;
+        if (state.convention === 'ZXZ') {
+          const R1 = mRotZ(eStep1);
+          const R2 = mMul(mRotX(eStep2), R1);
+          R_cur = mMul(mRotZ(eStep3), R2);
+          R_full = mMul(mMul(mRotZ(a1), mRotX(a2)), mRotZ(a3));
+        } else {
+          const R1 = mRotX(eStep1);
+          const R2 = mMul(mRotY(eStep2), R1);
+          R_cur = mMul(mRotZ(eStep3), R2);
+          R_full = mMul(mMul(mRotZ(a1), mRotY(a2)), mRotX(a3));
+        }
+      }
+
+      // 空间固定基矢量
+      const X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1];
+      // 当前刚体体轴
+      const bx = mMulVec(R_cur, X);
+      const by = mMulVec(R_cur, Y);
+      const bz = mMulVec(R_cur, Z);
+
+      // 中间轴与节线 N（内旋几何参考）
+      const phiForNode = state.rotationMode === 'intrinsic' ? eff1 : a1;
+      const thetaForGimbal = state.rotationMode === 'intrinsic' ? eff2 : a2;
+
+      let nodeAxis, midAxis2, innerAxis;
+      if (state.convention === 'ZXZ') {
+        // 节线 N = R_z(phi) * X = (cos phi, sin phi, 0)
+        nodeAxis = mMulVec(mRotZ(phiForNode), X);
+        const R12 = mMul(mRotZ(phiForNode), mRotX(thetaForGimbal));
+        innerAxis = mMulVec(R12, Z); // z'' 轴
+        midAxis2 = nodeAxis;
+      } else {
+        // Z-Y-X: 第一步后的 y_1 为俯仰轴（类似于节线），第二步后的 x_2 为滚转轴
+        nodeAxis = mMulVec(mRotZ(phiForNode), Y);
+        const R12 = mMul(mRotZ(phiForNode), mRotY(thetaForGimbal));
+        innerAxis = mMulVec(R12, X); // x'' 滚转轴
+        midAxis2 = nodeAxis;
+      }
+
+      // 万向节死锁判定（基于当前有效第二角，且至少进行到第 2 步或完整态）
+      const thetaDegEff = (state.rotationMode === 'intrinsic' ? state.angles[1] * w2 : state.angles[1]);
+      let singularityMetric, isGimbalLock;
+      if (state.convention === 'ZXZ') {
+        singularityMetric = Math.sin(thetaDegEff * DEG);
+        isGimbalLock = Math.abs(singularityMetric) < 0.07; // 约 ±4° 内
+      } else {
+        singularityMetric = Math.cos(thetaDegEff * DEG);
+        isGimbalLock = Math.abs(singularityMetric) < 0.07; // 约 90° ± 4° 内
+      }
+      // 如果停在步骤 0/1 的纯动画拆解中，且目标角本身不是死锁，则不误报
+      if (state.currentStep < 2 && !state.isPlayingSequence) {
+        const targetMetric = state.convention === 'ZXZ'
+          ? Math.sin(state.angles[1] * DEG)
+          : Math.cos(state.angles[1] * DEG);
+        if (Math.abs(targetMetric) >= 0.07) isGimbalLock = false;
+      }
+
+      return {
+        R_cur, R_full,
+        X, Y, Z,
+        bx, by, bz,
+        nodeAxis, midAxis2, innerAxis,
+        eff1, eff2, eff3,
+        singularityMetric,
+        isGimbalLock
+      };
+    }
+
+    /* =========================================================================
+       四、3D 投影与高精度 Canvas 2D Painter's Algorithm 渲染引擎
+       ========================================================================= */
+    const canvas = document.getElementById('viewportCanvas');
+    const ctx = canvas.getContext('2d');
+    const viewportContainer = document.getElementById('viewportContainer');
+
+    let viewW = 800, viewH = 600, dpr = 1;
+
+    function resizeCanvas() {
+      const rect = viewportContainer.getBoundingClientRect();
+      viewW = Math.max(300, rect.width);
+      viewH = Math.max(300, rect.height);
+      dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+      canvas.width = Math.round(viewW * dpr);
+      canvas.height = Math.round(viewH * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    // 计算当前相机正交基
+    function getCameraBasis() {
+      const { azimuth: a, elevation: e, distance: d } = state.camera;
+      const ca = Math.cos(a), sa = Math.sin(a);
+      const ce = Math.cos(e), se = Math.sin(e);
+
+      const pos = [d * ce * ca, d * ce * sa, d * se];
+      const fwd = [-ce * ca, -ce * sa, -se];
+      const right = [-sa, ca, 0];
+      const up = [-se * ca, -se * sa, ce];
+
+      const minDim = Math.min(viewW, viewH);
+      const focal = minDim * 1.18;
+      // 垂直中心微向上移一点，为底部悬浮步骤条留出宽裕视觉空间
+      const cx = viewW * 0.5;
+      const cy = viewH * 0.46;
+
+      return { pos, fwd, right, up, focal, cx, cy };
+    }
+
+    function projectPoint(p, cam) {
+      const rel = vSub(p, cam.pos);
+      const cz = vDot(rel, cam.fwd); // 相机前方深度（越大越远）
+      if (cz < 0.25) return null;
+      const cxCam = vDot(rel, cam.right);
+      const cyCam = vDot(rel, cam.up);
+      const scale = cam.focal / cz;
+      return {
+        x: cam.cx + cxCam * scale,
+        y: cam.cy - cyCam * scale,
+        z: cz,
+        scale
+      };
+    }
+
+    // 光照着色器（双光源暗黑科研金属质感）
+    const LIGHT_1 = vNorm([0.55, 0.35, 0.76]);
+    const LIGHT_2 = vNorm([-0.65, -0.5, 0.35]);
+
+    function shadeFace(baseRgb, normal, camPos, center, shininess = 0.28) {
+      const n = vNorm(normal);
+      const viewDir = vNorm(vSub(camPos, center));
+      // 双面光照：若法线背向观察者则翻转法线（适合薄翼与圆盘）
+      const ndv = vDot(n, viewDir);
+      const fn = ndv < 0 ? vScale(n, -1) : n;
+
+      const diff1 = Math.max(0, vDot(fn, LIGHT_1));
+      const diff2 = Math.max(0, vDot(fn, LIGHT_2));
+      const halfVec = vNorm(vAdd(LIGHT_1, viewDir));
+      const spec = Math.pow(Math.max(0, vDot(fn, halfVec)), 18) * shininess;
+
+      const ambient = 0.30;
+      const intensity = ambient + diff1 * 0.62 + diff2 * 0.22;
+
+      const r = Math.min(255, Math.round(baseRgb[0] * intensity + 255 * spec));
+      const g = Math.min(255, Math.round(baseRgb[1] * intensity + 255 * spec));
+      const b = Math.min(255, Math.round(baseRgb[2] * intensity + 255 * spec));
+      return `rgb(${r},${g},${b})`;
+    }
+
+    /* ==================== 3D 几何体构建器（全部推入深度排序队列） ==================== */
+    function pushLine(queue, cam, p1, p2, style) {
+      const a = projectPoint(p1, cam);
+      const b = projectPoint(p2, cam);
+      if (!a || !b) return;
+      queue.push({
+        type: 'line',
+        z: (a.z + b.z) * 0.5 + (style.zBias || 0),
+        a, b, style
+      });
+    }
+
+    function pushPoly(queue, cam, pts3d, fillStyle, strokeStyle = null, lineWidth = 0.6, zBias = 0) {
+      const proj = [];
+      let zSum = 0;
+      for (let i = 0; i < pts3d.length; i++) {
+        const pr = projectPoint(pts3d[i], cam);
+        if (!pr) return;
+        proj.push(pr);
+        zSum += pr.z;
+      }
+      queue.push({
+        type: 'poly',
+        z: zSum / pts3d.length + zBias,
+        proj,
+        fillStyle,
+        strokeStyle,
+        lineWidth
+      });
+    }
+
+    function pushDot(queue, cam, p3d, radius, fillStyle, strokeStyle = null, zBias = 0) {
+      const pr = projectPoint(p3d, cam);
+      if (!pr) return;
+      queue.push({
+        type: 'dot',
+        z: pr.z + zBias,
+        pr,
+        radius,
+        fillStyle,
+        strokeStyle
+      });
+    }
+
+    // 3D 锥形箭头
+    function pushArrowHead(queue, cam, tip, dir, len, rad, color, zBias = -0.02) {
+      const d = vNorm(dir);
+      const base = vSub(tip, vScale(d, len));
+      const ref = Math.abs(d[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0];
+      const u = vNorm(vCross(d, ref));
+      const v = vCross(d, u);
+      const segs = 8;
+      for (let i = 0; i < segs; i++) {
+        const a0 = (i / segs) * Math.PI * 2;
+        const a1 = ((i + 1) / segs) * Math.PI * 2;
+        const p0 = vAdd(base, vAdd(vScale(u, Math.cos(a0) * rad), vScale(v, Math.sin(a0) * rad)));
+        const p1 = vAdd(base, vAdd(vScale(u, Math.cos(a1) * rad), vScale(v, Math.sin(a1) * rad)));
+        pushPoly(queue, cam, [tip, p0, p1], color, null, 0, zBias);
+      }
+    }
+
+    // 参考水平网格 (XY 平面)
+    function buildReferenceGrid(queue, cam) {
+      const extent = 2.6;
+      const step = 0.65;
+      for (let i = -4; i <= 4; i++) {
+        const pos = i * step;
+        const isMain = i === 0;
+        const style = {
+          color: isMain ? 'rgba(148, 163, 184, 0.16)' : 'rgba(148, 163, 184, 0.075)',
+          width: isMain ? 1 : 0.8,
+          zBias: 0.2
+        };
+        pushLine(queue, cam, [-extent, pos, 0], [extent, pos, 0], style);
+        pushLine(queue, cam, [pos, -extent, 0], [pos, extent, 0], style);
+      }
+      // 赤道参考圆环
+      const ringSegs = 64;
+      const rEq = 2.05;
+      for (let i = 0; i < ringSegs; i++) {
+        const t0 = (i / ringSegs) * Math.PI * 2;
+        const t1 = ((i + 1) / ringSegs) * Math.PI * 2;
+        pushLine(queue, cam,
+          [rEq * Math.cos(t0), rEq * Math.sin(t0), 0],
+          [rEq * Math.cos(t1), rEq * Math.sin(t1), 0],
+          { color: 'rgba(56, 189, 248, 0.11)', width: 1, dash: [4, 4], zBias: 0.15 }
+        );
+      }
+    }
+
+    // 3D 万向节圆环（分段深度排序 + 轴承连接销）
+    function buildGimbalRing(queue, cam, uAxis, vAxis, radius, color, width, glow = false, dashed = false) {
+      const segs = 72;
+      for (let i = 0; i < segs; i++) {
+        const t0 = (i / segs) * Math.PI * 2;
+        const t1 = ((i + 1) / segs) * Math.PI * 2;
+        const p0 = vAdd(vScale(uAxis, Math.cos(t0) * radius), vScale(vAxis, Math.sin(t0) * radius));
+        const p1 = vAdd(vScale(uAxis, Math.cos(t1) * radius), vScale(vAxis, Math.sin(t1) * radius));
+        pushLine(queue, cam, p0, p1, {
+          color,
+          width,
+          glow,
+          dash: dashed ? [5, 4] : null
+        });
+      }
+    }
+
+    // 3D 透明角度扇形弧（带末端方向箭头与弧中点标签锚点）
+    function buildAngleSector(queue, labels, cam, axis, startVec, angleRad, radius, colorHex, fillRgba, labelText, isHighlighted) {
+      if (Math.abs(angleRad) < 0.018) return;
+      const u = vNorm(startVec);
+      const a = vNorm(axis);
+      const v = vNorm(vCross(a, u));
+      if (vLen(v) < 0.5) return;
+
+      const steps = Math.max(12, Math.min(48, Math.ceil(Math.abs(angleRad) / (Math.PI / 24))));
+      const origin = [0, 0, 0];
+      const pts = [];
+      for (let i = 0; i <= steps; i++) {
+        const g = (i / steps) * angleRad;
+        pts.push(vAdd(vScale(u, Math.cos(g) * radius), vScale(v, Math.sin(g) * radius)));
+      }
+
+      // 透明扇形三角面片
+      for (let i = 0; i < steps; i++) {
+        pushPoly(queue, cam, [origin, pts[i], pts[i + 1]], fillRgba, null, 0, -0.01);
+        pushLine(queue, cam, pts[i], pts[i + 1], {
+          color: colorHex,
+          width: isHighlighted ? 2.8 : 1.9,
+          glow: isHighlighted,
+          zBias: -0.02
+        });
+      }
+
+      // 弧末端方向箭头
+      const endPt = pts[steps];
+      const prevPt = pts[steps - 1];
+      const tangent = vNorm(vSub(endPt, prevPt));
+      pushArrowHead(queue, cam, endPt, tangent, 0.13, 0.048, colorHex, -0.03);
+
+      // 弧中点标签
+      const midG = angleRad * 0.5;
+      const labelPos3d = vAdd(vScale(u, Math.cos(midG) * (radius + 0.24)), vScale(v, Math.sin(midG) * (radius + 0.24)));
+      const pr = projectPoint(labelPos3d, cam);
+      if (pr) {
+        labels.push({
+          id: 'arc_' + labelText,
+          text: labelText,
+          x: pr.x,
+          y: pr.y,
+          anchorX: pr.x,
+          anchorY: pr.y,
+          color: colorHex,
+          bg: 'rgba(6, 10, 18, 0.82)',
+          border: colorHex,
+          font: isHighlighted ? '700 13px "JetBrains Mono", sans-serif' : '600 12px "JetBrains Mono", sans-serif',
+          priority: isHighlighted ? 10 : 6
+        });
+      }
+    }
+
+    // 刚体模型 1：经典陀螺与刻线飞轮（清楚显示自转角与对称轴）
+    function buildGyroscopeModel(queue, cam, R) {
+      const segs = 28;
+      const rDisk = 0.92;
+      const hHalf = 0.095;
+
+      const xform = (p) => mMulVec(R, p);
+
+      // 上下端面与侧面
+      for (let i = 0; i < segs; i++) {
+        const a0 = (i / segs) * Math.PI * 2;
+        const a1 = ((i + 1) / segs) * Math.PI * 2;
+        const c0 = Math.cos(a0), s0 = Math.sin(a0);
+        const c1 = Math.cos(a1), s1 = Math.sin(a1);
+
+        const t0 = xform([rDisk * c0, rDisk * s0, hHalf]);
+        const t1 = xform([rDisk * c1, rDisk * s1, hHalf]);
+        const b0 = xform([rDisk * c0, rDisk * s0, -hHalf]);
+        const b1 = xform([rDisk * c1, rDisk * s1, -hHalf]);
+        const tc = xform([0, 0, hHalf]);
+        const bc = xform([0, 0, -hHalf]);
+
+        // 扇区配色：+x' 方向扇区（i=0）采用高亮青色，+y'（i=7）用蓝绿，其余交替深蓝灰金属，让自转一目了然
+        let topRgb = (i % 2 === 0) ? [34, 48, 68] : [22, 32, 47];
+        let rimRgb = [56, 78, 104];
+        if (i === 0 || i === segs - 1) {
+          topRgb = [14, 165, 233]; // +x' 主参考标线区
+          rimRgb = [56, 189, 248];
+        } else if (i === Math.floor(segs / 4)) {
+          topRgb = [20, 184, 166]; // +y' 辅助标线区
+          rimRgb = [45, 212, 191];
+        } else if (i === Math.floor(segs / 2)) {
+          topRgb = [71, 85, 105];
+        }
+
+        const nTop = xform([0, 0, 1]);
+        const nBot = xform([0, 0, -1]);
+        const nSide = xform([Math.cos((a0 + a1) * 0.5), Math.sin((a0 + a1) * 0.5), 0]);
+
+        const topColor = shadeFace(topRgb, nTop, cam.pos, tc, 0.35);
+        const botColor = shadeFace(topRgb, nBot, cam.pos, bc, 0.25);
+        const sideColor = shadeFace(rimRgb, nSide, cam.pos, vScale(vAdd(t0, b1), 0.5), 0.45);
+
+        pushPoly(queue, cam, [tc, t0, t1], topColor, 'rgba(255,255,255,0.06)', 0.5);
+        pushPoly(queue, cam, [bc, b1, b0], botColor, 'rgba(255,255,255,0.04)', 0.5);
+        pushPoly(queue, cam, [t0, b0, b1, t1], sideColor, 'rgba(255,255,255,0.08)', 0.5);
+      }
+
+      // 陀螺上下尖轴（沿体轴 z'）
+      const axleSegs = 12;
+      const rAxle = 0.085;
+      const topTip = xform([0, 0, 1.05]);
+      const botTip = xform([0, 0, -0.95]);
+      for (let i = 0; i < axleSegs; i++) {
+        const a0 = (i / axleSegs) * Math.PI * 2;
+        const a1 = ((i + 1) / axleSegs) * Math.PI * 2;
+        const p0u = xform([rAxle * Math.cos(a0), rAxle * Math.sin(a0), hHalf]);
+        const p1u = xform([rAxle * Math.cos(a1), rAxle * Math.sin(a1), hHalf]);
+        const p0d = xform([rAxle * Math.cos(a0), rAxle * Math.sin(a0), -hHalf]);
+        const p1d = xform([rAxle * Math.cos(a1), rAxle * Math.sin(a1), -hHalf]);
+
+        const nMid = xform([Math.cos((a0 + a1) * 0.5), Math.sin((a0 + a1) * 0.5), 0.3]);
+        const cTop = shadeFace([148, 163, 184], nMid, cam.pos, topTip, 0.55);
+        const cBot = shadeFace([100, 116, 139], nMid, cam.pos, botTip, 0.45);
+        pushPoly(queue, cam, [topTip, p0u, p1u], cTop, null, 0);
+        pushPoly(queue, cam, [botTip, p1d, p0d], cBot, null, 0);
+      }
+
+      // 飞轮边缘高亮参考点（位于 +x' 边缘）
+      pushDot(queue, cam, xform([rDisk, 0, hHalf + 0.01]), 4.2, '#38bdf8', '#ffffff', -0.02);
+    }
+
+    // 刚体模型 2：非对称飞行器（机头沿 +x'，左翼沿 +y'，背鳍沿 +z'）
+    function buildAircraftModel(queue, cam, R) {
+      const xf = (p) => mMulVec(R, p);
+
+      function addTri(a, b, c, rgb, stroke = 'rgba(255,255,255,0.12)', spec = 0.38) {
+        const pa = xf(a), pb = xf(b), pc = xf(c);
+        const n = vCross(vSub(pb, pa), vSub(pc, pa));
+        const ctr = vScale(vAdd(vAdd(pa, pb), pc), 1 / 3);
+        const col = shadeFace(rgb, n, cam.pos, ctr, spec);
+        pushPoly(queue, cam, [pa, pb, pc], col, stroke, 0.65);
+      }
+
+      function addQuad(a, b, c, d, rgb, stroke = 'rgba(255,255,255,0.12)', spec = 0.38) {
+        addTri(a, b, c, rgb, stroke, spec);
+        addTri(a, c, d, rgb, stroke, spec);
+      }
+
+      // 机身棱锥体：机头 nose(+x'), 机尾 tail(-x')
+      const nose = [1.18, 0, 0];
+      const topF = [0.22, 0, 0.22];
+      const topB = [-0.88, 0, 0.14];
+      const botF = [0.18, 0, -0.14];
+      const botB = [-0.88, 0, -0.10];
+      const leftM = [0.05, 0.22, 0];
+      const rightM = [0.05, -0.22, 0];
+      const leftB = [-0.88, 0.15, 0];
+      const rightB = [-0.88, -0.15, 0];
+
+      const hull = [52, 68, 92];
+      const canopy = [14, 165, 233];
+      const belly = [28, 38, 54];
+
+      // 机头与座舱盖（高亮青色）
+      addTri(nose, leftM, topF, canopy, 'rgba(56,189,248,0.45)', 0.65);
+      addTri(nose, topF, rightM, canopy, 'rgba(56,189,248,0.45)', 0.65);
+      addTri(nose, botF, leftM, belly);
+      addTri(nose, rightM, botF, belly);
+
+      // 中后机身
+      addQuad(topF, leftM, leftB, topB, hull);
+      addQuad(topF, topB, rightB, rightM, hull);
+      addQuad(botF, leftB, leftM, botF, belly);
+      addQuad(botF, botB, leftB, leftM, belly);
+      addQuad(botF, rightM, rightB, botB, belly);
+      addQuad(topB, leftB, botB, rightB, [30, 41, 59]);
+
+      // 主三角机翼（左翼 +y' 带青绿色航灯，右翼 -y' 带琥珀/玫瑰航灯，严格非对称易辨认）
+      const wingLTip = [-0.45, 1.05, -0.02];
+      const wingLBack = [-0.72, 0.92, -0.02];
+      const wingRTip = [-0.45, -1.05, -0.02];
+      const wingRBack = [-0.72, -0.92, -0.02];
+      const wingRootF = [0.25, 0.18, -0.01];
+      const wingRootB = [-0.72, 0.14, -0.01];
+      const wingRootFR = [0.25, -0.18, -0.01];
+      const wingRootBR = [-0.72, -0.14, -0.01];
+
+      addQuad(wingRootF, wingLTip, wingLBack, wingRootB, [32, 86, 108], 'rgba(45,212,191,0.35)', 0.42);
+      addQuad(wingRootFR, wingRootBR, wingRBack, wingRTip, [74, 58, 92], 'rgba(245,158,11,0.35)', 0.42);
+
+      // 垂直尾翼（沿 +z' 突出，让滚转/自转清晰无比）
+      const finF = [-0.35, 0, 0.16];
+      const finTop = [-0.82, 0, 0.66];
+      const finB = [-0.90, 0, 0.14];
+      addTri(finF, finTop, finB, [245, 158, 11], 'rgba(251,191,36,0.55)', 0.5);
+
+      // 翼尖航灯点
+      pushDot(queue, cam, xf(wingLTip), 3.6, '#14b8a6', '#ccfbf1', -0.02);
+      pushDot(queue, cam, xf(wingRTip), 3.6, '#f43f5e', '#ffe4e6', -0.02);
+      pushDot(queue, cam, xf(nose), 3.2, '#38bdf8', '#ffffff', -0.02);
+    }
+
+    /* =========================================================================
+       五、屏幕空间标签防重叠微调算法
+       ========================================================================= */
+    function resolveLabelCollisions(labels) {
+      ctx.save();
+      for (const lb of labels) {
+        ctx.font = lb.font;
+        const m = ctx.measureText(lb.text);
+        lb.w = Math.max(20, m.width + 10);
+        lb.h = 18;
+      }
+      ctx.restore();
+
+      const pad = 4;
+      const marginX = 18, marginTop = 64, marginBottom = 104;
+
+      // 16 轮松弛迭代：相互推开 + 轻微拉回锚点
+      for (let iter = 0; iter < 16; iter++) {
+        for (let i = 0; i < labels.length; i++) {
+          for (let j = i + 1; j < labels.length; j++) {
+            const a = labels[i], b = labels[j];
+            const dx = b.x - a.x;
+            const dy = b.y - a.y;
+            const minX = (a.w + b.w) * 0.5 + pad;
+            const minY = (a.h + b.h) * 0.5 + pad;
+
+            if (Math.abs(dx) < minX && Math.abs(dy) < minY) {
+              const overlapX = minX - Math.abs(dx);
+              const overlapY = minY - Math.abs(dy);
+              // 高优先级标签移动更少
+              const totalP = a.priority + b.priority;
+              const ratioA = b.priority / totalP;
+              const ratioB = a.priority / totalP;
+
+              if (overlapX < overlapY) {
+                const sign = dx >= 0 ? 1 : -1;
+                a.x -= sign * overlapX * ratioA * 0.65;
+                b.x += sign * overlapX * ratioB * 0.65;
+              } else {
+                const sign = dy >= 0 ? 1 : -1;
+                a.y -= sign * overlapY * ratioA * 0.65;
+                b.y += sign * overlapY * ratioB * 0.65;
+              }
+            }
+          }
+        }
+        // 轻微回弹到锚点并限制在可视区内部
+        for (const lb of labels) {
+          lb.x += (lb.anchorX - lb.x) * 0.08;
+          lb.y += (lb.anchorY - lb.y) * 0.08;
+          lb.x = Math.max(marginX + lb.w * 0.5, Math.min(viewW - marginX - lb.w * 0.5, lb.x));
+          lb.y = Math.max(marginTop + lb.h * 0.5, Math.min(viewH - marginBottom - lb.h * 0.5, lb.y));
+        }
+      }
+    }
+
+    function drawLabels(labels) {
+      resolveLabelCollisions(labels);
+      for (const lb of labels) {
+        const dist = Math.hypot(lb.x - lb.anchorX, lb.y - lb.anchorY);
+        if (dist > 13) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(lb.anchorX, lb.anchorY);
+          ctx.lineTo(lb.x, lb.y);
+          ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+          ctx.lineWidth = 0.85;
+          ctx.setLineDash([2, 2]);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        ctx.save();
+        ctx.font = lb.font;
+        const rx = lb.x - lb.w * 0.5;
+        const ry = lb.y - lb.h * 0.5;
+        const r = 5;
+
+        // 圆角微胶囊背景
+        ctx.beginPath();
+        ctx.moveTo(rx + r, ry);
+        ctx.arcTo(rx + lb.w, ry, rx + lb.w, ry + lb.h, r);
+        ctx.arcTo(rx + lb.w, ry + lb.h, rx, ry + lb.h, r);
+        ctx.arcTo(rx, ry + lb.h, rx, ry, r);
+        ctx.arcTo(rx, ry, rx + lb.w, ry, r);
+        ctx.closePath();
+
+        ctx.fillStyle = lb.bg || 'rgba(5, 8, 14, 0.78)';
+        ctx.fill();
+        if (lb.border) {
+          ctx.strokeStyle = lb.border;
+          ctx.globalAlpha = 0.5;
+          ctx.lineWidth = 1;
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+        }
+
+        ctx.fillStyle = lb.color;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(lb.text, lb.x, lb.y + 0.5);
+        ctx.restore();
+      }
+    }
+
+    /* =========================================================================
+       六、主场景组装与逐帧绘制
+       ========================================================================= */
+    function renderScene() {
+      ctx.clearRect(0, 0, viewW, viewH);
+
+      const cam = getCameraBasis();
+      const kin = computeKinematicsState();
+      const queue = [];
+      const labels = [];
+
+      // 中心微弱氛围光晕
+      const originPr = projectPoint([0, 0, 0], cam);
+      if (originPr) {
+        const grad = ctx.createRadialGradient(originPr.x, originPr.y, 6, originPr.x, originPr.y, Math.min(viewW, viewH) * 0.36);
+        if (kin.isGimbalLock) {
+          grad.addColorStop(0, 'rgba(244, 63, 94, 0.13)');
+          grad.addColorStop(1, 'rgba(3, 3, 5, 0)');
+        } else {
+          grad.addColorStop(0, 'rgba(6, 182, 212, 0.10)');
+          grad.addColorStop(1, 'rgba(3, 3, 5, 0)');
+        }
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, viewW, viewH);
+      }
+
+      // 1. 参考水平网格
+      if (state.layers.grid) {
+        buildReferenceGrid(queue, cam);
+      }
+
+      // 2. 空间固定坐标系 (X, Y, Z)
+      if (state.layers.fixedFrame) {
+        const fixedLen = 2.45;
+        const fixedSpecs = [
+          { vec: kin.X, name: 'X', col: 'rgba(148, 163, 184, 0.58)', activeExt: (state.rotationMode === 'extrinsic' && ((state.convention === 'ZXZ' && state.activeHighlightStep === 2) || (state.convention === 'ZYX' && state.activeHighlightStep === 1))) },
+          { vec: kin.Y, name: 'Y', col: 'rgba(148, 163, 184, 0.58)', activeExt: (state.rotationMode === 'extrinsic' && state.convention === 'ZYX' && state.activeHighlightStep === 2) },
+          { vec: kin.Z, name: 'Z', col: 'rgba(148, 163, 184, 0.68)', activeExt: (state.rotationMode === 'extrinsic' && ((state.convention === 'ZXZ' && (state.activeHighlightStep === 1 || state.activeHighlightStep === 3)) || (state.convention === 'ZYX' && state.activeHighlightStep === 3))) || (state.rotationMode === 'intrinsic' && state.activeHighlightStep === 1) }
+        ];
+
+        fixedSpecs.forEach(ax => {
+          const isLockZ = kin.isGimbalLock && ax.name === 'Z';
+          const color = isLockZ ? '#f43f5e' : (ax.activeExt ? '#38bdf8' : ax.col);
+          const width = isLockZ ? 2.8 : (ax.activeExt ? 2.4 : 1.35);
+          const tip = vScale(ax.vec, fixedLen);
+          const neg = vScale(ax.vec, -1.6);
+
+          pushLine(queue, cam, neg, [0, 0, 0], { color: 'rgba(148, 163, 184, 0.18)', width: 1, dash: [4, 5] });
+          pushLine(queue, cam, [0, 0, 0], tip, { color, width, dash: isLockZ || ax.activeExt ? null : [6, 4], glow: isLockZ || ax.activeExt });
+          pushArrowHead(queue, cam, tip, ax.vec, 0.14, 0.045, color);
+
+          const lp = projectPoint(vScale(ax.vec, fixedLen + 0.18), cam);
+          if (lp) {
+            labels.push({
+              id: 'fixed_' + ax.name,
+              text: ax.name,
+              x: lp.x, y: lp.y, anchorX: lp.x, anchorY: lp.y,
+              color: isLockZ ? '#fda4af' : '#94a3b8',
+              border: isLockZ ? '#f43f5e' : 'rgba(148,163,184,0.3)',
+              font: '600 12px "JetBrains Mono", sans-serif',
+              priority: isLockZ ? 9 : 4
+            });
+          }
+        });
+      }
+
+      // 3. 节线 N（琥珀金色加粗虚实线，Z-X-Z 为 N = Z×z'，Z-Y-X 为俯仰中间轴 y'）
+      if (state.layers.nodeLine) {
+        const nodeLen = 2.38;
+        const nVec = kin.nodeAxis;
+        const isStep2Highlight = state.rotationMode === 'intrinsic' && state.activeHighlightStep === 2;
+        const nodeColor = isStep2Highlight ? '#fbbf24' : '#f59e0b';
+        pushLine(queue, cam, vScale(nVec, -nodeLen * 0.88), [0, 0, 0], {
+          color: 'rgba(245, 158, 11, 0.45)',
+          width: isStep2Highlight ? 2.2 : 1.6,
+          dash: [6, 4]
+        });
+        pushLine(queue, cam, [0, 0, 0], vScale(nVec, nodeLen), {
+          color: nodeColor,
+          width: isStep2Highlight ? 3.2 : 2.3,
+          glow: isStep2Highlight
+        });
+        pushArrowHead(queue, cam, vScale(nVec, nodeLen), nVec, 0.14, 0.05, nodeColor);
+
+        const nlp = projectPoint(vScale(nVec, nodeLen + 0.2), cam);
+        if (nlp) {
+          labels.push({
+            id: 'node_line',
+            text: state.convention === 'ZXZ' ? '节线 N' : '俯仰轴 y₁',
+            x: nlp.x, y: nlp.y, anchorX: nlp.x, anchorY: nlp.y,
+            color: '#fbbf24',
+            border: '#f59e0b',
+            font: '700 12px "Inter", "JetBrains Mono", sans-serif',
+            priority: 8
+          });
+        }
+      }
+
+      // 4. 三层同心 3D 万向节环（严格遵守机械嵌套关系）
+      if (state.layers.gimbals) {
+        const isExtMode = state.rotationMode === 'extrinsic';
+        const dimFactor = isExtMode && state.currentStep < 3 ? 0.35 : 1;
+        const lock = kin.isGimbalLock;
+
+        // 外环 (Radius 2.04)：绕固定 Z 轴，平面包含 Z 与节线/俯仰轴
+        const r1 = 2.04, r2 = 1.72, r3 = 1.38;
+        const h1 = !isExtMode && state.activeHighlightStep === 1;
+        const h2 = !isExtMode && state.activeHighlightStep === 2;
+        const h3 = !isExtMode && state.activeHighlightStep === 3;
+
+        const c1 = lock ? '#f43f5e' : (h1 ? '#38bdf8' : `rgba(56, 189, 248, ${0.58 * dimFactor})`);
+        const c2 = lock ? '#fb7185' : (h2 ? '#fbbf24' : `rgba(245, 158, 11, ${0.56 * dimFactor})`);
+        const c3 = h3 ? '#2dd4bf' : `rgba(20, 184, 166, ${0.58 * dimFactor})`;
+
+        // Ring 1 (外环): 穿过 ±Z 与 ±nodeAxis
+        buildGimbalRing(queue, cam, kin.nodeAxis, kin.Z, r1, c1, lock || h1 ? 3.1 : 2.0, lock || h1);
+        // 外环与世界 Z 轴轴承销
+        pushLine(queue, cam, [0, 0, r1], [0, 0, r1 + 0.22], { color: c1, width: 2.6 });
+        pushLine(queue, cam, [0, 0, -r1], [0, 0, -(r1 + 0.22)], { color: c1, width: 2.6 });
+
+        // Ring 2 (中环): 穿过 ±nodeAxis 与 ±innerAxis
+        buildGimbalRing(queue, cam, kin.nodeAxis, kin.innerAxis, r2, c2, lock || h2 ? 3.1 : 2.0, lock || h2);
+        // 外环与中环连接销（沿 ±nodeAxis）
+        pushLine(queue, cam, vScale(kin.nodeAxis, r2), vScale(kin.nodeAxis, r1), { color: c2, width: 2.6 });
+        pushLine(queue, cam, vScale(kin.nodeAxis, -r2), vScale(kin.nodeAxis, -r1), { color: c2, width: 2.6 });
+
+        // Ring 3 (内环): 随刚体自转/滚转
+        const innerPerp = state.convention === 'ZXZ' ? kin.bx : kin.bz;
+        buildGimbalRing(queue, cam, innerPerp, kin.innerAxis, r3, c3, h3 ? 3.0 : 1.9, h3);
+        // 中环与内环连接销（沿 ±innerAxis）
+        pushLine(queue, cam, vScale(kin.innerAxis, r3), vScale(kin.innerAxis, r2), { color: lock ? '#f43f5e' : c3, width: 2.6 });
+        pushLine(queue, cam, vScale(kin.innerAxis, -r3), vScale(kin.innerAxis, -r2), { color: lock ? '#f43f5e' : c3, width: 2.6 });
+
+        // 若处于外旋动画分步中，额外在激活的固定空间轴平面绘制一个发光虚线旋转引导环
+        if (isExtMode && state.activeHighlightStep > 0) {
+          let uFix = kin.X, vFix = kin.Y, colFix = '#38bdf8';
+          if (state.convention === 'ZXZ') {
+            if (state.activeHighlightStep === 1) { uFix = kin.X; vFix = kin.Y; colFix = '#2dd4bf'; }
+            if (state.activeHighlightStep === 2) { uFix = kin.Y; vFix = kin.Z; colFix = '#fbbf24'; }
+            if (state.activeHighlightStep === 3) { uFix = kin.X; vFix = kin.Y; colFix = '#38bdf8'; }
+          } else {
+            if (state.activeHighlightStep === 1) { uFix = kin.Y; vFix = kin.Z; colFix = '#2dd4bf'; }
+            if (state.activeHighlightStep === 2) { uFix = kin.Z; vFix = kin.X; colFix = '#fbbf24'; }
+            if (state.activeHighlightStep === 3) { uFix = kin.X; vFix = kin.Y; colFix = '#38bdf8'; }
+          }
+          buildGimbalRing(queue, cam, uFix, vFix, 2.22, colFix, 2.4, true, true);
+        }
+      }
+
+      // 5. 3D 透明角度扇形弧
+      if (state.layers.arcs) {
+        if (state.rotationMode === 'intrinsic') {
+          if (state.convention === 'ZXZ') {
+            // φ: XY 平面，X → N
+            buildAngleSector(queue, labels, cam, kin.Z, kin.X, kin.eff1, 1.24, '#38bdf8', 'rgba(56, 189, 248, 0.22)', 'φ', state.activeHighlightStep === 1);
+            // θ: 垂直于 N 的平面，Z → z'
+            buildAngleSector(queue, labels, cam, kin.nodeAxis, kin.Z, kin.eff2, 1.36, '#f59e0b', 'rgba(245, 158, 11, 0.24)', 'θ', state.activeHighlightStep === 2);
+            // ψ: 体赤道面，N → x'
+            buildAngleSector(queue, labels, cam, kin.bz, kin.nodeAxis, kin.eff3, 1.14, '#14b8a6', 'rgba(20, 184, 166, 0.24)', 'ψ', state.activeHighlightStep === 3);
+          } else {
+            // Z-Y-X: Yaw ψ (Z: X→x1), Pitch θ (y1: x1→x2), Roll φ (x2: y1→y')
+            const x1 = mMulVec(mRotZ(kin.eff1), kin.X);
+            const y1 = mMulVec(mRotZ(kin.eff1), kin.Y);
+            const x2 = mMulVec(mMul(mRotZ(kin.eff1), mRotY(kin.eff2)), kin.X);
+            buildAngleSector(queue, labels, cam, kin.Z, kin.X, kin.eff1, 1.24, '#38bdf8', 'rgba(56, 189, 248, 0.22)', 'ψ', state.activeHighlightStep === 1);
+            buildAngleSector(queue, labels, cam, y1, x1, kin.eff2, 1.34, '#f59e0b', 'rgba(245, 158, 11, 0.24)', 'θ', state.activeHighlightStep === 2);
+            buildAngleSector(queue, labels, cam, x2, y1, kin.eff3, 1.14, '#14b8a6', 'rgba(20, 184, 166, 0.24)', 'φ', state.activeHighlightStep === 3);
+          }
+        } else {
+          // 外旋模式下：在各固定空间平面绘制当前有效步骤的旋转扇形
+          const [w1, w2, w3] = state.stepWeights;
+          const a1 = state.angles[0] * DEG, a2 = state.angles[1] * DEG, a3 = state.angles[2] * DEG;
+          if (state.convention === 'ZXZ') {
+            if (state.activeHighlightStep === 1 || (state.currentStep === 1)) {
+              buildAngleSector(queue, labels, cam, kin.Z, kin.X, a3 * w1, 1.32, '#14b8a6', 'rgba(20, 184, 166, 0.24)', 'ψ(外)', true);
+            } else if (state.activeHighlightStep === 2 || (state.currentStep === 2)) {
+              buildAngleSector(queue, labels, cam, kin.X, kin.Z, a2 * w2, 1.36, '#f59e0b', 'rgba(245, 158, 11, 0.24)', 'θ(外)', true);
+            } else {
+              buildAngleSector(queue, labels, cam, kin.Z, kin.X, a1 * w3, 1.26, '#38bdf8', 'rgba(56, 189, 248, 0.22)', 'φ(外)', state.activeHighlightStep === 3);
+              buildAngleSector(queue, labels, cam, kin.nodeAxis, kin.Z, a2 * w2, 1.38, '#f59e0b', 'rgba(245, 158, 11, 0.18)', 'θ', false);
+            }
+          } else {
+            if (state.activeHighlightStep === 1 || (state.currentStep === 1)) {
+              buildAngleSector(queue, labels, cam, kin.X, kin.Y, a3 * w1, 1.32, '#14b8a6', 'rgba(20, 184, 166, 0.24)', 'φ(外)', true);
+            } else if (state.activeHighlightStep === 2 || (state.currentStep === 2)) {
+              buildAngleSector(queue, labels, cam, kin.Y, kin.X, a2 * w2, 1.36, '#f59e0b', 'rgba(245, 158, 11, 0.24)', 'θ(外)', true);
+            } else {
+              buildAngleSector(queue, labels, cam, kin.Z, kin.X, a1 * w3, 1.26, '#38bdf8', 'rgba(56, 189, 248, 0.22)', 'ψ(外)', state.activeHighlightStep === 3);
+            }
+          }
+        }
+      }
+
+      // 6. 3D 刚体模型
+      if (state.bodyModel === 'gyro') {
+        buildGyroscopeModel(queue, cam, kin.R_cur);
+      } else {
+        buildAircraftModel(queue, cam, kin.R_cur);
+      }
+
+      // 7. 刚体体坐标系 (x', y', z') 亮色实线带箭头
+      const bodyLen = 2.15;
+      const bodySpecs = [
+        { vec: kin.bx, name: "x'", color: '#38bdf8', isInnerLock: kin.isGimbalLock && state.convention === 'ZYX', isStep3: state.rotationMode === 'intrinsic' && state.convention === 'ZYX' && state.activeHighlightStep === 3 },
+        { vec: kin.by, name: "y'", color: '#2dd4bf', isInnerLock: false, isStep3: false },
+        { vec: kin.bz, name: "z'", color: '#e0f2fe', isInnerLock: kin.isGimbalLock && state.convention === 'ZXZ', isStep3: state.rotationMode === 'intrinsic' && state.convention === 'ZXZ' && state.activeHighlightStep === 3 }
+      ];
+
+      bodySpecs.forEach(ax => {
+        const col = ax.isInnerLock ? '#f43f5e' : (ax.isStep3 ? '#2dd4bf' : ax.color);
+        const w = (ax.isInnerLock || ax.isStep3) ? 3.0 : 2.3;
+        const tip = vScale(ax.vec, bodyLen);
+        pushLine(queue, cam, [0, 0, 0], tip, { color: col, width: w, glow: ax.isInnerLock || ax.isStep3, zBias: -0.025 });
+        pushArrowHead(queue, cam, tip, ax.vec, 0.16, 0.055, col, -0.03);
+
+        const bp = projectPoint(vScale(ax.vec, bodyLen + 0.19), cam);
+        if (bp) {
+          labels.push({
+            id: 'body_' + ax.name,
+            text: ax.name,
+            x: bp.x, y: bp.y, anchorX: bp.x, anchorY: bp.y,
+            color: ax.isInnerLock ? '#fda4af' : col,
+            border: ax.isInnerLock ? '#f43f5e' : col,
+            font: '700 13px "JetBrains Mono", sans-serif',
+            priority: 9
+          });
+        }
+      });
+
+      // 原点小核心球
+      pushDot(queue, cam, [0, 0, 0], 4.2, '#f8fafc', '#06b6d4', -0.04);
+
+      // 8. Painter's Algorithm 深度排序（从远到近绘制）
+      queue.sort((a, b) => b.z - a.z);
+
+      for (let i = 0; i < queue.length; i++) {
+        const item = queue[i];
+        if (item.type === 'poly') {
+          ctx.beginPath();
+          ctx.moveTo(item.proj[0].x, item.proj[0].y);
+          for (let k = 1; k < item.proj.length; k++) {
+            ctx.lineTo(item.proj[k].x, item.proj[k].y);
+          }
+          ctx.closePath();
+          ctx.fillStyle = item.fillStyle;
+          ctx.fill();
+          if (item.strokeStyle) {
+            ctx.strokeStyle = item.strokeStyle;
+            ctx.lineWidth = item.lineWidth;
+            ctx.stroke();
+          }
+        } else if (item.type === 'line') {
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(item.a.x, item.a.y);
+          ctx.lineTo(item.b.x, item.b.y);
+          ctx.strokeStyle = item.style.color;
+          ctx.lineWidth = item.style.width || 1.5;
+          ctx.lineCap = 'round';
+          if (item.style.dash) ctx.setLineDash(item.style.dash);
+          if (item.style.glow) {
+            ctx.shadowColor = item.style.color;
+            ctx.shadowBlur = 11;
+          }
+          ctx.stroke();
+          ctx.restore();
+        } else if (item.type === 'dot') {
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(item.pr.x, item.pr.y, item.radius, 0, Math.PI * 2);
+          ctx.fillStyle = item.fillStyle;
+          ctx.fill();
+          if (item.strokeStyle) {
+            ctx.strokeStyle = item.strokeStyle;
+            ctx.lineWidth = 1.4;
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+      }
+
+      // 9. 绘制防重叠屏幕标签
+      drawLabels(labels);
+
+      // 10. 同步实时数值 UI（旋转矩阵、死锁警示、奇异度）
+      updateLiveMathUI(kin);
+    }
+
+    /* =========================================================================
+       七、动画主循环（相机阻尼、分步过渡、三步连贯播放、陀螺稳态进动）
+       ========================================================================= */
+    let lastFrameTime = performance.now();
+
+    function animateLoop(now) {
+      const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+      lastFrameTime = now;
+
+      // 相机平滑阻尼
+      const damp = 1 - Math.exp(-14 * dt);
+      state.camera.azimuth += (state.camera.targetAzimuth - state.camera.azimuth) * damp;
+      state.camera.elevation += (state.camera.targetElevation - state.camera.elevation) * damp;
+      state.camera.distance += (state.camera.targetDistance - state.camera.distance) * damp;
+
+      // 1. 陀螺稳态进动连续动画
+      if (state.isSteadyPrecession) {
+        if (state.convention === 'ZXZ') {
+          state.angles[0] = wrapDeg(state.angles[0] + 38 * dt);  // 进动 φ̇
+          state.angles[2] = wrapDeg(state.angles[2] + 145 * dt); // 自转 ψ̇
+        } else {
+          state.angles[0] = wrapDeg(state.angles[0] + 34 * dt);  // 稳态盘旋偏航
+          state.angles[2] = 28 * Math.sin(now * 0.0014);         // 平缓滚转演示
+        }
+        syncSlidersFromState();
+      }
+
+      // 2. 平滑预设 / 单步过渡插值
+      if (state.transitionAnim) {
+        const tr = state.transitionAnim;
+        const rawT = Math.min(1, (now - tr.startTime) / tr.duration);
+        // Cubic ease-in-out
+        const t = rawT < 0.5 ? 4 * rawT * rawT * rawT : 1 - Math.pow(-2 * rawT + 2, 3) / 2;
+
+        if (tr.fromAngles && tr.toAngles) {
+          for (let i = 0; i < 3; i++) {
+            state.angles[i] = tr.fromAngles[i] + (tr.toAngles[i] - tr.fromAngles[i]) * t;
+          }
+          syncSlidersFromState();
+        }
+        if (tr.fromWeights && tr.toWeights) {
+          for (let i = 0; i < 3; i++) {
+            state.stepWeights[i] = tr.fromWeights[i] + (tr.toWeights[i] - tr.fromWeights[i]) * t;
+          }
+        }
+        if (rawT >= 1) {
+          state.currentStep = tr.targetStep !== undefined ? tr.targetStep : state.currentStep;
+          const doneCb = tr.onDone;
+          state.transitionAnim = null;
+          updateStepUI();
+          if (doneCb) doneCb();
+        }
+      }
+
+      // 3. 完整三步连贯演示播放机（总周期约 6.0 秒，每步 1.5s 旋转 + 0.5s 停留阅读）
+      if (state.isPlayingSequence) {
+        state.seqTimer += dt;
+        const stepDur = 1.45;
+        const pauseDur = 0.55;
+        const unit = stepDur + pauseDur;
+
+        if (state.seqTimer < unit) {
+          const p = Math.min(1, state.seqTimer / stepDur);
+          const ease = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+          state.stepWeights = [ease, 0, 0];
+          state.currentStep = 1;
+          state.activeHighlightStep = 1;
+        } else if (state.seqTimer < unit * 2) {
+          const p = Math.min(1, (state.seqTimer - unit) / stepDur);
+          const ease = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+          state.stepWeights = [1, ease, 0];
+          state.currentStep = 2;
+          state.activeHighlightStep = 2;
+        } else if (state.seqTimer < unit * 3) {
+          const p = Math.min(1, (state.seqTimer - unit * 2) / stepDur);
+          const ease = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+          state.stepWeights = [1, 1, ease];
+          state.currentStep = 3;
+          state.activeHighlightStep = 3;
+        } else {
+          state.stepWeights = [1, 1, 1];
+          state.currentStep = 3;
+          state.activeHighlightStep = 0;
+          state.isPlayingSequence = false;
+        }
+        updateStepUI();
+      }
+
+      renderScene();
+      requestAnimationFrame(animateLoop);
+    }
+
+    /* =========================================================================
+       八、UI 控制交互、分步拆解、预设与 KaTeX 渲染
+       ========================================================================= */
+    function renderFormula(elId, latex, fallbackHtml, displayMode = false) {
+      const el = document.getElementById(elId);
+      if (!el) return;
+      if (window.katex && typeof window.katex.render === 'function') {
+        try {
+          window.katex.render(latex, el, { throwOnError: false, displayMode });
+          return;
+        } catch (e) {}
+      }
+      el.innerHTML = `<span class="math-fallback">${fallbackHtml}</span>`;
+    }
+
+    function renderAllFormulas() {
+      const meta = CONVENTION_META[state.convention];
+      renderFormula('mathMatrixFormula', meta.matrixLatex, meta.matrixFallback, false);
+      renderFormula('mathKinematics', meta.kinematicsLatex, meta.kinematicsFallback, true);
+    }
+
+    window.onKatexLoaded = function () {
+      renderAllFormulas();
+    };
+
+    function syncSlidersFromState() {
+      for (let i = 0; i < 3; i++) {
+        const s = document.getElementById(`slider${i + 1}`);
+        const valEl = document.getElementById(`valAngle${i + 1}`);
+        const radEl = document.getElementById(`radAngle${i + 1}`);
+        const v = Number(state.angles[i]);
+        if (s) s.value = v;
+        if (valEl) valEl.textContent = `${v.toFixed(1)}°`;
+        if (radEl) radEl.textContent = `${(v * DEG).toFixed(2)} rad`;
+      }
+    }
+
+    function onSliderInput(index, value) {
+      stopAllAutoAnimations();
+      state.angles[index] = parseFloat(value);
+      state.stepWeights = [1, 1, 1];
+      state.currentStep = 3;
+      state.activeHighlightStep = index + 1;
+      syncSlidersFromState();
+      updateStepUI();
+    }
+
+    function stopAllAutoAnimations() {
+      state.isPlayingSequence = false;
+      state.transitionAnim = null;
+      if (state.isSteadyPrecession) {
+        state.isSteadyPrecession = false;
+        updatePrecessionUI();
+      }
+    }
+
+    function setConvention(conv) {
+      if (state.convention === conv) return;
+      stopAllAutoAnimations();
+      state.convention = conv;
+
+      const meta = CONVENTION_META[conv];
+      state.angles = meta.sliders.map(s => s.defaultVal);
+      state.stepWeights = [1, 1, 1];
+      state.currentStep = 3;
+      state.activeHighlightStep = 0;
+
+      // 切换航空航天时自动推荐切换至非对称飞行器，经典力学切换回经典陀螺
+      state.bodyModel = conv === 'ZYX' ? 'aircraft' : 'gyro';
+
+      updateConventionUI();
+      updateModelUI();
+      syncSlidersFromState();
+      updateStepUI();
+      renderAllFormulas();
+    }
+
+    function setRotationMode(mode) {
+      if (state.rotationMode === mode) return;
+      stopAllAutoAnimations();
+      state.rotationMode = mode;
+
+      // 切换内/外旋时，自动触发从步骤 0 开始的连贯演示，方便直观对比等价性
+      updateRotationModeUI();
+      state.stepWeights = [0, 0, 0];
+      state.currentStep = 0;
+      state.seqTimer = 0;
+      state.isPlayingSequence = true;
+      updateStepUI();
+    }
+
+    function updateConventionUI() {
+      const meta = CONVENTION_META[state.convention];
+      const isZXZ = state.convention === 'ZXZ';
+
+      document.getElementById('btnConvZXZ').className = isZXZ
+        ? 'px-2.5 sm:px-3 py-1 rounded-md text-xs font-medium transition text-sky-100 bg-cyan-500/20 border border-cyan-400/45'
+        : 'px-2.5 sm:px-3 py-1 rounded-md text-xs font-medium transition text-slate-400 hover:text-slate-100 border border-transparent';
+
+      document.getElementById('btnConvZYX').className = !isZXZ
+        ? 'px-2.5 sm:px-3 py-1 rounded-md text-xs font-medium transition text-sky-100 bg-cyan-500/20 border border-cyan-400/45'
+        : 'px-2.5 sm:px-3 py-1 rounded-md text-xs font-medium transition text-slate-400 hover:text-slate-100 border border-transparent';
+
+      document.getElementById('conventionSubtitle').textContent = meta.subtitle;
+      document.getElementById('mathEquivHint').innerHTML = meta.equivText;
+      document.getElementById('kinematicsTitle').textContent = meta.kinematicsTitle;
+      document.getElementById('kinematicsNote').innerHTML = meta.kinematicsNote;
+
+      // 图例与图层文字随体系适配
+      document.getElementById('legendNodeItem').innerHTML = isZXZ
+        ? '<span class="w-3 h-0.5 bg-amber-400 rounded-full"></span><span>节线 N</span>'
+        : '<span class="w-3 h-0.5 bg-amber-400 rounded-full"></span><span>俯仰轴 y₁</span>';
+      document.getElementById('layerNodeLine').textContent = isZXZ ? '节线 N' : '俯仰轴 y₁';
+
+      // 更新滑块范围与标签
+      meta.sliders.forEach((cfg, idx) => {
+        const s = document.getElementById(`slider${idx + 1}`);
+        document.getElementById(`labelAngle${idx + 1}`).textContent = cfg.label;
+        s.min = cfg.min;
+        s.max = cfg.max;
+      });
+    }
+
+    function updateRotationModeUI() {
+      const isInt = state.rotationMode === 'intrinsic';
+      document.getElementById('btnModeIntrinsic').className = isInt
+        ? 'px-2.5 sm:px-3 py-1 rounded-md text-xs font-medium transition text-teal-100 bg-teal-500/20 border border-teal-400/45'
+        : 'px-2.5 sm:px-3 py-1 rounded-md text-xs font-medium transition text-slate-400 hover:text-slate-100 border border-transparent';
+
+      document.getElementById('btnModeExtrinsic').className = !isInt
+        ? 'px-2.5 sm:px-3 py-1 rounded-md text-xs font-medium transition text-teal-100 bg-teal-500/20 border border-teal-400/45'
+        : 'px-2.5 sm:px-3 py-1 rounded-md text-xs font-medium transition text-slate-400 hover:text-slate-100 border border-transparent';
+    }
+
+    function jumpToStep(stepIdx) {
+      stopAllAutoAnimations();
+      const targetW = [
+        stepIdx >= 1 ? 1 : 0,
+        stepIdx >= 2 ? 1 : 0,
+        stepIdx >= 3 ? 1 : 0
+      ];
+      state.activeHighlightStep = stepIdx;
+      state.transitionAnim = {
+        startTime: performance.now(),
+        duration: 550,
+        fromWeights: [...state.stepWeights],
+        toWeights: targetW,
+        targetStep: stepIdx
+      };
+      state.currentStep = stepIdx;
+      updateStepUI();
+    }
+
+    function togglePlaySequence() {
+      if (state.isPlayingSequence) {
+        state.isPlayingSequence = false;
+        updateStepUI();
+        return;
+      }
+      stopAllAutoAnimations();
+      // 若角度全为 0，先给一个清晰标准角度再演示
+      if (Math.abs(state.angles[0]) < 1 && Math.abs(state.angles[1]) < 1 && Math.abs(state.angles[2]) < 1) {
+        state.angles = CONVENTION_META[state.convention].sliders.map(s => s.defaultVal);
+        syncSlidersFromState();
+      }
+      state.stepWeights = [0, 0, 0];
+      state.currentStep = 0;
+      state.seqTimer = 0;
+      state.isPlayingSequence = true;
+      updateStepUI();
+    }
+
+    function getStepNarration() {
+      const [a1, a2, a3] = state.angles.map(v => v.toFixed(1) + '°');
+      const isInt = state.rotationMode === 'intrinsic';
+      const step = state.currentStep;
+
+      if (step === 0) {
+        return {
+          badge: '第 0 步 · 初始',
+          text: '体坐标系 (x\', y\', z\') 与空间固定坐标系 (X, Y, Z) 完全重合，旋转矩阵为单位阵 I。'
+        };
+      }
+
+      if (state.convention === 'ZXZ') {
+        if (isInt) {
+          if (step === 1) return {
+            badge: '内旋 · 第 1 步',
+            text: `绕空间 Z 轴旋转进动角 φ = ${a1}，此时新 x' 轴落在 XY 平面内，形成关键的“节线 N”（琥珀金色）。`
+          };
+          if (step === 2) return {
+            badge: '内旋 · 第 2 步',
+            text: `绕节线 N（即 Z × z' 方向）倾斜章动角 θ = ${a2}，将刚体对称轴 z' 从竖直 Z 轴摆开，节线始终位于 XY 与 x'y' 交线上。`
+          };
+          return {
+            badge: '内旋 · 第 3 步',
+            text: `绕已倾斜的刚体对称轴 z' 自转 ψ = ${a3}，x' 轴在刚体赤道面内偏离节线 N，完成全部 Z-X-Z 欧拉变换。`
+          };
+        } else {
+          if (step === 1) return {
+            badge: '外旋 · 第 1 步',
+            text: `【逆序外旋】先绕固定空间 Z 轴旋转自转角 ψ = ${a3}（对应矩阵最右侧因子 Rz(ψ)）。`
+          };
+          if (step === 2) return {
+            badge: '外旋 · 第 2 步',
+            text: `【逆序外旋】保持空间坐标轴不动，绕固定空间 X 轴倾斜章动角 θ = ${a2}（左乘 Rx(θ)）。`
+          };
+          return {
+            badge: '外旋 · 第 3 步',
+            text: `【逆序外旋】最后绕固定空间 Z 轴旋转进动角 φ = ${a1}（左乘 Rz(φ)）——观察可知最终姿态与内旋 100% 重合！`
+          };
+        }
+      } else {
+        if (isInt) {
+          if (step === 1) return {
+            badge: '内旋 · 第 1 步',
+            text: `偏航（Yaw）：绕竖直 Z 轴旋转 ψ = ${a1}，改变航向并确立新的机翼俯仰轴 y₁。`
+          };
+          if (step === 2) return {
+            badge: '内旋 · 第 2 步',
+            text: `俯仰（Pitch）：绕机翼俯仰轴 y₁ 旋转 θ = ${a2}，使机头滚转轴 x'' 抬头或俯冲。`
+          };
+          return {
+            badge: '内旋 · 第 3 步',
+            text: `滚转（Roll）：绕倾斜后的机身纵轴 x'' 旋转 φ = ${a3}，完成航空航天 Z-Y-X 姿态定位。`
+          };
+        } else {
+          if (step === 1) return {
+            badge: '外旋 · 第 1 步',
+            text: `【逆序外旋】先绕固定空间 X 轴旋转滚转角 φ = ${a3}（矩阵最右侧因子 Rx(φ)）。`
+          };
+          if (step === 2) return {
+            badge: '外旋 · 第 2 步',
+            text: `【逆序外旋】再绕固定空间 Y 轴旋转俯仰角 θ = ${a2}（左乘 Ry(θ)）。`
+          };
+          return {
+            badge: '外旋 · 第 3 步',
+            text: `【逆序外旋】最后绕固定空间 Z 轴旋转偏航角 ψ = ${a1}（左乘 Rz(ψ)）——最终姿态与内旋完全一致！`
+          };
+        }
+      }
+    }
+
+    function updateStepUI() {
+      const meta = CONVENTION_META[state.convention];
+      const labels = state.rotationMode === 'intrinsic' ? meta.intrinsicSteps : meta.extrinsicSteps;
+
+      for (let i = 0; i <= 3; i++) {
+        const btn = document.getElementById(`stepBtn${i}`);
+        btn.textContent = labels[i];
+        const isActive = state.currentStep === i;
+        btn.className = isActive
+          ? 'step-pill px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold transition text-sky-100 bg-cyan-500/22 border border-cyan-400/50 shadow-[0_0_12px_rgba(6,182,212,0.2)]'
+          : 'step-pill px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-medium transition text-slate-400 hover:text-slate-100 hover:bg-white/[0.06] border border-transparent';
+      }
+
+      const narr = getStepNarration();
+      document.getElementById('stepBadge').textContent = narr.badge;
+      document.getElementById('stepNarrationText').textContent = narr.text;
+
+      const equivBadge = document.getElementById('equivBadge');
+      equivBadge.classList.toggle('hidden', !(state.rotationMode === 'extrinsic' && state.currentStep === 3 && !state.isPlayingSequence));
+
+      document.getElementById('playSeqIcon').textContent = state.isPlayingSequence ? '❚❚' : '▶';
+      document.getElementById('playSeqLabel').textContent = state.isPlayingSequence ? '暂停演示' : '三步连贯演示';
+    }
+
+    function applyPreset(name) {
+      stopAllAutoAnimations();
+      let targetAngles;
+      if (name === 'standard') {
+        targetAngles = CONVENTION_META[state.convention].sliders.map(s => s.defaultVal);
+      } else if (name === 'gimbalLock') {
+        // 自动开启万向节环显示，便于直观看到两环共面与双轴重合
+        state.layers.gimbals = true;
+        updateLayerUI();
+        if (state.convention === 'ZXZ') {
+          targetAngles = [45, 0, 35];
+        } else {
+          targetAngles = [40, 90, 30];
+        }
+      }
+
+      state.activeHighlightStep = 0;
+      state.transitionAnim = {
+        startTime: performance.now(),
+        duration: 750,
+        fromAngles: [...state.angles],
+        toAngles: targetAngles,
+        fromWeights: [...state.stepWeights],
+        toWeights: [1, 1, 1],
+        targetStep: 3
+      };
+    }
+
+    function toggleSteadyPrecession() {
+      if (state.isSteadyPrecession) {
+        state.isSteadyPrecession = false;
+        updatePrecessionUI();
+        return;
+      }
+      stopAllAutoAnimations();
+      state.stepWeights = [1, 1, 1];
+      state.currentStep = 3;
+      state.activeHighlightStep = 0;
+      if (state.convention === 'ZXZ') {
+        state.bodyModel = 'gyro';
+        updateModelUI();
+        if (state.angles[1] < 12 || state.angles[1] > 168) {
+          state.angles[1] = 32;
+        }
+      } else {
+        state.angles[1] = -15;
+      }
+      state.isSteadyPrecession = true;
+      updatePrecessionUI();
+      updateStepUI();
+    }
+
+    function updatePrecessionUI() {
+      const btn = document.getElementById('btnPresetPrecession');
+      const status = document.getElementById('precessionStatus');
+      if (state.isSteadyPrecession) {
+        btn.className = 'px-2.5 py-2 rounded-xl text-xs font-semibold text-[#030305] bg-teal-400 border border-teal-300 shadow-[0_0_16px_rgba(20,184,166,0.4)] transition text-center';
+        btn.textContent = '停止进动动画';
+        status.classList.remove('hidden');
+      } else {
+        btn.className = 'px-2.5 py-2 rounded-xl text-xs font-medium text-teal-200 bg-teal-500/10 hover:bg-teal-500/20 border border-teal-400/30 transition text-center';
+        btn.textContent = '陀螺稳态进动';
+        status.classList.add('hidden');
+      }
+    }
+
+    function resetAngles() {
+      stopAllAutoAnimations();
+      state.transitionAnim = {
+        startTime: performance.now(),
+        duration: 450,
+        fromAngles: [...state.angles],
+        toAngles: [0, 0, 0],
+        fromWeights: [...state.stepWeights],
+        toWeights: [1, 1, 1],
+        targetStep: 3
+      };
+      state.activeHighlightStep = 0;
+    }
+
+    function setBodyModel(model) {
+      state.bodyModel = model;
+      updateModelUI();
+    }
+
+    function updateModelUI() {
+      const isGyro = state.bodyModel === 'gyro';
+      document.getElementById('btnModelGyro').className = isGyro
+        ? 'px-2.5 py-1 rounded-md text-[11px] font-medium transition text-sky-100 bg-sky-500/20 border border-sky-400/40'
+        : 'px-2.5 py-1 rounded-md text-[11px] font-medium transition text-slate-400 hover:text-slate-100 border border-transparent';
+
+      document.getElementById('btnModelAircraft').className = !isGyro
+        ? 'px-2.5 py-1 rounded-md text-[11px] font-medium transition text-sky-100 bg-sky-500/20 border border-sky-400/40'
+        : 'px-2.5 py-1 rounded-md text-[11px] font-medium transition text-slate-400 hover:text-slate-100 border border-transparent';
+    }
+
+    function toggleLayer(key) {
+      state.layers[key] = !state.layers[key];
+      updateLayerUI();
+    }
+
+    function updateLayerUI() {
+      const map = {
+        gimbals: 'layerGimbals',
+        arcs: 'layerArcs',
+        nodeLine: 'layerNodeLine',
+        fixedFrame: 'layerFixedFrame',
+        grid: 'layerGrid'
+      };
+      Object.entries(map).forEach(([key, id]) => {
+        const el = document.getElementById(id);
+        const on = state.layers[key];
+        el.className = on
+          ? 'layer-chip px-2.5 py-1.5 rounded-lg text-[11px] font-medium border transition text-cyan-200 bg-cyan-500/15 border-cyan-400/40'
+          : 'layer-chip px-2.5 py-1.5 rounded-lg text-[11px] font-medium border transition text-slate-500 bg-white/[0.02] border-white/[0.07] hover:text-slate-300';
+      });
+    }
+
+    // 实时刷新右侧旋转矩阵与死锁状态（按需 DOM 更新，避免无意义重排）
+    const matrixCells = [];
+    function initMatrixGrid() {
+      const grid = document.getElementById('matrixGrid');
+      grid.innerHTML = '';
+      const colClasses = ['text-sky-200', 'text-teal-200', 'text-amber-200'];
+      for (let i = 0; i < 9; i++) {
+        const span = document.createElement('span');
+        span.className = `py-0.5 rounded bg-white/[0.02] ${colClasses[i % 3]}`;
+        span.textContent = '0.000';
+        grid.appendChild(span);
+        matrixCells.push(span);
+      }
+    }
+
+    function formatMatNum(n) {
+      const clean = Math.abs(n) < 0.0005 ? 0 : n;
+      return (clean >= 0 ? ' ' : '') + clean.toFixed(3);
+    }
+
+    function updateLiveMathUI(kin) {
+      for (let i = 0; i < 9; i++) {
+        matrixCells[i].textContent = formatMatNum(kin.R_cur[i]);
+      }
+
+      const det = mDet(kin.R_cur);
+      document.getElementById('detBadge').textContent = `det(R) = ${det >= 0 ? '+' : ''}${det.toFixed(3)}`;
+
+      const singEl = document.getElementById('singularityVal');
+      const metricName = state.convention === 'ZXZ' ? 'sin θ' : 'cos θ';
+      singEl.textContent = `${metricName} = ${kin.singularityMetric.toFixed(3)}`;
+      singEl.className = kin.isGimbalLock
+        ? 'font-mono text-[10px] text-rose-200 bg-rose-500/25 border border-rose-400/55 px-1.5 py-0.5 rounded'
+        : 'font-mono text-[10px] text-amber-300 bg-amber-500/10 border border-amber-400/25 px-1.5 py-0.5 rounded';
+
+      // 万向节死锁横幅与侧边提示
+      const banner = document.getElementById('gimbalLockBanner');
+      const sideHint = document.getElementById('sidebarLockHint');
+      banner.classList.toggle('hidden', !kin.isGimbalLock);
+      sideHint.classList.toggle('hidden', !kin.isGimbalLock);
+
+      if (kin.isGimbalLock) {
+        const desc = document.getElementById('gimbalLockDesc');
+        const sumLabel = document.getElementById('lockSumLabel');
+        if (state.convention === 'ZXZ') {
+          const isZero = Math.abs(state.angles[1]) < 90;
+          const combo = isZero ? wrapDeg(state.angles[0] + state.angles[2]) : wrapDeg(state.angles[0] - state.angles[2]);
+          desc.textContent = `章动角 θ ≈ ${isZero ? '0°' : '180°'}，外环轴 Z 与内环轴 z' 重合且两层万向节环共面！请拖动第 1 (φ) 与第 3 (ψ) 滑块，体会它们此刻绕同一轴转动。`;
+          sumLabel.textContent = `${isZero ? 'φ + ψ' : 'φ − ψ'} = ${combo.toFixed(1)}°`;
+        } else {
+          const isPos = state.angles[1] >= 0;
+          const combo = isPos ? wrapDeg(state.angles[0] - state.angles[2]) : wrapDeg(state.angles[0] + state.angles[2]);
+          desc.textContent = `俯仰角 θ ≈ ${isPos ? '+90°' : '-90°'}，偏航轴 Z 与滚转轴 x'' 竖直重合！请拖动偏航 (ψ) 与滚转 (φ) 滑块，观察刚体仅绕同一竖直轴旋转。`;
+          sumLabel.textContent = `${isPos ? 'ψ − φ' : 'ψ + φ'} = ${combo.toFixed(1)}°`;
+        }
+      }
+    }
+
+    /* =========================================================================
+       九、相机鼠标拖拽、滚轮缩放与触控手势支持
+       ========================================================================= */
+    function setCameraPreset(type) {
+      if (type === 'iso') {
+        state.camera.targetAzimuth = 38 * DEG;
+        state.camera.targetElevation = 23 * DEG;
+        state.camera.targetDistance = 8.6;
+      } else if (type === 'top') {
+        state.camera.targetAzimuth = 0.01;
+        state.camera.targetElevation = 86 * DEG;
+        state.camera.targetDistance = 8.4;
+      } else if (type === 'side') {
+        state.camera.targetAzimuth = 90 * DEG;
+        state.camera.targetElevation = 8 * DEG;
+        state.camera.targetDistance = 8.4;
+      }
+    }
+
+    function resetCamera() {
+      setCameraPreset('iso');
+    }
+
+    let isDragging = false;
+    let lastPointerX = 0, lastPointerY = 0;
+    let pinchStartDist = 0, pinchStartCamDist = 8.6;
+
+    canvas.addEventListener('mousedown', (e) => {
+      if (e.button !== 0) return;
+      isDragging = true;
+      lastPointerX = e.clientX;
+      lastPointerY = e.clientY;
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (!isDragging) return;
+      const dx = e.clientX - lastPointerX;
+      const dy = e.clientY - lastPointerY;
+      lastPointerX = e.clientX;
+      lastPointerY = e.clientY;
+
+      state.camera.targetAzimuth -= dx * 0.0085;
+      state.camera.targetElevation = Math.max(-85 * DEG, Math.min(88 * DEG, state.camera.targetElevation + dy * 0.0075));
+    });
+
+    window.addEventListener('mouseup', () => {
+      isDragging = false;
+    });
+
+    canvas.addEventListener('dblclick', () => {
+      resetCamera();
+    });
+
+    canvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const factor = Math.exp(e.deltaY * 0.0011);
+      state.camera.targetDistance = Math.max(4.6, Math.min(16.5, state.camera.targetDistance * factor));
+    }, { passive: false });
+
+    // 触屏单指旋转 + 双指捏合缩放
+    canvas.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 1) {
+        isDragging = true;
+        lastPointerX = e.touches[0].clientX;
+        lastPointerY = e.touches[0].clientY;
+      } else if (e.touches.length === 2) {
+        isDragging = false;
+        pinchStartDist = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+        pinchStartCamDist = state.camera.targetDistance;
+      }
+    }, { passive: true });
+
+    canvas.addEventListener('touchmove', (e) => {
+      if (e.touches.length === 1 && isDragging) {
+        e.preventDefault();
+        const dx = e.touches[0].clientX - lastPointerX;
+        const dy = e.touches[0].clientY - lastPointerY;
+        lastPointerX = e.touches[0].clientX;
+        lastPointerY = e.touches[0].clientY;
+        state.camera.targetAzimuth -= dx * 0.0095;
+        state.camera.targetElevation = Math.max(-85 * DEG, Math.min(88 * DEG, state.camera.targetElevation + dy * 0.0085));
+      } else if (e.touches.length === 2 && pinchStartDist > 0) {
+        e.preventDefault();
+        const curDist = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+        const ratio = pinchStartDist / Math.max(10, curDist);
+        state.camera.targetDistance = Math.max(4.6, Math.min(16.5, pinchStartCamDist * ratio));
+      }
+    }, { passive: false });
+
+    canvas.addEventListener('touchend', () => {
+      isDragging = false;
+      pinchStartDist = 0;
+    });
+
+    /* =========================================================================
+       十、初始化与自适配窗口尺寸
+       ========================================================================= */
+    function initApp() {
+      initMatrixGrid();
+      updateConventionUI();
+      updateRotationModeUI();
+      updateModelUI();
+      updateLayerUI();
+      updatePrecessionUI();
+      syncSlidersFromState();
+      updateStepUI();
+      renderAllFormulas();
+
+      resizeCanvas();
+      if (window.ResizeObserver) {
+        const ro = new ResizeObserver(() => resizeCanvas());
+        ro.observe(viewportContainer);
+      }
+      window.addEventListener('resize', resizeCanvas);
+
+      lastFrameTime = performance.now();
+      requestAnimationFrame(animateLoop);
+    }
+
+    window.onload = initApp;
+  </script>
+</body>
+</html>

@@ -1,0 +1,1656 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>用打点计时器测速度并绘制小车 v-t 图像 (深色科研旗舰版)</title>
+<style>
+:root {
+    /* 深色科研色板 (Dark Scientific Theme) */
+    --bg-deep: #020617;
+    --bg-panel: rgba(15, 23, 42, 0.88);
+    --bg-card: rgba(30, 41, 59, 0.55);
+    --bg-canvas: #040814;
+    --border-main: rgba(148, 163, 184, 0.18);
+    --border-highlight: rgba(6, 182, 212, 0.45);
+
+    --text-main: #f8fafc;
+    --text-sec: #cbd5e1;
+    --text-muted: #94a3b8;
+
+    --sci-cyan: #06b6d4;      /* 科研青：速度、主交互高亮 */
+    --sci-blue: #38bdf8;      /* 天空蓝：分段位移 x_n、数据点 */
+    --sci-amber: #f59e0b;     /* 琥珀金：毫米刻度尺、演算高亮、振针 */
+    --sci-emerald: #10b981;   /* 翡翠绿：斜率三角形 Δv/Δt、计算速度 v_n */
+    --sci-crimson: #f43f5e;   /* 拟合朱红：计数点、最小二乘拟合直线 */
+    --sci-purple: #d946ef;    /* 学术紫：纵轴截距 v0 */
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+html, body {
+    width: 100%; height: 100%;
+    background: radial-gradient(circle at 50% -10%, #0f172a 0%, var(--bg-deep) 100%);
+    color: var(--text-main);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+}
+
+.app-container {
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    padding: 10px 14px;
+    gap: 10px;
+}
+
+/* ==================== 顶部深色科研控制台 ==================== */
+.top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 16px;
+    background: var(--bg-panel);
+    border: 1px solid var(--border-main);
+    border-top: 2.5px solid var(--sci-cyan);
+    border-radius: 12px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+    backdrop-filter: blur(16px);
+    flex-shrink: 0;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand-badge {
+    background: linear-gradient(135deg, rgba(6, 182, 212, 0.25), rgba(59, 130, 246, 0.25));
+    border: 1px solid var(--border-highlight);
+    color: #67e8f9;
+    font-weight: 700;
+    font-size: 0.73rem;
+    padding: 3px 9px;
+    border-radius: 5px;
+    letter-spacing: 0.6px;
+    font-family: "JetBrains Mono", Consolas, monospace;
+}
+.brand h1 {
+    font-size: 1.08rem;
+    font-weight: 700;
+    color: var(--text-main);
+    letter-spacing: 0.3px;
+}
+
+/* 实验步骤导航条 */
+.stepper { display: flex; align-items: center; gap: 6px; }
+.step-pill {
+    display: flex; align-items: center; gap: 5px;
+    padding: 4px 10px;
+    border-radius: 16px;
+    font-size: 0.76rem;
+    font-weight: 600;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    color: var(--text-muted);
+    transition: all 0.22s;
+}
+.step-pill.active {
+    background: rgba(6, 182, 212, 0.15);
+    border-color: var(--sci-cyan);
+    color: #ffffff;
+    box-shadow: 0 0 12px rgba(6, 182, 212, 0.25);
+}
+.step-pill.done {
+    background: rgba(16, 185, 129, 0.12);
+    border-color: rgba(16, 185, 129, 0.45);
+    color: #6ee7b7;
+}
+.step-num {
+    width: 17px; height: 17px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.12);
+    color: var(--text-sec);
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 0.68rem; font-weight: 700;
+}
+.step-pill.active .step-num { background: var(--sci-cyan); color: #020617; }
+.step-pill.done .step-num { background: var(--sci-emerald); color: #020617; }
+
+.top-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.param-group {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 0.78rem;
+    background: rgba(0, 0, 0, 0.35);
+    padding: 4px 10px;
+    border-radius: 7px;
+    border: 1px solid rgba(255, 255, 255, 0.07);
+}
+.param-group label { color: var(--text-muted); font-weight: 600; }
+.param-val {
+    font-family: "JetBrains Mono", Consolas, monospace;
+    color: var(--sci-cyan);
+    font-weight: 700;
+    min-width: 56px;
+}
+input[type="range"] { accent-color: var(--sci-cyan); width: 70px; cursor: pointer; }
+.checkbox-label {
+    display: flex; align-items: center; gap: 5px;
+    font-size: 0.77rem; color: #fde68a; font-weight: 600;
+    cursor: pointer;
+    background: rgba(245, 158, 11, 0.1);
+    border: 1px solid rgba(245, 158, 11, 0.3);
+    padding: 4px 9px;
+    border-radius: 7px;
+}
+.checkbox-label input { accent-color: var(--sci-amber); cursor: pointer; }
+
+/* 科研风格按钮 */
+.btn {
+    padding: 5px 11px;
+    border-radius: 6px;
+    font-size: 0.77rem;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--text-main);
+    transition: all 0.18s;
+    display: inline-flex; align-items: center; gap: 4px;
+}
+.btn:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.12);
+    border-color: rgba(255, 255, 255, 0.25);
+    transform: translateY(-1px);
+}
+.btn:disabled { opacity: 0.38; cursor: not-allowed; }
+
+.btn-primary {
+    background: rgba(6, 182, 212, 0.18);
+    border-color: rgba(6, 182, 212, 0.55);
+    color: #67e8f9;
+}
+.btn-primary:hover:not(:disabled) {
+    background: rgba(6, 182, 212, 0.3);
+    box-shadow: 0 0 12px rgba(6, 182, 212, 0.3);
+}
+
+.btn-teal {
+    background: rgba(16, 185, 129, 0.18);
+    border-color: rgba(16, 185, 129, 0.55);
+    color: #6ee7b7;
+}
+.btn-teal:hover:not(:disabled) {
+    background: rgba(16, 185, 129, 0.3);
+    box-shadow: 0 0 12px rgba(16, 185, 129, 0.28);
+}
+
+.btn-crimson {
+    background: rgba(244, 63, 94, 0.2);
+    border-color: rgba(244, 63, 94, 0.55);
+    color: #fda4af;
+}
+.btn-crimson:hover:not(:disabled) {
+    background: rgba(244, 63, 94, 0.32);
+    box-shadow: 0 0 14px rgba(244, 63, 94, 0.35);
+}
+
+.btn-amber {
+    background: rgba(245, 158, 11, 0.2);
+    border-color: rgba(245, 158, 11, 0.55);
+    color: #fcd34d;
+}
+.btn-amber:hover:not(:disabled) {
+    background: rgba(245, 158, 11, 0.32);
+    box-shadow: 0 0 14px rgba(245, 158, 11, 0.3);
+}
+
+/* ==================== 四大核心模块网格 ==================== */
+.grid-main {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 1.12fr 1fr;
+    grid-template-rows: 1fr 1.1fr;
+    gap: 10px;
+}
+
+.module-card {
+    background: var(--bg-panel);
+    border: 1px solid var(--border-main);
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    position: relative;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(16px);
+}
+
+.module-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 7px 12px;
+    background: rgba(2, 6, 23, 0.65);
+    border-bottom: 1px solid var(--border-main);
+    flex-shrink: 0;
+    gap: 8px;
+}
+
+.module-title {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 0.86rem; font-weight: 700; color: #f1f5f9;
+}
+
+.module-tag {
+    font-size: 0.68rem;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-weight: 700;
+    font-family: "JetBrains Mono", Consolas, monospace;
+    background: rgba(6, 182, 212, 0.16);
+    color: var(--sci-cyan);
+    border: 1px solid rgba(6, 182, 212, 0.38);
+}
+
+.module-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.canvas-wrap {
+    flex: 1;
+    position: relative;
+    min-height: 0;
+    background: var(--bg-canvas);
+    box-shadow: inset 0 0 60px rgba(0, 0, 0, 0.7);
+}
+canvas { width: 100%; height: 100%; display: block; }
+
+/* ==================== 模块 3：深色学术三线表与推导黑板 ==================== */
+.module3-body {
+    flex: 1; min-height: 0;
+    display: flex; flex-direction: column;
+    padding: 8px 12px; gap: 7px;
+    overflow-y: auto;
+}
+
+.formula-banner {
+    display: flex; justify-content: space-between; align-items: center;
+    background: rgba(2, 6, 23, 0.65);
+    border: 1px solid var(--border-main);
+    border-left: 3.5px solid var(--sci-amber);
+    padding: 5px 10px;
+    border-radius: 6px;
+    font-size: 0.78rem;
+    color: var(--text-sec);
+}
+
+.math-serif {
+    font-family: "Cambria Math", "Times New Roman", serif;
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: #fde68a;
+}
+
+/* 暗色科研三线表 */
+.data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.76rem;
+    text-align: center;
+    border-top: 2px solid var(--sci-cyan);
+    border-bottom: 2px solid var(--sci-cyan);
+    background: rgba(2, 6, 23, 0.45);
+}
+.data-table th, .data-table td {
+    padding: 4.5px 4px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+}
+.data-table thead th {
+    background: rgba(15, 23, 42, 0.9);
+    color: #67e8f9;
+    font-weight: 700;
+    border-bottom: 1.5px solid rgba(6, 182, 212, 0.4);
+}
+.data-table tbody th {
+    background: rgba(15, 23, 42, 0.55);
+    color: var(--text-sec);
+    font-weight: 600;
+    text-align: left;
+    padding-left: 8px;
+}
+.data-table td {
+    font-family: "JetBrains Mono", Consolas, monospace;
+    color: var(--text-main);
+    transition: background 0.2s;
+}
+.data-table td.measured-s { color: var(--text-muted); }
+.data-table td.measured-x { color: var(--sci-blue); font-weight: 700; }
+.data-table td.calculated-v { color: var(--sci-emerald); font-weight: 700; cursor: pointer; }
+.data-table td.calculated-v:hover { background: rgba(16, 185, 129, 0.18); }
+.data-table td.highlight-cell {
+    background: rgba(245, 158, 11, 0.25) !important;
+    color: #fde68a !important;
+    font-weight: 700;
+    box-shadow: inset 0 0 0 1px rgba(245, 158, 11, 0.5);
+}
+
+/* 底部推导与逐差法切换黑板 */
+.derivation-card {
+    flex: 1;
+    min-height: 76px;
+    background: linear-gradient(145deg, rgba(6, 33, 24, 0.75) 0%, rgba(2, 14, 23, 0.85) 100%);
+    border: 1px solid rgba(16, 185, 129, 0.3);
+    border-left: 3.5px solid var(--sci-emerald);
+    border-radius: 8px;
+    padding: 6px 11px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+.derivation-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px dashed rgba(148, 163, 184, 0.18);
+    padding-bottom: 3px;
+    margin-bottom: 4px;
+}
+.tab-group { display: flex; gap: 6px; }
+.tab-btn {
+    padding: 2px 8px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    border-radius: 4px;
+    border: 1px solid transparent;
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: 0.15s;
+}
+.tab-btn:hover { color: var(--text-main); }
+.tab-btn.active {
+    background: rgba(16, 185, 129, 0.2);
+    border-color: rgba(16, 185, 129, 0.55);
+    color: #6ee7b7;
+}
+.derivation-content {
+    font-family: "Cambria Math", "JetBrains Mono", monospace;
+    font-size: 0.85rem;
+    color: #ecfdf5;
+    line-height: 1.48;
+}
+.math-hl { color: #fcd34d; font-weight: 700; }
+.math-blue { color: #38bdf8; font-weight: 700; }
+
+/* 画布左上角 HUD 指标卡 */
+.canvas-hud {
+    position: absolute; top: 8px; left: 10px;
+    display: flex; gap: 7px; pointer-events: none; flex-wrap: wrap;
+}
+.hud-pill {
+    background: rgba(15, 23, 42, 0.86);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    border-left: 3px solid var(--sci-cyan);
+    padding: 2px 8px;
+    border-radius: 5px;
+    font-size: 0.73rem;
+    font-family: "JetBrains Mono", Consolas, monospace;
+    color: var(--text-main);
+    font-weight: 600;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+}
+</style>
+</head>
+<body>
+
+<div class="app-container">
+    <!-- 顶部深色科研导航与全局参数栏 -->
+    <div class="top-bar">
+        <div class="brand">
+            <span class="brand-badge">PHYSICS LAB</span>
+            <h1>用打点计时器测速度并绘制小车 v-t 图像</h1>
+        </div>
+
+        <div class="stepper">
+            <div class="step-pill active" id="step-ind-1"><span class="step-num">1</span>通电打点采样</div>
+            <div class="step-pill" id="step-ind-2"><span class="step-num">2</span>毫米刻度尺估读</div>
+            <div class="step-pill" id="step-ind-3"><span class="step-num">3</span>算中间时刻速度</div>
+            <div class="step-pill" id="step-ind-4"><span class="step-num">4</span>v-t 拟合与逐差法</div>
+        </div>
+
+        <div class="top-controls">
+            <div class="param-group">
+                <label>初速度 v₀:</label>
+                <input type="range" id="slider-v0" min="0.10" max="0.45" step="0.05" value="0.20">
+                <span class="param-val" id="label-v0">0.20 m/s</span>
+            </div>
+            <div class="param-group">
+                <label>加速度 a:</label>
+                <input type="range" id="slider-a" min="0.40" max="1.50" step="0.05" value="0.80">
+                <span class="param-val" id="label-a">0.80 m/s²</span>
+            </div>
+            <label class="checkbox-label" title="模拟真实学生实验中约 ±0.02~0.03cm 的打点与估读偶然误差">
+                <input type="checkbox" id="chk-error" checked>
+                <span>引入实验偶然误差</span>
+            </label>
+            <button class="btn btn-amber" id="btn-auto-all" type="button">▶ 全流程自动演示</button>
+            <button class="btn" id="btn-reset-all" type="button">↺ 重置</button>
+        </div>
+    </div>
+
+    <!-- 四大核心模块主网格 -->
+    <div class="grid-main">
+        <!-- 模块 1：实验装置与打点采样物理模拟 -->
+        <div class="module-card">
+            <div class="module-header">
+                <div class="module-title">
+                    <span class="module-tag">Fig. 1</span>
+                    <span>实验装置与电磁打点计时器物理采样 (f = 50Hz, Δt = 0.02s)</span>
+                </div>
+                <div class="module-actions">
+                    <button class="btn btn-primary" id="btn-power" type="button">⚡ 1. 先接通 50Hz 电源</button>
+                    <button class="btn btn-teal" id="btn-release" type="button" disabled>🚗 2. 后释放小车</button>
+                </div>
+            </div>
+            <div class="canvas-wrap">
+                <canvas id="simCanvas"></canvas>
+                <div class="canvas-hud">
+                    <div class="hud-pill" id="hud-power">电源: 待机</div>
+                    <div class="hud-pill" id="hud-time">t = 0.00 s</div>
+                    <div class="hud-pill" id="hud-vel">v = 0.00 m/s</div>
+                    <div class="hud-pill" id="hud-dots">纸带打点: 0 / 31</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 模块 2：纸带放大、毫米刻度尺与 3x 光学放大镜读数 -->
+        <div class="module-card">
+            <div class="module-header">
+                <div class="module-title">
+                    <span class="module-tag">Fig. 2</span>
+                    <span>纸带计数点放大与 3× 毫米刻度尺估读 (每5个点取1个计数点, T = 0.10s)</span>
+                </div>
+                <div class="module-actions">
+                    <button class="btn" id="btn-toggle-subdots" type="button">👁 隐藏中间4个点</button>
+                    <button class="btn btn-primary" id="btn-meas-next" type="button" disabled>📏 逐段测间距 xₙ</button>
+                    <button class="btn btn-teal" id="btn-meas-all" type="button" disabled>⚡ 一键测完 x₁~x₆</button>
+                </div>
+            </div>
+            <div class="canvas-wrap">
+                <canvas id="tapeCanvas"></canvas>
+            </div>
+        </div>
+
+        <!-- 模块 3：科研三线表与中间时刻瞬时速度/逐差法推导看板 -->
+        <div class="module-card">
+            <div class="module-header">
+                <div class="module-title">
+                    <span class="module-tag">Table 1</span>
+                    <span>实验原始记录三线表与中间时刻瞬时速度推导</span>
+                </div>
+                <div class="module-actions">
+                    <button class="btn btn-primary" id="btn-calc-next" type="button" disabled>🧮 分步算速度 vₙ</button>
+                    <button class="btn btn-teal" id="btn-calc-all" type="button" disabled>⚡ 一键算 v₁~v₅</button>
+                </div>
+            </div>
+            <div class="module3-body">
+                <div class="formula-banner">
+                    <span><strong>匀变速直线运动推论：</strong>某段时间内的平均速度等于中间时刻的瞬时速度</span>
+                    <span class="math-serif">vₙ = (xₙ + xₙ₊₁) / (2T) = (Sₙ₊₁ − Sₙ₋₁) / (2T)</span>
+                </div>
+
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th style="text-align:left; padding-left:8px;">物理量 / 计数点区间</th>
+                            <th>点1 (x₁: 0→1)</th>
+                            <th>点2 (x₂: 1→2)</th>
+                            <th>点3 (x₃: 2→3)</th>
+                            <th>点4 (x₄: 3→4)</th>
+                            <th>点5 (x₅: 4→5)</th>
+                            <th>点6 (x₆: 5→6)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <th>时刻 tₙ (s) / 刻度读数 Sₙ (cm)</th>
+                            <td id="cell-s1">0.10s / --</td>
+                            <td id="cell-s2">0.20s / --</td>
+                            <td id="cell-s3">0.30s / --</td>
+                            <td id="cell-s4">0.40s / --</td>
+                            <td id="cell-s5">0.50s / --</td>
+                            <td id="cell-s6">0.60s / --</td>
+                        </tr>
+                        <tr>
+                            <th>相邻计数点间距 xₙ = Sₙ−Sₙ₋₁ (cm)</th>
+                            <td id="cell-x1">--</td>
+                            <td id="cell-x2">--</td>
+                            <td id="cell-x3">--</td>
+                            <td id="cell-x4">--</td>
+                            <td id="cell-x5">--</td>
+                            <td id="cell-x6">--</td>
+                        </tr>
+                        <tr>
+                            <th>中间时刻瞬时速度 vₙ (m·s⁻¹)</th>
+                            <td id="cell-v1" data-idx="1" title="点击查看 v₁ 代入演算">--</td>
+                            <td id="cell-v2" data-idx="2" title="点击查看 v₂ 代入演算">--</td>
+                            <td id="cell-v3" data-idx="3" title="点击查看 v₃ 代入演算">--</td>
+                            <td id="cell-v4" data-idx="4" title="点击查看 v₄ 代入演算">--</td>
+                            <td id="cell-v5" data-idx="5" title="点击查看 v₅ 代入演算">--</td>
+                            <td style="color:var(--text-muted); font-size:0.71rem;">由图像外推求得</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <div class="derivation-card">
+                    <div class="derivation-header">
+                        <div class="tab-group">
+                            <button class="tab-btn active" id="tab-vel" type="button">📐 1. 中间时刻瞬时速度代入演算 (点击表格 v₁~v₅ 切换)</button>
+                            <button class="tab-btn" id="tab-diff" type="button">📊 2. 三分逐差法求加速度推导验证</button>
+                        </div>
+                        <span style="font-size:0.7rem; color:var(--text-muted);">注意单位换算: 1 cm = 10⁻² m</span>
+                    </div>
+                    <div class="derivation-content" id="chalk-text">
+                        等待纸带采样与测量完成... 请先在【Fig. 1】通电释放小车，并在【Fig. 2】测量相邻计数点间距 x₁ ~ x₆。
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 模块 4：v-t 图像描点、最小二乘线性拟合与斜率三角形 -->
+        <div class="module-card">
+            <div class="module-header">
+                <div class="module-title">
+                    <span class="module-tag">Fig. 3</span>
+                    <span>小车 v-t 图像描点 (⊕) 与最小二乘线性回归拟合求加速度 a</span>
+                </div>
+                <div class="module-actions">
+                    <button class="btn btn-primary" id="btn-plot-next" type="button" disabled>📍 分步描点</button>
+                    <button class="btn btn-teal" id="btn-plot-all" type="button" disabled>⚡ 一键描点</button>
+                    <button class="btn btn-crimson" id="btn-fit-line" type="button" disabled>📈 直线拟合求斜率 a</button>
+                </div>
+            </div>
+            <div class="canvas-wrap">
+                <canvas id="graphCanvas"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+(function() {
+    'use strict';
+
+    /* ============================================================
+       1. 深色科研色板常量与全局实验状态
+       ============================================================ */
+    const T_STEP = 0.10;        // 计数点时间间隔 T = 0.10s
+    const DT_DOT = 0.02;        // 50Hz 打点周期 0.02s
+    const TOTAL_TIME = 0.60;    // 总采样时长 0.60s (共31个点, 0~6共7个计数点)
+
+    const THEME = {
+        cyan: '#06b6d4',
+        blue: '#38bdf8',
+        amber: '#f59e0b',
+        emerald: '#10b981',
+        crimson: '#f43f5e',
+        purple: '#d946ef',
+        slate: '#64748b',
+        textLight: '#f8fafc',
+        textMuted: '#94a3b8',
+        gridMajor: 'rgba(148, 163, 184, 0.16)',
+        gridMinor: 'rgba(148, 163, 184, 0.06)'
+    };
+
+    let state = {
+        v0: 0.20,
+        aTrue: 0.80,
+        useError: true,
+
+        // 模块 1
+        powerOn: false,
+        carRunning: false,
+        carFinished: false,
+        simTime: 0,
+        needlePhase: 0,
+
+        // 模块 2 纸带、刻度尺与 3x 放大镜
+        allDotsCm: [],
+        countDotsCm: [],        // S_0 ~ S_6 (cm)
+        segXCm: [],             // x_1 ~ x_6 (cm)
+        measuredCount: 0,
+        showSubDots: true,
+        rulerOffsetY: 0,
+        draggingRuler: false,
+        dragStartY: 0,
+        hoverCountIdx: -1,
+        lockedCountIdx: -1,     // 点击计数点可锁定 3x 放大镜
+
+        // 模块 3 速度计算与推导页签
+        velList: [],            // v_1 ~ v_5 (m/s)
+        calcCount: 0,
+        activeChalkIdx: 0,
+        chalkTab: 'vel',        // 'vel' | 'diff'
+
+        // 模块 4 描点与拟合
+        plotCount: 0,
+        lineFitted: false,
+        fitV0: 0,
+        fitA: 0,
+        diffA: 0,
+
+        // 自动演示
+        autoRunning: false,
+        autoTimer: null
+    };
+
+    // 真实学生实验偶然误差序列 (单位: cm)
+    const NOISE_PATTERN = [0.00, +0.02, -0.02, +0.03, -0.03, +0.02, -0.01];
+
+    /* ============================================================
+       2. DOM 引用与防遮挡胶囊标签工具
+       ============================================================ */
+    const simCanvas = document.getElementById('simCanvas');
+    const simCtx = simCanvas.getContext('2d');
+    const tapeCanvas = document.getElementById('tapeCanvas');
+    const tapeCtx = tapeCanvas.getContext('2d');
+    const graphCanvas = document.getElementById('graphCanvas');
+    const graphCtx = graphCanvas.getContext('2d');
+
+    const sliderV0 = document.getElementById('slider-v0');
+    const sliderA = document.getElementById('slider-a');
+    const labelV0 = document.getElementById('label-v0');
+    const labelA = document.getElementById('label-a');
+    const chkError = document.getElementById('chk-error');
+
+    const btnPower = document.getElementById('btn-power');
+    const btnRelease = document.getElementById('btn-release');
+    const btnToggleSubdots = document.getElementById('btn-toggle-subdots');
+    const btnMeasNext = document.getElementById('btn-meas-next');
+    const btnMeasAll = document.getElementById('btn-meas-all');
+    const btnCalcNext = document.getElementById('btn-calc-next');
+    const btnCalcAll = document.getElementById('btn-calc-all');
+    const btnPlotNext = document.getElementById('btn-plot-next');
+    const btnPlotAll = document.getElementById('btn-plot-all');
+    const btnFitLine = document.getElementById('btn-fit-line');
+    const btnAutoAll = document.getElementById('btn-auto-all');
+    const btnResetAll = document.getElementById('btn-reset-all');
+
+    const tabVel = document.getElementById('tab-vel');
+    const tabDiff = document.getElementById('tab-diff');
+    const chalkText = document.getElementById('chalk-text');
+
+    const hudPower = document.getElementById('hud-power');
+    const hudTime = document.getElementById('hud-time');
+    const hudVel = document.getElementById('hud-vel');
+    const hudDots = document.getElementById('hud-dots');
+
+    // 防遮挡毛玻璃胶囊文字绘制助手
+    function drawPillBadge(ctx, text, x, y, textColor, borderColor = 'rgba(148,163,184,0.28)', align = 'center') {
+        ctx.save();
+        ctx.font = 'bold 10.5px "JetBrains Mono", "Microsoft YaHei", monospace';
+        const padX = 6, padY = 3;
+        const tw = ctx.measureText(text).width;
+        let bx = x - tw / 2 - padX;
+        if (align === 'left') bx = x;
+        if (align === 'right') bx = x - tw - padX * 2;
+
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+        ctx.strokeStyle = borderColor;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.roundRect(bx, y - 11 - padY, tw + padX * 2, 13 + padY * 2, 4);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = textColor;
+        ctx.textAlign = 'left';
+        ctx.fillText(text, bx + padX, y);
+        ctx.restore();
+    }
+
+    /* ============================================================
+       3. 纸带数据生成与最小二乘线性回归
+       ============================================================ */
+    function generateTapeData() {
+        state.allDotsCm = [];
+        state.countDotsCm = [];
+        state.segXCm = [];
+        state.velList = [];
+
+        for (let k = 0; k <= 6; k++) {
+            const t = k * T_STEP;
+            let posCm = (state.v0 * t + 0.5 * state.aTrue * t * t) * 100;
+            if (state.useError && k > 0) posCm += NOISE_PATTERN[k];
+            posCm = Math.round(posCm * 100) / 100;
+            state.countDotsCm.push(posCm);
+        }
+
+        for (let k = 0; k < 6; k++) {
+            const sStart = state.countDotsCm[k];
+            const sEnd = state.countDotsCm[k + 1];
+            for (let sub = 0; sub < 5; sub++) {
+                const idx = k * 5 + sub;
+                const t = idx * DT_DOT;
+                const t0 = k * T_STEP, t1 = (k + 1) * T_STEP;
+                const raw0 = (state.v0 * t0 + 0.5 * state.aTrue * t0 * t0) * 100;
+                const raw1 = (state.v0 * t1 + 0.5 * state.aTrue * t1 * t1) * 100;
+                const rawCurr = (state.v0 * t + 0.5 * state.aTrue * t * t) * 100;
+                const ratio = (raw1 - raw0) > 1e-6 ? (rawCurr - raw0) / (raw1 - raw0) : sub / 5;
+                state.allDotsCm.push(sStart + ratio * (sEnd - sStart));
+            }
+        }
+        state.allDotsCm.push(state.countDotsCm[6]);
+
+        for (let k = 0; k < 6; k++) {
+            state.segXCm.push(Math.round((state.countDotsCm[k + 1] - state.countDotsCm[k]) * 100) / 100);
+        }
+
+        for (let n = 1; n <= 5; n++) {
+            const vn = ((state.segXCm[n - 1] + state.segXCm[n]) * 0.01) / (2 * T_STEP);
+            state.velList.push(Math.round(vn * 1000) / 1000);
+        }
+
+        // 最小二乘线性回归 v = v0 + a*t
+        let sumT = 0, sumV = 0, sumTT = 0, sumTV = 0;
+        for (let i = 0; i < 5; i++) {
+            const t = (i + 1) * T_STEP;
+            const v = state.velList[i];
+            sumT += t; sumV += v; sumTT += t * t; sumTV += t * v;
+        }
+        const slopeA = (5 * sumTV - sumT * sumV) / (5 * sumTT - sumT * sumT);
+        const interceptV0 = (sumV - slopeA * sumT) / 5;
+        state.fitA = Math.round(slopeA * 100) / 100;
+        state.fitV0 = Math.round(interceptV0 * 100) / 100;
+
+        // 三分逐差法求加速度
+        const sumHigh = state.segXCm[3] + state.segXCm[4] + state.segXCm[5];
+        const sumLow = state.segXCm[0] + state.segXCm[1] + state.segXCm[2];
+        state.diffA = Math.round((((sumHigh - sumLow) * 0.01) / (9 * T_STEP * T_STEP)) * 100) / 100;
+    }
+
+    /* ============================================================
+       4. 界面控制与推导黑板更新
+       ============================================================ */
+    function updateDerivationPanel() {
+        tabVel.classList.toggle('active', state.chalkTab === 'vel');
+        tabDiff.classList.toggle('active', state.chalkTab === 'diff');
+
+        if (state.chalkTab === 'diff') {
+            if (state.measuredCount < 6) {
+                chalkText.innerHTML = `请先在【Fig. 2】测出全部 6 段相邻计数点位移 <span class="math-blue">x₁ ~ x₆</span>，即可在此查看三分逐差法求加速度的完整代入过程。`;
+                return;
+            }
+            const x = state.segXCm;
+            const highCm = (x[3] + x[4] + x[5]).toFixed(2);
+            const lowCm = (x[0] + x[1] + x[2]).toFixed(2);
+            chalkText.innerHTML = `
+                <div><strong>三分逐差法公式：</strong>将 6 段连续位移分为前后两组，充分利用全部测量数据减小偶然误差：</div>
+                <div>
+                    a = <span class="math-hl">[(x₄ + x₅ + x₆) − (x₁ + x₂ + x₃)] / (9T²)</span>
+                    = [(${highCm} − ${lowCm}) × 10<sup>-2</sup> m] / (9 × 0.10² s²)
+                    = <span class="math-hl">${state.diffA.toFixed(2)} m/s²</span>
+                </div>
+            `;
+            return;
+        }
+
+        if (state.activeChalkIdx >= 1 && state.activeChalkIdx <= 5) {
+            const n = state.activeChalkIdx;
+            const xn = state.segXCm[n - 1], xn1 = state.segXCm[n];
+            const sumCm = (xn + xn1).toFixed(2);
+            const vn = state.velList[n - 1];
+            chalkText.innerHTML = `
+                <div><strong>计数点 ${n} (t<sub>${n}</sub> = ${(n * T_STEP).toFixed(2)} s) 瞬时速度计算：</strong>点 ${n} 为时间区间 [${((n-1)*T_STEP).toFixed(2)}s, ${((n+1)*T_STEP).toFixed(2)}s] 的中间时刻</div>
+                <div>
+                    v<sub>${n}</sub> = <span class="math-hl">(x<sub>${n}</sub> + x<sub>${n+1}</sub>) / (2T)</span>
+                    = [(<span class="math-blue">${xn.toFixed(2)}</span> + <span class="math-blue">${xn1.toFixed(2)}</span>) × 10<sup>-2</sup> m] / (2 × 0.10 s)
+                    = (${sumCm} × 10<sup>-2</sup>) / 0.20 = <span class="math-hl">${vn.toFixed(3)} m/s ≈ ${vn.toFixed(2)} m/s</span>
+                </div>
+            `;
+        }
+    }
+
+    function updateUIControls() {
+        const s1 = document.getElementById('step-ind-1');
+        const s2 = document.getElementById('step-ind-2');
+        const s3 = document.getElementById('step-ind-3');
+        const s4 = document.getElementById('step-ind-4');
+        [s1, s2, s3, s4].forEach(el => el.classList.remove('active', 'done'));
+
+        if (!state.carFinished) s1.classList.add('active');
+        else if (state.measuredCount < 6) { s1.classList.add('done'); s2.classList.add('active'); }
+        else if (state.calcCount < 5) { s1.classList.add('done'); s2.classList.add('done'); s3.classList.add('active'); }
+        else {
+            s1.classList.add('done'); s2.classList.add('done'); s3.classList.add('done');
+            if (state.lineFitted) s4.classList.add('done'); else s4.classList.add('active');
+        }
+
+        btnPower.textContent = state.powerOn ? '⚡ 电源已通 (50Hz)' : '⚡ 1. 先接通 50Hz 电源';
+        btnPower.disabled = state.carRunning || state.carFinished;
+        btnRelease.disabled = !state.powerOn || state.carRunning || state.carFinished;
+
+        btnMeasNext.disabled = !state.carFinished || state.measuredCount >= 6;
+        btnMeasAll.disabled = !state.carFinished || state.measuredCount >= 6;
+
+        btnCalcNext.disabled = !(state.carFinished && state.calcCount < 5 && state.measuredCount >= (state.calcCount + 2));
+        btnCalcAll.disabled = !state.carFinished || state.measuredCount < 6 || state.calcCount >= 5;
+
+        btnPlotNext.disabled = !(state.calcCount > state.plotCount && state.plotCount < 5);
+        btnPlotAll.disabled = state.calcCount < 1 || state.plotCount >= state.calcCount;
+        btnFitLine.disabled = state.plotCount < 2 || state.lineFitted;
+
+        for (let i = 1; i <= 6; i++) {
+            const cellS = document.getElementById(`cell-s${i}`);
+            const cellX = document.getElementById(`cell-x${i}`);
+            cellX.classList.remove('highlight-cell', 'measured-x');
+            if (i <= state.measuredCount) {
+                cellS.textContent = `${(i * T_STEP).toFixed(2)}s / ${state.countDotsCm[i].toFixed(2)}`;
+                cellS.classList.add('measured-s');
+                cellX.textContent = state.segXCm[i - 1].toFixed(2);
+                cellX.classList.add('measured-x');
+            } else {
+                cellS.textContent = `${(i * T_STEP).toFixed(2)}s / --`;
+                cellX.textContent = '--';
+            }
+        }
+
+        for (let i = 1; i <= 5; i++) {
+            const cellV = document.getElementById(`cell-v${i}`);
+            cellV.classList.remove('highlight-cell', 'calculated-v');
+            if (i <= state.calcCount) {
+                cellV.textContent = state.velList[i - 1].toFixed(2);
+                cellV.classList.add('calculated-v');
+            } else cellV.textContent = '--';
+        }
+
+        if (state.chalkTab === 'vel' && state.activeChalkIdx >= 1 && state.activeChalkIdx <= 5) {
+            const n = state.activeChalkIdx;
+            document.getElementById(`cell-x${n}`).classList.add('highlight-cell');
+            document.getElementById(`cell-x${n + 1}`).classList.add('highlight-cell');
+            document.getElementById(`cell-v${n}`).classList.add('highlight-cell');
+        }
+
+        updateDerivationPanel();
+    }
+
+    function resizeAllCanvases() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        [simCanvas, tapeCanvas, graphCanvas].forEach(canvas => {
+            const rect = canvas.parentElement.getBoundingClientRect();
+            canvas.width = Math.round(rect.width * dpr);
+            canvas.height = Math.round(rect.height * dpr);
+            canvas.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0);
+        });
+    }
+    window.addEventListener('resize', resizeAllCanvases);
+
+    /* ============================================================
+       5. 模块 1：实验装置物理采样渲染 (深色科研发光质感)
+       ============================================================ */
+    function drawSimModule() {
+        const w = simCanvas.parentElement.clientWidth;
+        const h = simCanvas.parentElement.clientHeight;
+        simCtx.clearRect(0, 0, w, h);
+
+        const trackY = h * 0.58;
+        const trackLeft = 36;
+        const trackRight = w - 64;
+        const pulleyX = trackRight + 14;
+        const pulleyY = trackY - 8;
+        const pulleyR = 13;
+
+        simCtx.save();
+        // 1. 实验长木板轨道与金属导轨槽
+        simCtx.fillStyle = '#1e293b';
+        simCtx.strokeStyle = '#475569';
+        simCtx.lineWidth = 1.5;
+        simCtx.fillRect(trackLeft, trackY, trackRight - trackLeft, 13);
+        simCtx.strokeRect(trackLeft, trackY, trackRight - trackLeft, 13);
+
+        // 桌面支座
+        simCtx.fillStyle = '#0f172a';
+        simCtx.fillRect(trackLeft + 18, trackY + 13, 16, h - trackY - 13);
+        simCtx.fillRect(trackRight - 42, trackY + 13, 16, h - trackY - 13);
+
+        // 2. 电磁打点计时器
+        const timerX = trackLeft + 14, timerY = trackY - 44;
+        simCtx.fillStyle = '#334155';
+        simCtx.strokeStyle = '#94a3b8';
+        simCtx.lineWidth = 1.5;
+        simCtx.beginPath();
+        simCtx.roundRect(timerX, timerY, 54, 44, 5);
+        simCtx.fill();
+        simCtx.stroke();
+
+        // 50Hz 电源呼吸灯
+        simCtx.beginPath();
+        simCtx.arc(timerX + 13, timerY + 13, 4, 0, Math.PI * 2);
+        simCtx.fillStyle = state.powerOn ? THEME.emerald : '#475569';
+        if (state.powerOn) {
+            simCtx.shadowColor = THEME.emerald;
+            simCtx.shadowBlur = 10;
+        }
+        simCtx.fill();
+        simCtx.shadowBlur = 0;
+
+        simCtx.fillStyle = '#e2e8f0';
+        simCtx.font = 'bold 9.5px sans-serif';
+        simCtx.fillText('50Hz 计时器', timerX + 4, timerY + 35);
+
+        // 振针高频振动
+        const needleX = timerX + 43;
+        const needleAmp = state.powerOn ? Math.sin(state.needlePhase) * 3.8 : 0;
+        simCtx.strokeStyle = THEME.amber;
+        simCtx.lineWidth = 2.2;
+        simCtx.beginPath();
+        simCtx.moveTo(needleX, timerY + 14);
+        simCtx.lineTo(needleX, timerY + 32 + needleAmp);
+        simCtx.stroke();
+
+        // 3. 计算小车位移与纸带运动
+        const maxDispCm = state.countDotsCm[6] || 30;
+        const currDispCm = (state.v0 * state.simTime + 0.5 * state.aTrue * state.simTime * state.simTime) * 100;
+        const carStartX = timerX + 76;
+        const pxPerCmSim = ((trackRight - 94) - carStartX) / Math.max(maxDispCm, 25);
+        const carX = carStartX + currDispCm * pxPerCmSim;
+        const carY = trackY - 34, carW = 68, carH = 26;
+
+        // 纸带
+        const tapeY = trackY - 11;
+        simCtx.fillStyle = '#f8fafc';
+        simCtx.fillRect(trackLeft - 10, tapeY - 2, carX - (trackLeft - 10), 4);
+
+        const dotsCount = Math.min(31, Math.floor(state.simTime / DT_DOT + 1e-5) + (state.carRunning || state.carFinished ? 1 : 0));
+        for (let i = 0; i < dotsCount; i++) {
+            const dotPx = needleX + (currDispCm - state.allDotsCm[i]) * pxPerCmSim;
+            if (dotPx >= trackLeft - 8 && dotPx <= carX) {
+                const isCount = (i % 5 === 0);
+                simCtx.beginPath();
+                simCtx.arc(dotPx, tapeY, isCount ? 2.2 : 1.2, 0, Math.PI * 2);
+                simCtx.fillStyle = isCount ? THEME.crimson : '#0f172a';
+                simCtx.fill();
+            }
+        }
+
+        // 4. 细绳、定滑轮与牵引钩码
+        simCtx.strokeStyle = '#cbd5e1';
+        simCtx.lineWidth = 1.3;
+        simCtx.beginPath();
+        simCtx.moveTo(carX + carW, carY + 12);
+        simCtx.lineTo(pulleyX, pulleyY - pulleyR);
+        simCtx.stroke();
+
+        simCtx.strokeStyle = '#64748b';
+        simCtx.lineWidth = 2.6;
+        simCtx.beginPath();
+        simCtx.moveTo(trackRight, trackY + 4);
+        simCtx.lineTo(pulleyX, pulleyY);
+        simCtx.stroke();
+
+        simCtx.fillStyle = '#334155';
+        simCtx.strokeStyle = '#cbd5e1';
+        simCtx.lineWidth = 1.6;
+        simCtx.beginPath();
+        simCtx.arc(pulleyX, pulleyY, pulleyR, 0, Math.PI * 2);
+        simCtx.fill();
+        simCtx.stroke();
+
+        const weightTopY = pulleyY + 16 + (currDispCm * pxPerCmSim) * 0.26;
+        simCtx.strokeStyle = '#cbd5e1';
+        simCtx.lineWidth = 1.3;
+        simCtx.beginPath();
+        simCtx.moveTo(pulleyX + pulleyR, pulleyY);
+        simCtx.lineTo(pulleyX + pulleyR, weightTopY);
+        simCtx.stroke();
+
+        simCtx.fillStyle = THEME.amber;
+        simCtx.strokeStyle = '#fde68a';
+        simCtx.beginPath();
+        simCtx.roundRect(pulleyX + pulleyR - 8, weightTopY, 16, 22, 3);
+        simCtx.fill();
+        simCtx.stroke();
+        simCtx.fillStyle = '#020617';
+        simCtx.font = 'bold 9px sans-serif';
+        simCtx.fillText('m', pulleyX + pulleyR - 4, weightTopY + 14);
+
+        // 5. 实验小车本体
+        simCtx.fillStyle = '#0284c7';
+        simCtx.strokeStyle = THEME.blue;
+        simCtx.lineWidth = 1.6;
+        simCtx.beginPath();
+        simCtx.roundRect(carX, carY, carW, carH, 5);
+        simCtx.fill();
+        simCtx.stroke();
+
+        simCtx.fillStyle = '#f8fafc';
+        simCtx.font = 'bold 10.5px sans-serif';
+        simCtx.fillText('实验小车 M', carX + 8, carY + 17);
+
+        // 旋转车轮
+        const wheelAngle = currDispCm * 0.45;
+        [carX + 15, carX + carW - 15].forEach(wx => {
+            const wy = trackY - 5.5;
+            simCtx.save();
+            simCtx.translate(wx, wy);
+            simCtx.rotate(wheelAngle);
+            simCtx.beginPath();
+            simCtx.arc(0, 0, 5.8, 0, Math.PI * 2);
+            simCtx.fillStyle = '#0f172a';
+            simCtx.fill();
+            simCtx.strokeStyle = '#cbd5e1';
+            simCtx.lineWidth = 1.5;
+            simCtx.stroke();
+            simCtx.beginPath();
+            simCtx.moveTo(-4, 0); simCtx.lineTo(4, 0);
+            simCtx.moveTo(0, -4); simCtx.lineTo(0, 4);
+            simCtx.strokeStyle = '#64748b';
+            simCtx.lineWidth = 1;
+            simCtx.stroke();
+            simCtx.restore();
+        });
+
+        // 6. 瞬时速度矢量箭头
+        const currV = (state.carRunning || state.carFinished) ? (state.v0 + state.aTrue * state.simTime) : 0;
+        if (currV > 0.01) {
+            const arrowLen = Math.min(105, currV * 88);
+            const ax1 = carX + carW / 2, ay1 = carY - 12, ax2 = ax1 + arrowLen;
+            simCtx.strokeStyle = THEME.cyan;
+            simCtx.fillStyle = THEME.cyan;
+            simCtx.lineWidth = 2.4;
+            simCtx.beginPath();
+            simCtx.moveTo(ax1, ay1);
+            simCtx.lineTo(ax2, ay1);
+            simCtx.stroke();
+            simCtx.beginPath();
+            simCtx.moveTo(ax2, ay1);
+            simCtx.lineTo(ax2 - 7, ay1 - 3.8);
+            simCtx.lineTo(ax2 - 7, ay1 + 3.8);
+            simCtx.closePath();
+            simCtx.fill();
+            drawPillBadge(simCtx, `v = ${currV.toFixed(2)} m/s`, (ax1 + ax2) / 2, ay1 - 7, '#67e8f9', 'rgba(6,182,212,0.45)');
+        }
+
+        // 底部规范提示
+        simCtx.fillStyle = 'rgba(148, 163, 184, 0.65)';
+        simCtx.font = '11px sans-serif';
+        simCtx.fillText('💡 实验操作规范：先接通 50Hz 交流电源，待振针打点稳定后再释放小车；小车到达滑轮前自动驻停。', trackLeft, h - 10);
+        simCtx.restore();
+
+        hudPower.textContent = state.powerOn ? '电源: 50Hz 交流已通' : '电源: 待机';
+        hudPower.style.borderLeftColor = state.powerOn ? THEME.emerald : THEME.cyan;
+        hudTime.textContent = `t = ${state.simTime.toFixed(2)} s`;
+        hudVel.textContent = `v = ${currV.toFixed(2)} m/s`;
+        hudDots.textContent = `纸带打点: ${dotsCount} / 31`;
+    }
+
+    /* ============================================================
+       6. 模块 2：纸带放大、自适应毫米刻度尺与 3x 光学放大镜渲染
+       ============================================================ */
+    function getTapeLayout(w, h) {
+        const marginLeft = 44, marginRight = 28;
+        const maxCm = Math.max(24, Math.ceil((state.countDotsCm[6] || 22) + 2));
+        const pxPerCm = (w - marginLeft - marginRight) / maxCm;
+        const tapeY = h * 0.42, tapeH = 34;
+        return { marginLeft, maxCm, pxPerCm, tapeY, tapeH };
+    }
+
+    function drawTapeModule() {
+        const w = tapeCanvas.parentElement.clientWidth;
+        const h = tapeCanvas.parentElement.clientHeight;
+        tapeCtx.clearRect(0, 0, w, h);
+
+        const { marginLeft, maxCm, pxPerCm, tapeY, tapeH } = getTapeLayout(w, h);
+        const toPx = (cm) => marginLeft + cm * pxPerCm;
+
+        if (!state.carFinished && !state.carRunning) {
+            tapeCtx.fillStyle = THEME.textMuted;
+            tapeCtx.font = '12.5px sans-serif';
+            tapeCtx.textAlign = 'center';
+            tapeCtx.fillText('请先在左侧【Fig. 1】接通电源并释放小车，打点完成后在此处用毫米刻度尺与 3× 放大镜估读纸带', w / 2, h / 2);
+            return;
+        }
+
+        // 1. 纸带高对比度亮白背景 (在深色画布中凸显真实纸带质感)
+        tapeCtx.save();
+        tapeCtx.fillStyle = '#f8fafc';
+        tapeCtx.shadowColor = 'rgba(0, 0, 0, 0.65)';
+        tapeCtx.shadowBlur = 12;
+        tapeCtx.beginPath();
+        tapeCtx.roundRect(marginLeft - 16, tapeY - tapeH / 2, (maxCm + 0.5) * pxPerCm + 16, tapeH, 4);
+        tapeCtx.fill();
+        tapeCtx.restore();
+
+        // 2. 纸带上的点迹
+        const visibleDots = state.carFinished ? 31 : Math.min(31, Math.floor(state.simTime / DT_DOT) + 1);
+        for (let i = 0; i < visibleDots; i++) {
+            const isCount = (i % 5 === 0);
+            if (!isCount && !state.showSubDots) continue;
+            const px = toPx(state.allDotsCm[i]);
+
+            if (isCount) {
+                const countIdx = i / 5;
+                tapeCtx.beginPath();
+                tapeCtx.arc(px, tapeY, 4.0, 0, Math.PI * 2);
+                tapeCtx.fillStyle = THEME.crimson;
+                tapeCtx.fill();
+                tapeCtx.strokeStyle = '#ffffff';
+                tapeCtx.lineWidth = 1.2;
+                tapeCtx.stroke();
+
+                tapeCtx.fillStyle = '#0f172a';
+                tapeCtx.font = 'bold 11.5px "JetBrains Mono", monospace';
+                tapeCtx.textAlign = 'center';
+                tapeCtx.fillText(String(countIdx), px, tapeY - 6.5);
+            } else {
+                tapeCtx.beginPath();
+                tapeCtx.arc(px, tapeY, 1.8, 0, Math.PI * 2);
+                tapeCtx.fillStyle = '#475569';
+                tapeCtx.fill();
+            }
+        }
+
+        // 3. 分段间距标注弓箭线 x1 ~ x6
+        const dimY = tapeY - tapeH / 2 - 15;
+        for (let k = 0; k < state.measuredCount; k++) {
+            const xStart = toPx(state.countDotsCm[k]);
+            const xEnd = toPx(state.countDotsCm[k + 1]);
+            const midX = (xStart + xEnd) / 2;
+            const isHl = (state.chalkTab === 'vel' && state.activeChalkIdx >= 1) && (k === state.activeChalkIdx - 1 || k === state.activeChalkIdx);
+            const col = isHl ? THEME.amber : THEME.blue;
+
+            tapeCtx.save();
+            tapeCtx.strokeStyle = col;
+            tapeCtx.lineWidth = isHl ? 2.0 : 1.3;
+            tapeCtx.beginPath();
+            tapeCtx.moveTo(xStart, tapeY - 4); tapeCtx.lineTo(xStart, dimY - 4);
+            tapeCtx.moveTo(xEnd, tapeY - 4); tapeCtx.lineTo(xEnd, dimY - 4);
+            tapeCtx.moveTo(xStart + 2, dimY); tapeCtx.lineTo(xEnd - 2, dimY);
+            tapeCtx.stroke();
+
+            const txt = `x${k + 1}=${state.segXCm[k].toFixed(2)}`;
+            tapeCtx.font = 'bold 10.5px "JetBrains Mono", monospace';
+            tapeCtx.textAlign = 'center';
+            const tw = tapeCtx.measureText(txt).width;
+            tapeCtx.fillStyle = '#040814';
+            tapeCtx.fillRect(midX - tw / 2 - 3, dimY - 8, tw + 6, 13);
+            tapeCtx.fillStyle = col;
+            tapeCtx.fillText(txt, midX, dimY + 2);
+            tapeCtx.restore();
+        }
+
+        // 4. 自适应防重叠毫米刻度尺
+        const rulerY = tapeY + tapeH / 2 + 6 + state.rulerOffsetY;
+        const rulerH = 44;
+        tapeCtx.save();
+        tapeCtx.fillStyle = 'rgba(245, 158, 11, 0.14)';
+        tapeCtx.strokeStyle = 'rgba(245, 158, 11, 0.65)';
+        tapeCtx.lineWidth = 1.4;
+        tapeCtx.beginPath();
+        tapeCtx.roundRect(marginLeft - 12, rulerY, (maxCm + 0.4) * pxPerCm + 20, rulerH, 5);
+        tapeCtx.fill();
+        tapeCtx.stroke();
+
+        tapeCtx.strokeStyle = '#fde68a';
+        tapeCtx.fillStyle = '#fef3c7';
+        tapeCtx.font = '10px "JetBrains Mono", monospace';
+        tapeCtx.textAlign = 'center';
+
+        // 当量程较大(>35cm)时每 2cm 标一个数字，防止重叠
+        const labelStepCm = maxCm > 34 ? 2 : 1;
+        const showMmTicks = pxPerCm >= 11; // 像素密度足够时画 1mm 刻线
+
+        for (let mm = 0; mm <= maxCm * 10; mm++) {
+            if (!showMmTicks && (mm % 5 !== 0)) continue;
+            const px = toPx(mm / 10);
+            let tickLen = 4.5;
+            if (mm % 10 === 0) {
+                const cmInt = mm / 10;
+                tickLen = 13;
+                tapeCtx.lineWidth = 1.3;
+                if (cmInt % labelStepCm === 0) {
+                    tapeCtx.fillText(String(cmInt), px, rulerY + 24);
+                }
+            } else if (mm % 5 === 0) {
+                tickLen = 8.5;
+                tapeCtx.lineWidth = 0.95;
+            } else {
+                tapeCtx.lineWidth = 0.55;
+            }
+            tapeCtx.beginPath();
+            tapeCtx.moveTo(px, rulerY);
+            tapeCtx.lineTo(px, rulerY + tickLen);
+            tapeCtx.stroke();
+        }
+
+        tapeCtx.fillStyle = 'rgba(253, 230, 138, 0.78)';
+        tapeCtx.font = '10.5px sans-serif';
+        tapeCtx.textAlign = 'right';
+        tapeCtx.fillText('单位: cm (上下拖动刻度尺贴齐纸带 · 悬停或点击计数点开启 3× 估读放大镜)', marginLeft + maxCm * pxPerCm, rulerY + rulerH - 5);
+        tapeCtx.restore();
+
+        // 5. 绘制真正的 3× 圆形光学放大镜 (Loupe) 与精确估读面板
+        const activeIdx = state.hoverCountIdx >= 0 ? state.hoverCountIdx : state.lockedCountIdx;
+        if (activeIdx >= 0 && state.carFinished) {
+            const cmVal = state.countDotsCm[activeIdx];
+            const px = toPx(cmVal);
+
+            tapeCtx.save();
+            // 垂直红色读数准星线
+            tapeCtx.strokeStyle = THEME.crimson;
+            tapeCtx.lineWidth = 1.4;
+            tapeCtx.setLineDash([3, 3]);
+            tapeCtx.beginPath();
+            tapeCtx.moveTo(px, tapeY - 12);
+            tapeCtx.lineTo(px, rulerY + 22);
+            tapeCtx.stroke();
+            tapeCtx.setLineDash([]);
+
+            // 绘制 3× 光学放大镜圆窗 (位于计数点上方或侧方)
+            const loupeR = 34;
+            const loupeX = Math.min(Math.max(px, loupeR + 14), w - loupeR - 14);
+            const loupeY = Math.max(loupeR + 6, tapeY - tapeH / 2 - 42);
+
+            tapeCtx.save();
+            tapeCtx.beginPath();
+            tapeCtx.arc(loupeX, loupeY, loupeR, 0, Math.PI * 2);
+            tapeCtx.fillStyle = '#0f172a';
+            tapeCtx.fill();
+            tapeCtx.clip();
+
+            // 放大镜内部：上半部为纸带与红点，下半部为 3x 毫米刻度尺
+            tapeCtx.fillStyle = '#f8fafc';
+            tapeCtx.fillRect(loupeX - loupeR, loupeY - loupeR, loupeR * 2, loupeR);
+            tapeCtx.fillStyle = 'rgba(245, 158, 11, 0.25)';
+            tapeCtx.fillRect(loupeX - loupeR, loupeY, loupeR * 2, loupeR);
+
+            // 放大镜内 1mm = 12px 的高倍刻度
+            const zoomPxPerMm = 12;
+            const centerMm = cmVal * 10;
+            const startMm = Math.floor(centerMm - 4);
+            const endMm = Math.ceil(centerMm + 4);
+
+            tapeCtx.strokeStyle = '#fde68a';
+            tapeCtx.fillStyle = '#fef3c7';
+            tapeCtx.font = 'bold 9px "JetBrains Mono", monospace';
+            tapeCtx.textAlign = 'center';
+
+            for (let m = startMm; m <= endMm; m++) {
+                const dx = (m - centerMm) * zoomPxPerMm;
+                const mx = loupeX + dx;
+                let tLen = 7;
+                if (m % 10 === 0) {
+                    tLen = 15;
+                    tapeCtx.lineWidth = 1.5;
+                    tapeCtx.fillText(String(m / 10), mx, loupeY + 25);
+                } else if (m % 5 === 0) {
+                    tLen = 11;
+                    tapeCtx.lineWidth = 1.1;
+                } else {
+                    tapeCtx.lineWidth = 0.8;
+                }
+                tapeCtx.beginPath();
+                tapeCtx.moveTo(mx, loupeY);
+                tapeCtx.lineTo(mx, loupeY + tLen);
+                tapeCtx.stroke();
+            }
+
+            // 放大镜中心计数点与红色准星
+            tapeCtx.beginPath();
+            tapeCtx.arc(loupeX, loupeY - 9, 5.5, 0, Math.PI * 2);
+            tapeCtx.fillStyle = THEME.crimson;
+            tapeCtx.fill();
+
+            tapeCtx.strokeStyle = THEME.crimson;
+            tapeCtx.lineWidth = 1.2;
+            tapeCtx.beginPath();
+            tapeCtx.moveTo(loupeX, loupeY - loupeR);
+            tapeCtx.lineTo(loupeX, loupeY + loupeR);
+            tapeCtx.stroke();
+            tapeCtx.restore();
+
+            // 放大镜外圈金属边框
+            tapeCtx.strokeStyle = THEME.cyan;
+            tapeCtx.lineWidth = 2.2;
+            tapeCtx.beginPath();
+            tapeCtx.arc(loupeX, loupeY, loupeR, 0, Math.PI * 2);
+            tapeCtx.stroke();
+
+            // 底部读数胶囊
+            const tip = `🔍 3× 估读计数点 ${activeIdx} (t=${(activeIdx * T_STEP).toFixed(2)}s): 刻度读数 S${activeIdx} = ${cmVal.toFixed(2)} cm`;
+            drawPillBadge(tapeCtx, tip, w / 2, rulerY + rulerH + 17, '#fda4af', THEME.crimson, 'center');
+            tapeCtx.restore();
+        }
+    }
+
+    /* ============================================================
+       7. 模块 4：深色科研坐标纸 v-t 描点 (⊕) 与最小二乘回归渲染
+       ============================================================ */
+    function drawGraphModule() {
+        const w = graphCanvas.parentElement.clientWidth;
+        const h = graphCanvas.parentElement.clientHeight;
+        graphCtx.clearRect(0, 0, w, h);
+
+        const padLeft = 56, padRight = 28, padTop = 28, padBottom = 36;
+        const plotW = w - padLeft - padRight, plotH = h - padTop - padBottom;
+        const maxT = 0.65;
+        const maxV = Math.max(1.0, Math.ceil((state.v0 + state.aTrue * 0.65) * 5) / 5);
+        const toX = (t) => padLeft + (t / maxT) * plotW;
+        const toY = (v) => padTop + plotH - (v / maxV) * plotH;
+        const originX = toX(0), originY = toY(0);
+
+        graphCtx.save();
+        // 1. 深色科研坐标纸次网格与主网格
+        graphCtx.lineWidth = 1;
+        for (let i = 1; i <= 26; i++) {
+            const t = i * 0.025;
+            if (t > maxT + 1e-4) break;
+            const x = toX(t);
+            graphCtx.strokeStyle = (i % 4 === 0) ? THEME.gridMajor : THEME.gridMinor;
+            graphCtx.beginPath(); graphCtx.moveTo(x, padTop); graphCtx.lineTo(x, originY); graphCtx.stroke();
+        }
+        const vMajor = maxV > 1.2 ? 0.2 : 0.1;
+        const vMinor = vMajor / 2;
+        for (let j = 1; j <= 30; j++) {
+            const v = j * vMinor;
+            if (v > maxV + 1e-4) break;
+            const y = toY(v);
+            graphCtx.strokeStyle = (j % 2 === 0) ? THEME.gridMajor : THEME.gridMinor;
+            graphCtx.beginPath(); graphCtx.moveTo(originX, y); graphCtx.lineTo(originX + plotW, y); graphCtx.stroke();
+        }
+
+        // 2. 坐标轴主干与刻度
+        graphCtx.strokeStyle = 'rgba(248, 250, 252, 0.75)';
+        graphCtx.fillStyle = 'rgba(248, 250, 252, 0.85)';
+        graphCtx.lineWidth = 1.8;
+        graphCtx.beginPath();
+        graphCtx.moveTo(originX, padTop - 8);
+        graphCtx.lineTo(originX, originY);
+        graphCtx.lineTo(originX + plotW + 10, originY);
+        graphCtx.stroke();
+
+        graphCtx.font = 'bold 11.5px "Cambria Math", sans-serif';
+        graphCtx.fillText('v / (m·s⁻¹)', originX - 24, padTop - 11);
+        graphCtx.fillText('t / s', originX + plotW - 8, originY + 26);
+
+        graphCtx.font = '10.5px "JetBrains Mono", monospace';
+        graphCtx.fillStyle = THEME.textMuted;
+        graphCtx.textAlign = 'center';
+        for (let i = 0; i <= 6; i++) {
+            const t = i * 0.10;
+            graphCtx.fillText(t.toFixed(2), toX(t), originY + 16);
+        }
+        graphCtx.textAlign = 'right';
+        for (let v = vMajor; v <= maxV + 1e-4; v += vMajor) {
+            graphCtx.fillText(v.toFixed(2), originX - 7, toY(v) + 4);
+        }
+
+        // 3. 最小二乘拟合直线、截距与斜率三角形
+        if (state.lineFitted) {
+            const y0 = toY(state.fitV0);
+            const tEnd = 0.60;
+            const yEnd = toY(state.fitV0 + state.fitA * tEnd);
+
+            graphCtx.save();
+            graphCtx.strokeStyle = THEME.crimson;
+            graphCtx.lineWidth = 2.5;
+            graphCtx.shadowColor = THEME.crimson;
+            graphCtx.shadowBlur = 8;
+            graphCtx.beginPath();
+            graphCtx.moveTo(originX, y0);
+            graphCtx.lineTo(toX(tEnd), yEnd);
+            graphCtx.stroke();
+            graphCtx.restore();
+
+            // 纵轴截距 v0 标记
+            graphCtx.beginPath();
+            graphCtx.arc(originX, y0, 4.5, 0, Math.PI * 2);
+            graphCtx.fillStyle = THEME.purple;
+            graphCtx.fill();
+            drawPillBadge(graphCtx, `截距 v₀ ≈ ${state.fitV0.toFixed(2)} m/s`, originX + 8, y0 + 18, '#f0abfc', 'rgba(217,70,239,0.45)', 'left');
+
+            // 斜率三角形 (在拟合直线上取相距较远的两点 P1=0.15s, P2=0.45s)
+            const tA = 0.15, tB = 0.45;
+            const vA = state.fitV0 + state.fitA * tA, vB = state.fitV0 + state.fitA * tB;
+            const pxA = toX(tA), pyA = toY(vA), pxB = toX(tB), pyB = toY(vB);
+
+            graphCtx.strokeStyle = THEME.emerald;
+            graphCtx.setLineDash([4, 3]);
+            graphCtx.lineWidth = 1.6;
+            graphCtx.beginPath();
+            graphCtx.moveTo(pxA, pyA); graphCtx.lineTo(pxB, pyA); graphCtx.lineTo(pxB, pyB);
+            graphCtx.stroke();
+            graphCtx.setLineDash([]);
+
+            [ [pxA, pyA], [pxB, pyB] ].forEach(([x, y]) => {
+                graphCtx.beginPath();
+                graphCtx.arc(x, y, 3.2, 0, Math.PI * 2);
+                graphCtx.fillStyle = THEME.emerald;
+                graphCtx.fill();
+            });
+
+            drawPillBadge(graphCtx, `Δt = ${(tB - tA).toFixed(2)}s`, (pxA + pxB) / 2, pyA + 16, '#6ee7b7', 'rgba(16,185,129,0.4)', 'center');
+            drawPillBadge(graphCtx, `Δv = ${(vB - vA).toFixed(2)}m/s`, pxB + 6, (pyA + pyB) / 2 + 4, '#6ee7b7', 'rgba(16,185,129,0.4)', 'left');
+
+            // 左上角科研结论对比面板 (半透明毛玻璃防遮挡)
+            const bx = originX + 10, by = padTop + 2;
+            graphCtx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+            graphCtx.strokeStyle = 'rgba(244, 63, 94, 0.45)';
+            graphCtx.lineWidth = 1.2;
+            graphCtx.beginPath();
+            graphCtx.roundRect(bx, by, 282, 60, 6);
+            graphCtx.fill();
+            graphCtx.stroke();
+
+            graphCtx.font = 'bold 10.5px "JetBrains Mono", sans-serif';
+            graphCtx.textAlign = 'left';
+            graphCtx.fillStyle = '#f8fafc';
+            graphCtx.fillText(`拟合直线方程: v(t) = ${state.fitV0.toFixed(2)} + ${state.fitA.toFixed(2)} t`, bx + 9, by + 16);
+            graphCtx.fillStyle = '#fda4af';
+            graphCtx.fillText(`📈 图像斜率求得: a = Δv/Δt = ${state.fitA.toFixed(2)} m/s²`, bx + 9, by + 34);
+            graphCtx.fillStyle = '#67e8f9';
+            graphCtx.fillText(`📐 逐差法对比值: a = Δx/(9T²) = ${state.diffA.toFixed(2)} m/s²`, bx + 9, by + 52);
+        }
+
+        // 4. 绘制实验数据点 (采用物理实验规范的 ⊕ 十字圆圈标记 + 防遮挡坐标偏移)
+        for (let i = 0; i < state.plotCount; i++) {
+            const t = (i + 1) * T_STEP, v = state.velList[i];
+            const px = toX(t), py = toY(v);
+
+            graphCtx.strokeStyle = 'rgba(56, 189, 248, 0.25)';
+            graphCtx.setLineDash([2, 2]);
+            graphCtx.beginPath();
+            graphCtx.moveTo(px, originY); graphCtx.lineTo(px, py); graphCtx.lineTo(originX, py);
+            graphCtx.stroke();
+            graphCtx.setLineDash([]);
+
+            // 规范描点符号 ⊕
+            graphCtx.strokeStyle = THEME.cyan;
+            graphCtx.fillStyle = '#040814';
+            graphCtx.lineWidth = 1.8;
+            graphCtx.beginPath();
+            graphCtx.arc(px, py, 5.2, 0, Math.PI * 2);
+            graphCtx.fill();
+            graphCtx.stroke();
+
+            graphCtx.beginPath();
+            graphCtx.moveTo(px - 3.5, py); graphCtx.lineTo(px + 3.5, py);
+            graphCtx.moveTo(px, py - 3.5); graphCtx.lineTo(px, py + 3.5);
+            graphCtx.stroke();
+
+            // 拟合后智能错开文字位置，避免与拟合直线及斜率三角形重叠
+            const labelOffsetY = state.lineFitted ? -11 : -9;
+            drawPillBadge(graphCtx, `(${t.toFixed(1)}, ${v.toFixed(2)})`, px, py + labelOffsetY, '#e2e8f0', 'rgba(6,182,212,0.35)', 'center');
+        }
+        graphCtx.restore();
+    }
+
+    /* ============================================================
+       8. 交互事件绑定与全流程自动演示
+       ============================================================ */
+    function stopAutoDemo() {
+        state.autoRunning = false;
+        if (state.autoTimer) { clearTimeout(state.autoTimer); state.autoTimer = null; }
+        btnAutoAll.textContent = '▶ 全流程自动演示';
+    }
+
+    function resetExperiment() {
+        stopAutoDemo();
+        state.powerOn = false; state.carRunning = false; state.carFinished = false;
+        state.simTime = 0; state.measuredCount = 0; state.calcCount = 0;
+        state.activeChalkIdx = 0; state.chalkTab = 'vel';
+        state.hoverCountIdx = -1; state.lockedCountIdx = -1;
+        state.plotCount = 0; state.lineFitted = false;
+        generateTapeData();
+        chalkText.textContent = '等待纸带采样与测量完成... 请先在【Fig. 1】通电释放小车，并在【Fig. 2】测量相邻计数点间距 x₁ ~ x₆。';
+        updateUIControls();
+    }
+
+    sliderV0.addEventListener('input', () => { state.v0 = parseFloat(sliderV0.value); labelV0.textContent = `${state.v0.toFixed(2)} m/s`; resetExperiment(); });
+    sliderA.addEventListener('input', () => { state.aTrue = parseFloat(sliderA.value); labelA.textContent = `${state.aTrue.toFixed(2)} m/s²`; resetExperiment(); });
+    chkError.addEventListener('change', () => { state.useError = chkError.checked; resetExperiment(); });
+    btnResetAll.addEventListener('click', resetExperiment);
+
+    btnPower.addEventListener('click', () => { state.powerOn = true; updateUIControls(); });
+    btnRelease.addEventListener('click', () => { state.powerOn = true; state.carRunning = true; state.simTime = 0; updateUIControls(); });
+
+    btnToggleSubdots.addEventListener('click', () => {
+        state.showSubDots = !state.showSubDots;
+        btnToggleSubdots.textContent = state.showSubDots ? '👁 隐藏中间4个点' : '👁 显示中间4个点';
+    });
+
+    btnMeasNext.addEventListener('click', () => {
+        if (state.measuredCount < 6) {
+            state.measuredCount++;
+            state.lockedCountIdx = state.measuredCount; // 测量时自动同步展示对应计数点的 3x 放大镜
+            updateUIControls();
+        }
+    });
+    btnMeasAll.addEventListener('click', () => {
+        state.measuredCount = 6;
+        state.lockedCountIdx = -1;
+        updateUIControls();
+    });
+
+    // 纸带区：区分点击计数点锁定放大镜与拖拽刻度尺
+    tapeCanvas.addEventListener('mousedown', (e) => {
+        if (state.hoverCountIdx >= 0) {
+            state.lockedCountIdx = (state.lockedCountIdx === state.hoverCountIdx) ? -1 : state.hoverCountIdx;
+            return;
+        }
+        state.draggingRuler = true;
+        state.dragStartY = e.clientY - state.rulerOffsetY;
+    });
+    window.addEventListener('mousemove', (e) => {
+        if (state.draggingRuler) {
+            state.rulerOffsetY = Math.max(-26, Math.min(22, e.clientY - state.dragStartY));
+        }
+    });
+    window.addEventListener('mouseup', () => { state.draggingRuler = false; });
+
+    tapeCanvas.addEventListener('mousemove', (e) => {
+        if (!state.carFinished) return;
+        const rect = tapeCanvas.getBoundingClientRect();
+        const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+        const { marginLeft, pxPerCm, tapeY } = getTapeLayout(rect.width, rect.height);
+        let found = -1;
+        for (let k = 0; k <= 6; k++) {
+            if (Math.hypot(mx - (marginLeft + state.countDotsCm[k] * pxPerCm), my - tapeY) < 15) {
+                found = k;
+                break;
+            }
+        }
+        state.hoverCountIdx = found;
+        tapeCanvas.style.cursor = found >= 0 ? 'pointer' : 'ns-resize';
+    });
+    tapeCanvas.addEventListener('mouseleave', () => { state.hoverCountIdx = -1; });
+
+    btnCalcNext.addEventListener('click', () => {
+        if (state.calcCount < 5 && state.measuredCount >= state.calcCount + 2) {
+            state.calcCount++; state.activeChalkIdx = state.calcCount; state.chalkTab = 'vel'; updateUIControls();
+        }
+    });
+    btnCalcAll.addEventListener('click', () => { state.calcCount = 5; state.activeChalkIdx = 5; state.chalkTab = 'vel'; updateUIControls(); });
+
+    for (let i = 1; i <= 5; i++) {
+        document.getElementById(`cell-v${i}`).addEventListener('click', () => {
+            if (state.calcCount >= i) { state.activeChalkIdx = i; state.chalkTab = 'vel'; updateUIControls(); }
+        });
+    }
+
+    tabVel.addEventListener('click', () => { state.chalkTab = 'vel'; updateUIControls(); });
+    tabDiff.addEventListener('click', () => { state.chalkTab = 'diff'; updateUIControls(); });
+
+    btnPlotNext.addEventListener('click', () => { if (state.plotCount < state.calcCount) { state.plotCount++; updateUIControls(); } });
+    btnPlotAll.addEventListener('click', () => { state.plotCount = state.calcCount; updateUIControls(); });
+    btnFitLine.addEventListener('click', () => { if (state.plotCount >= 2) { state.lineFitted = true; updateUIControls(); } });
+
+    btnAutoAll.addEventListener('click', () => {
+        if (state.autoRunning) { stopAutoDemo(); return; }
+        resetExperiment();
+        state.autoRunning = true;
+        btnAutoAll.textContent = '⏹ 停止自动演示';
+        state.powerOn = true;
+        updateUIControls();
+        state.autoTimer = setTimeout(() => {
+            if (!state.autoRunning) return;
+            state.carRunning = true;
+            updateUIControls();
+        }, 400);
+    });
+
+    function continueAutoDemo() {
+        const step = () => {
+            if (!state.autoRunning) return;
+            if (state.measuredCount < 6) {
+                state.measuredCount++;
+                state.lockedCountIdx = state.measuredCount;
+                updateUIControls();
+                state.autoTimer = setTimeout(step, 340);
+            } else if (state.calcCount < 5) {
+                state.lockedCountIdx = -1;
+                state.calcCount++;
+                state.activeChalkIdx = state.calcCount;
+                updateUIControls();
+                state.autoTimer = setTimeout(step, 420);
+            } else if (state.plotCount < 5) {
+                state.plotCount++;
+                updateUIControls();
+                state.autoTimer = setTimeout(step, 320);
+            } else if (!state.lineFitted) {
+                state.lineFitted = true;
+                updateUIControls();
+                stopAutoDemo();
+            }
+        };
+        state.autoTimer = setTimeout(step, 350);
+    }
+
+    let lastTs = 0;
+    function animate(ts) {
+        if (!lastTs) lastTs = ts;
+        const dt = Math.min(0.05, (ts - lastTs) / 1000);
+        lastTs = ts;
+
+        if (state.powerOn) state.needlePhase += dt * 50 * Math.PI * 2;
+        if (state.carRunning) {
+            state.simTime += dt * 0.45;
+            if (state.simTime >= TOTAL_TIME) {
+                state.simTime = TOTAL_TIME;
+                state.carRunning = false;
+                state.carFinished = true;
+                updateUIControls();
+                if (state.autoRunning) continueAutoDemo();
+            }
+        }
+        drawSimModule();
+        drawTapeModule();
+        drawGraphModule();
+        requestAnimationFrame(animate);
+    }
+
+    resizeAllCanvases();
+    resetExperiment();
+    requestAnimationFrame(animate);
+})();
+</script>
+</body>
+</html>

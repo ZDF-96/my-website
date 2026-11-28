@@ -1,0 +1,1554 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>高中物理匀变速直线运动仿真 — 汽车加速与紧急刹车例题</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root { color-scheme: dark; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background-color: #0b1120;
+      background-image: 
+        radial-gradient(at 15% 0%, rgba(14, 165, 233, 0.08) 0px, transparent 50%),
+        radial-gradient(at 85% 0%, rgba(16, 185, 129, 0.06) 0px, transparent 50%);
+      color: #f8fafc;
+    }
+    .font-mono-num { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
+
+    /* ---- 时间滑块：渐变轨道 + 自适应 DPR ---- */
+    input[type="range"].timeline-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 8px;
+      border-radius: 999px;
+      outline: none;
+      cursor: pointer;
+      box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.6);
+      background: #334155;
+    }
+    input[type="range"].timeline-slider::-webkit-slider-runnable-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"].timeline-slider::-moz-range-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"].timeline-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 3px solid #38bdf8;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.9);
+      cursor: grab;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      margin-top: -6px;
+    }
+    input[type="range"].timeline-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.18);
+      box-shadow: 0 0 16px rgba(56, 189, 248, 1);
+    }
+    input[type="range"].timeline-slider::-webkit-slider-thumb:active {
+      cursor: grabbing;
+      transform: scale(1.08);
+    }
+
+    /* v-t 图触摸拖动：只接管水平方向，保留纵向滚动 */
+    #vtCanvas { touch-action: pan-y; }
+
+    /* 阶段卡片高亮 */
+    .stage-card { transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1); }
+    .stage-active-emerald {
+      border-color: rgba(16, 185, 129, 0.7) !important;
+      background-color: rgba(6, 78, 59, 0.22) !important;
+      box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.25), 0 8px 20px -6px rgba(16, 185, 129, 0.2);
+    }
+    .stage-active-rose {
+      border-color: rgba(244, 63, 94, 0.75) !important;
+      background-color: rgba(136, 19, 55, 0.24) !important;
+      box-shadow: 0 0 0 1px rgba(244, 63, 94, 0.3), 0 8px 20px -6px rgba(244, 63, 94, 0.25);
+    }
+    .stage-active-amber {
+      border-color: rgba(245, 158, 11, 0.8) !important;
+      background-color: rgba(120, 53, 15, 0.28) !important;
+      box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.3), 0 8px 20px -6px rgba(245, 158, 11, 0.22);
+    }
+    .q-pill-active {
+      border-color: rgba(56, 189, 248, 0.6) !important;
+      background-color: rgba(14, 165, 233, 0.14) !important;
+      color: #f0f9ff !important;
+    }
+
+    /* 滚动条 */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0b1120; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-sky-500 selection:text-white pb-8">
+
+  <!-- 主容器 -->
+  <div class="max-w-7xl mx-auto px-3 sm:px-5 pt-3 sm:pt-4 space-y-3.5">
+
+    <!-- 1. 紧凑头部 + 原题 -->
+    <header class="bg-slate-900/90 border border-slate-800/90 rounded-2xl p-3.5 sm:p-4 shadow-xl backdrop-blur-md">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-500/15 text-sky-400 border border-sky-500/30">
+            <span class="w-1.5 h-1.5 rounded-full bg-sky-400"></span>
+            高中物理 · 匀变速直线运动规律
+          </span>
+          <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30">
+            核心易错点：刹车停止时间陷阱
+          </span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5 text-xs">
+          <span class="px-2.5 py-0.5 rounded-md bg-slate-950/90 border border-slate-800 text-slate-300">
+            初速度 <strong class="text-sky-300 font-mono-num">v₀ = 36 km/h = 10 m/s</strong>
+          </span>
+          <span class="px-2.5 py-0.5 rounded-md bg-slate-950/90 border border-slate-800 text-slate-300">
+            加速 <strong class="text-emerald-400 font-mono-num">a₁ = +0.6 m/s²</strong>
+          </span>
+          <span class="px-2.5 py-0.5 rounded-md bg-slate-950/90 border border-slate-800 text-slate-300">
+            刹车减速 <strong class="text-rose-400 font-mono-num">a₂ = -6 m/s²</strong>
+          </span>
+        </div>
+      </div>
+
+      <div class="bg-slate-950/80 border border-slate-800/90 rounded-xl p-3 sm:px-4 sm:py-3 text-xs sm:text-sm leading-relaxed text-slate-200">
+        <p>
+          <span class="text-sky-400 font-bold mr-1">【例题】</span>
+          一辆汽车以 <span class="text-sky-300 font-semibold font-mono-num">36 km/h</span> 的速度在平直公路上匀速行驶。从某时刻起（记为 <span class="font-mono-num text-emerald-300 font-semibold">t = 0</span>），它以 <span class="text-emerald-400 font-semibold font-mono-num">0.6 m/s²</span> 的加速度加速，<span class="text-amber-300 font-semibold font-mono-num">10 s</span> 末因故紧急刹车，随后汽车停了下来，刹车时做匀减速运动的加速度的大小是 <span class="text-rose-400 font-semibold font-mono-num">6 m/s²</span>。请问：
+        </p>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-2 mt-2.5 pt-2.5 border-t border-slate-800/80 text-xs sm:text-[13px] text-slate-300">
+          <button id="qPill1" onclick="focusQuestion(1)" class="text-left transition flex items-center justify-between gap-2 py-1.5 px-2.5 rounded-lg bg-slate-900/70 hover:bg-slate-800/80 border border-slate-800/90 group">
+            <span class="flex items-center gap-2 min-w-0">
+              <span class="w-5 h-5 rounded-full bg-sky-500/20 text-sky-400 font-bold inline-flex items-center justify-center text-xs shrink-0">1</span>
+              <span class="truncate">（1）汽车在 10 s 末的速度是多少？</span>
+            </span>
+            <span class="text-[11px] font-mono-num text-sky-400/80 group-hover:text-sky-300 shrink-0">t=10s ➔</span>
+          </button>
+
+          <button id="qPill2" onclick="focusQuestion(2)" class="text-left transition flex items-center justify-between gap-2 py-1.5 px-2.5 rounded-lg bg-slate-900/70 hover:bg-slate-800/80 border border-slate-800/90 group">
+            <span class="flex items-center gap-2 min-w-0">
+              <span class="w-5 h-5 rounded-full bg-amber-500/20 text-amber-400 font-bold inline-flex items-center justify-center text-xs shrink-0">2</span>
+              <span class="truncate">（2）从开始刹车起 5 s 后的速度是多少？</span>
+            </span>
+            <span class="text-[11px] font-mono-num text-amber-400/80 group-hover:text-amber-300 shrink-0">t=15s ➔</span>
+          </button>
+
+          <button id="qPill3" onclick="focusQuestion(3)" class="text-left transition flex items-center justify-between gap-2 py-1.5 px-2.5 rounded-lg bg-slate-900/70 hover:bg-slate-800/80 border border-slate-800/90 group">
+            <span class="flex items-center gap-2 min-w-0">
+              <span class="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-400 font-bold inline-flex items-center justify-center text-xs shrink-0">3</span>
+              <span class="truncate">（3）画出 0~20 s 汽车的 <i>v-t</i> 图像。</span>
+            </span>
+            <span class="text-[11px] font-mono-num text-emerald-400/80 group-hover:text-emerald-300 shrink-0">t=20s ➔</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- 2. 公路仿真 & 遥测卡片 -->
+    <section class="bg-slate-900/90 border border-slate-800/90 rounded-2xl overflow-hidden shadow-xl">
+      <!-- 实时遥测栏 -->
+      <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 p-2.5 sm:px-4 sm:py-2.5 bg-slate-950/75 border-b border-slate-800/90">
+        <div class="bg-slate-900/95 border border-slate-800/90 rounded-xl px-3 py-2 flex flex-col justify-between">
+          <div class="text-[11px] text-slate-400 flex items-center justify-between gap-1">
+            <span>当前时刻 <i>t</i></span>
+            <span id="brakeElapsedBadge" class="hidden text-[10px] px-1.5 py-0.2 rounded bg-rose-500/20 text-rose-300 border border-rose-500/30 font-mono-num">刹车后 0.00s</span>
+          </div>
+          <div class="mt-0.5 flex items-baseline gap-1">
+            <span id="hudTime" class="text-lg sm:text-xl font-bold text-white font-mono-num">0.00</span>
+            <span class="text-[11px] text-slate-400 font-mono-num">/ 20.00 s</span>
+          </div>
+        </div>
+
+        <div class="bg-slate-900/95 border border-slate-800/90 rounded-xl px-3 py-2 flex flex-col justify-between">
+          <div class="text-[11px] text-slate-400 flex items-center justify-between gap-1">
+            <span>瞬时速度 <i>v</i></span>
+            <span id="hudVelocityKmh" class="text-[10px] px-1.5 py-0.2 rounded bg-sky-500/15 text-sky-300 font-mono-num">36.0 km/h</span>
+          </div>
+          <div class="mt-0.5 flex items-baseline gap-1">
+            <span id="hudVelocity" class="text-lg sm:text-xl font-bold text-sky-400 font-mono-num">10.00</span>
+            <span class="text-[11px] text-slate-400 font-mono-num">m/s</span>
+          </div>
+        </div>
+
+        <div class="bg-slate-900/95 border border-slate-800/90 rounded-xl px-3 py-2 flex flex-col justify-between">
+          <div class="text-[11px] text-slate-400 flex items-center justify-between gap-1">
+            <span>当前加速度 <i>a</i></span>
+            <span id="hudAccelDir" class="text-[10px] text-emerald-400">方向向右(加速)</span>
+          </div>
+          <div class="mt-0.5 flex items-baseline gap-1">
+            <span id="hudAccel" class="text-lg sm:text-xl font-bold text-emerald-400 font-mono-num">+0.60</span>
+            <span class="text-[11px] text-slate-400 font-mono-num">m/s²</span>
+          </div>
+        </div>
+
+        <div class="bg-slate-900/95 border border-slate-800/90 rounded-xl px-3 py-2 flex flex-col justify-between">
+          <div class="text-[11px] text-slate-400 flex items-center justify-between gap-1">
+            <span>累计位移 <i>x</i></span>
+            <span class="text-[10px] text-slate-400 font-mono-num">最大 151.33m</span>
+          </div>
+          <div class="mt-0.5 flex items-baseline gap-1">
+            <span id="hudDisplacement" class="text-lg sm:text-xl font-bold text-indigo-300 font-mono-num">0.00</span>
+            <span class="text-[11px] text-slate-400 font-mono-num">m</span>
+          </div>
+        </div>
+
+        <div class="col-span-2 sm:col-span-1 bg-slate-900/95 border border-slate-800/90 rounded-xl px-3 py-2 flex flex-col justify-between">
+          <div class="text-[11px] text-slate-400 flex items-center justify-between">
+            <span>当前运动阶段</span>
+            <span class="text-[10px] text-slate-500 font-mono-num">+x 向右</span>
+          </div>
+          <div id="hudStateBadge" class="mt-1 inline-flex items-center justify-center px-2 py-0.5 rounded-lg text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 truncate">
+            🚀 0~10s 匀加速行驶
+          </div>
+        </div>
+      </div>
+
+      <!-- 道路 Canvas -->
+      <div class="relative w-full h-52 sm:h-56 bg-slate-950 select-none">
+        <canvas id="roadCanvas" class="w-full h-full block"></canvas>
+
+        <div class="absolute top-2 right-3 flex flex-wrap items-center gap-3 bg-slate-900/90 backdrop-blur px-2.5 py-1 rounded-lg border border-slate-700/80 text-[11px] shadow-md">
+          <span class="flex items-center gap-1.5">
+            <span class="w-2.5 h-1.5 rounded-sm bg-sky-400 inline-block"></span>
+            <span class="text-slate-300">速度矢量 <i>v</i></span>
+          </span>
+          <span class="flex items-center gap-1.5">
+            <span class="w-2.5 h-1.5 rounded-sm bg-emerald-400 inline-block"></span>
+            <span class="text-slate-300">加速 <i>a₁</i></span>
+          </span>
+          <span class="flex items-center gap-1.5">
+            <span class="w-2.5 h-1.5 rounded-sm bg-rose-500 inline-block"></span>
+            <span class="text-slate-300">刹车减速 <i>a₂</i></span>
+          </span>
+        </div>
+      </div>
+
+      <!-- 时间轴 & 控制栏 -->
+      <div class="px-3.5 sm:px-5 pt-3 pb-3.5 bg-slate-900/95 border-t border-slate-800/90 space-y-3">
+        <div class="space-y-1">
+          <div class="relative h-6 w-full select-none text-[11px] font-mono-num">
+            <button onclick="jumpToTime(0, 0)" style="left: 0%;" class="absolute top-0 -translate-x-0 flex flex-col items-start group focus:outline-none">
+              <span class="text-emerald-400 group-hover:text-emerald-300 font-semibold transition">0s 起点(v₀=10)</span>
+              <span class="w-0.5 h-1.5 bg-emerald-500/70 mt-0.5"></span>
+            </button>
+            <button onclick="jumpToTime(10, 1)" style="left: 50%;" class="absolute top-0 -translate-x-1/2 flex flex-col items-center group focus:outline-none">
+              <span class="text-amber-300 group-hover:text-amber-200 font-semibold transition">10s 刹车(v₁=16)</span>
+              <span class="w-0.5 h-1.5 bg-amber-400/80 mt-0.5"></span>
+            </button>
+            <button onclick="jumpToTime(38/3, 2)" style="left: 63.33%;" class="absolute top-0 -translate-x-1/2 flex flex-col items-center group focus:outline-none">
+              <span class="text-rose-400 group-hover:text-rose-300 font-semibold transition">12.67s 车停(v=0)</span>
+              <span class="w-0.5 h-1.5 bg-rose-500/80 mt-0.5"></span>
+            </button>
+            <button onclick="jumpToTime(15, 2)" style="left: 75%;" class="absolute top-0 -translate-x-1/2 hidden sm:flex flex-col items-center group focus:outline-none">
+              <span class="text-purple-300 group-hover:text-purple-200 font-semibold transition">15s (刹车后5s)</span>
+              <span class="w-0.5 h-1.5 bg-purple-400/80 mt-0.5"></span>
+            </button>
+            <button onclick="jumpToTime(20, 3)" style="left: 100%;" class="absolute top-0 -translate-x-full flex flex-col items-end group focus:outline-none">
+              <span class="text-slate-300 group-hover:text-white font-semibold transition">20s 终点</span>
+              <span class="w-0.5 h-1.5 bg-slate-500 mt-0.5"></span>
+            </button>
+          </div>
+
+          <div class="relative flex items-center">
+            <input
+              id="timeSlider"
+              type="range"
+              min="0"
+              max="20"
+              step="0.01"
+              value="0"
+              aria-label="仿真时间进度条"
+              class="timeline-slider w-full"
+              style="background: linear-gradient(to right, #10b981 0%, #10b981 50%, #f43f5e 50%, #f43f5e 63.33%, #475569 63.33%, #475569 100%);"
+            />
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2.5 pt-0.5">
+          <div class="flex items-center gap-2">
+            <button id="playPauseBtn" onclick="togglePlay()" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl font-semibold text-xs sm:text-sm bg-sky-500 hover:bg-sky-400 text-slate-950 shadow-lg shadow-sky-500/20 transition active:scale-95">
+              <svg id="playIcon" class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                <path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z"/>
+              </svg>
+              <svg id="pauseIcon" class="w-4 h-4 hidden" fill="currentColor" viewBox="0 0 20 20">
+                <path d="M5.75 3a.75.75 0 00-.75.75v12.5c0 .414.336.75.75.75h1.5a.75.75 0 00.75-.75V3.75A.75.75 0 007.25 3h-1.5zM12.75 3a.75.75 0 00-.75.75v12.5c0 .414.336.75.75.75h1.5a.75.75 0 00.75-.75V3.75a.75.75 0 00-.75-.75h-1.5z"/>
+              </svg>
+              <span id="playPauseText">播放仿真</span>
+            </button>
+
+            <button onclick="resetSim()" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl font-medium text-xs sm:text-sm bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition active:scale-95" title="重置到 t = 0 s">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+              </svg>
+              <span>重置</span>
+            </button>
+
+            <div class="inline-flex items-center bg-slate-950 p-0.5 rounded-xl border border-slate-800 text-xs font-mono-num">
+              <button onclick="setSpeed(0.5)" id="speedBtn05" class="px-2 py-1 rounded-lg text-slate-400 hover:text-white transition">0.5x</button>
+              <button onclick="setSpeed(1)" id="speedBtn1" class="px-2 py-1 rounded-lg bg-slate-800 text-sky-400 font-semibold transition">1.0x</button>
+              <button onclick="setSpeed(2)" id="speedBtn2" class="px-2 py-1 rounded-lg text-slate-400 hover:text-white transition">2.0x</button>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-[11px] text-slate-400 mr-0.5">节点定位：</span>
+            <button onclick="jumpToTime(0, 0)" class="px-2 py-1 rounded-lg text-xs font-medium bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 transition">t=0s 加速起点</button>
+            <button onclick="jumpToTime(10, 1)" class="px-2 py-1 rounded-lg text-xs font-medium bg-sky-500/10 hover:bg-sky-500/20 text-sky-300 border border-sky-500/30 transition">t=10s 紧急刹车(第1问)</button>
+            <button onclick="jumpToTime(38/3, 2)" class="px-2 py-1 rounded-lg text-xs font-medium bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/30 transition">t=12.67s 刚好停止(临界点)</button>
+            <button onclick="jumpToTime(15, 2)" class="px-2 py-1 rounded-lg text-xs font-medium bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/40 transition">t=15s 刹车后5s(第2问陷阱)</button>
+            <button onclick="jumpToTime(20, 3)" class="px-2 py-1 rounded-lg text-xs font-medium bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 transition">t=20s 图像终点(第3问)</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. 底部：v-t 图 & 审题准备 -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <!-- v-t 图 -->
+      <div class="lg:col-span-7 bg-slate-900/90 border border-slate-800/90 rounded-2xl p-3.5 sm:p-4 shadow-xl flex flex-col justify-between">
+        <div>
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <div>
+              <h2 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+                <span>0 ~ 20 s 汽车运动 <i>v-t</i> 图像（实时同步可拖拽）</span>
+              </h2>
+              <p class="text-[11px] text-slate-400 mt-0.5">在坐标系上直接点击或左右拖动可任意检视瞬时速度与图线围成的位移面积</p>
+            </div>
+
+            <label class="inline-flex items-center gap-2 cursor-pointer bg-rose-950/50 hover:bg-rose-950/80 border border-rose-500/40 px-2.5 py-1.5 rounded-xl transition select-none">
+              <input id="showTrapToggle" type="checkbox" checked onchange="renderAll()" class="w-3.5 h-3.5 accent-rose-500 rounded cursor-pointer" />
+              <span class="text-xs font-semibold text-rose-300">显示“刹车陷阱”错解对比 (v = -14 m/s)</span>
+            </label>
+          </div>
+
+          <div class="relative w-full h-80 sm:h-[340px] bg-slate-950 rounded-xl border border-slate-800/90 overflow-hidden select-none">
+            <canvas id="vtCanvas" class="w-full h-full block cursor-crosshair"></canvas>
+          </div>
+        </div>
+
+        <div class="mt-3 pt-2.5 border-t border-slate-800/80 grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+          <div class="bg-slate-950/80 border border-slate-800/80 rounded-lg px-3 py-2 flex items-center justify-between">
+            <span class="text-slate-400">0~10s 梯形面积 (<i>x₁</i>)</span>
+            <span class="font-mono-num font-bold text-emerald-400">130.00 m</span>
+          </div>
+          <div class="bg-slate-950/80 border border-slate-800/80 rounded-lg px-3 py-2 flex items-center justify-between">
+            <span class="text-slate-400">10~12.67s 刹车面积 (<i>x₂</i>)</span>
+            <span class="font-mono-num font-bold text-amber-300">64/3 ≈ 21.33 m</span>
+          </div>
+          <div class="bg-slate-950/80 border border-slate-800/80 rounded-lg px-3 py-2 flex items-center justify-between">
+            <span class="text-slate-400">0~20s 总位移 (<i>x<sub>总</sub></i>)</span>
+            <span class="font-mono-num font-bold text-sky-400">454/3 ≈ 151.33 m</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 审题准备 -->
+      <div class="lg:col-span-5 flex flex-col">
+        <div class="bg-slate-900/90 border border-slate-800/90 rounded-2xl p-3.5 sm:p-4 shadow-xl flex-1 flex flex-col justify-between space-y-3">
+          <div>
+            <div class="flex items-center justify-between border-b border-slate-800 pb-2.5 mb-3">
+              <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+                <h2 class="text-sm sm:text-base font-bold text-white">审题准备</h2>
+              </div>
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/30">已知条件梳理与阶段跟随</span>
+            </div>
+
+            <div class="space-y-2.5 text-xs">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div class="bg-slate-950/80 border border-slate-800/90 rounded-xl p-3 flex flex-col justify-between">
+                  <div class="flex items-center justify-between mb-1.5">
+                    <span class="px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 font-semibold text-[11px]">1. 正方向规定</span>
+                    <span class="text-[11px] font-mono-num text-sky-400">+x 方向</span>
+                  </div>
+                  <p class="text-slate-300 leading-snug">以初速度方向（<strong class="text-sky-300">水平向右</strong>）为正方向：</p>
+                  <div class="mt-2 bg-slate-900/90 border border-slate-800 rounded-lg px-2.5 py-1.5 flex items-center justify-between">
+                    <span class="text-[10px] font-mono-num text-slate-400">O (x=0)</span>
+                    <div class="flex-1 mx-2 h-0.5 bg-gradient-to-r from-slate-600 to-sky-400 relative">
+                      <span class="absolute -right-1 -top-1 w-2 h-2 border-t-2 border-r-2 border-sky-400 rotate-45"></span>
+                    </div>
+                    <span class="text-[10px] font-mono-num text-sky-300 font-bold">+x (向右)</span>
+                  </div>
+                </div>
+
+                <div class="bg-slate-950/80 border border-slate-800/90 rounded-xl p-3 flex flex-col justify-between">
+                  <div class="flex items-center justify-between mb-1.5">
+                    <span class="px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 font-semibold text-[11px]">2. 国际单位换算</span>
+                    <span class="text-[11px] font-mono-num text-indigo-300">÷ 3.6</span>
+                  </div>
+                  <p class="text-slate-300 leading-snug">统一换算为国际单位制（SI）：</p>
+                  <div class="mt-2 bg-slate-900/90 border border-slate-800 rounded-lg px-2.5 py-1.5 text-center font-mono-num text-sky-300 font-semibold text-xs">
+                    v₀ = 36 km/h = 10 m/s
+                  </div>
+                </div>
+              </div>
+
+              <div id="prepStage1" class="stage-card bg-slate-950/80 border border-emerald-500/25 rounded-xl p-3 space-y-1.5">
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-2">
+                    <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-semibold text-[11px]">3. 阶段一（0 ~ 10 s 匀加速）</span>
+                    <span id="stage1ActiveTag" class="hidden text-[10px] px-1.5 py-0.2 rounded-full bg-emerald-500/30 text-emerald-200 font-semibold">● 当前阶段</span>
+                  </div>
+                  <button onclick="jumpToTime(0, 1)" class="text-[11px] text-emerald-400 hover:text-emerald-300 font-mono-num underline underline-offset-2">定位 t=0s</button>
+                </div>
+                <p class="text-slate-300 leading-relaxed">
+                  初速度 <span class="font-mono-num text-white font-semibold">v₀ = 10 m/s</span>，加速度与正方向同向
+                  <span class="font-mono-num text-emerald-400 font-semibold">a₁ = +0.6 m/s²</span>，持续时间
+                  <span class="font-mono-num text-amber-300 font-semibold">t₁ = 10 s</span>。
+                </p>
+              </div>
+
+              <div id="prepStage2" class="stage-card bg-slate-950/80 border border-rose-500/25 rounded-xl p-3 space-y-2">
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-2">
+                    <span class="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 font-semibold text-[11px]">4. 阶段二（10 s 末起紧急刹车）</span>
+                    <span id="stage2ActiveTag" class="hidden text-[10px] px-1.5 py-0.2 rounded-full bg-rose-500/30 text-rose-200 font-semibold">● 当前阶段</span>
+                  </div>
+                  <button onclick="jumpToTime(10, 2)" class="text-[11px] text-rose-400 hover:text-rose-300 font-mono-num underline underline-offset-2">定位 t=10s</button>
+                </div>
+                <p class="text-slate-300 leading-relaxed">
+                  以 <span class="font-mono-num text-sky-300 font-semibold">10 s 末的速度 v₁</span> 为刹车初速度做匀减速直线运动，加速度方向向左，取负值
+                  <span class="font-mono-num text-rose-400 font-semibold">a₂ = -6 m/s²</span>。
+                </p>
+                <div id="prepStopNotice" class="stage-card bg-amber-500/10 border border-amber-500/30 rounded-lg px-2.5 py-2 text-[11px] sm:text-xs text-amber-200 flex items-start gap-2">
+                  <span class="text-sm leading-none mt-0.5">⚠️</span>
+                  <div class="leading-snug">
+                    <strong>物理实际注意（刹车陷阱）：</strong>汽车刹车减速至速度 <span class="font-mono-num font-bold text-white">v = 0</span> 后即保持静止，<strong>绝不会反向倒车</strong>！解题时须先求出刹车到停止所需的时间 <span class="font-mono-num text-amber-300">t<sub>停</sub></span>。
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-slate-950/90 border border-slate-800/90 rounded-xl p-3">
+            <div class="text-[11px] font-semibold text-slate-400 mb-2 flex items-center justify-between">
+              <span class="flex items-center gap-1.5">
+                <span class="w-1.5 h-1.5 rounded-full bg-sky-400"></span>
+                <span>常用匀变速直线运动公式提示</span>
+              </span>
+              <span class="text-[10px] text-slate-500 font-mono-num">注意矢量正负号</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2 font-mono-num text-xs">
+              <div class="bg-slate-900 border border-slate-800/90 rounded-lg px-2.5 py-1.5 flex flex-col items-center">
+                <span class="text-slate-400 text-[10px]">速度与时间</span>
+                <span class="text-sky-300 font-semibold mt-0.5">v = v₀ + at</span>
+              </div>
+              <div class="bg-slate-900 border border-slate-800/90 rounded-lg px-2.5 py-1.5 flex flex-col items-center">
+                <span class="text-slate-400 text-[10px]">位移与时间</span>
+                <span class="text-emerald-300 font-semibold mt-0.5">x = v₀t + ½at²</span>
+              </div>
+              <div class="bg-slate-900 border border-slate-800/90 rounded-lg px-2.5 py-1.5 flex flex-col items-center">
+                <span class="text-slate-400 text-[10px]">速度与位移</span>
+                <span class="text-amber-300 font-semibold mt-0.5">v² - v₀² = 2ax</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 0. 兼容处理
+    // =========================================================================
+    if (!CanvasRenderingContext2D.prototype.roundRect) {
+      CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
+        if (w < 2 * r) r = w / 2;
+        if (h < 2 * r) r = h / 2;
+        this.beginPath();
+        this.moveTo(x + r, y);
+        this.arcTo(x + w, y, x + w, y + h, r);
+        this.arcTo(x + w, y + h, x, y + h, r);
+        this.arcTo(x, y + h, x, y, r);
+        this.arcTo(x, y, x + w, y, r);
+        this.closePath();
+        return this;
+      };
+    }
+
+    // =========================================================================
+    // 1. 物理常量 & 状态
+    // =========================================================================
+    const V0 = 10;
+    const A1 = 0.6;
+    const T1 = 10;
+    const V1 = V0 + A1 * T1;                 // 16 m/s
+    const X1 = V0 * T1 + 0.5 * A1 * T1 * T1; // 130 m
+    const A2 = -6;
+    const T_STOP_REL = (0 - V1) / A2;        // 8/3 s
+    const T_STOP = T1 + T_STOP_REL;          // 38/3 s ≈ 12.6667 s
+    const X2 = (0 - V1 * V1) / (2 * A2);     // 64/3 m ≈ 21.3333 m
+    const X_TOTAL = X1 + X2;                 // 454/3 m ≈ 151.3333 m
+    const T_MAX = 20;
+
+    let simTime = 0;
+    let isPlaying = false;
+    let playbackSpeed = 1.0;
+    let lastFrameTime = null;
+    let wheelAngle = 0;
+    let activeQuestion = 1;
+
+    const roadCanvas = document.getElementById('roadCanvas');
+    const roadCtx = roadCanvas.getContext('2d');
+    const vtCanvas = document.getElementById('vtCanvas');
+    const vtCtx = vtCanvas.getContext('2d');
+    const timeSlider = document.getElementById('timeSlider');
+    const showTrapToggle = document.getElementById('showTrapToggle');
+
+    // =========================================================================
+    // 2. 物理计算
+    // =========================================================================
+    function getPhysicsAtTime(t) {
+      const clampedT = Math.max(0, Math.min(T_MAX, t));
+      let v, a, x, phase;
+
+      if (clampedT <= T1) {
+        v = V0 + A1 * clampedT;
+        a = A1;
+        x = V0 * clampedT + 0.5 * A1 * clampedT * clampedT;
+        phase = 'ACCEL';
+      } else if (clampedT <= T_STOP) {
+        const dt = clampedT - T1;
+        v = V1 + A2 * dt;
+        a = A2;
+        x = X1 + V1 * dt + 0.5 * A2 * dt * dt;
+        phase = 'BRAKE';
+      } else {
+        v = 0;
+        a = 0;
+        x = X_TOTAL;
+        phase = 'STOPPED';
+      }
+
+      let wrongV = v;
+      let wrongX = x;
+      if (clampedT > T1) {
+        const dt = clampedT - T1;
+        wrongV = V1 + A2 * dt;
+        wrongX = X1 + V1 * dt + 0.5 * A2 * dt * dt;
+      }
+
+      return { t: clampedT, v, a, x, phase, wrongV, wrongX };
+    }
+
+    // =========================================================================
+    // 3. 道路度量
+    // =========================================================================
+    function getRoadMetrics(w, h) {
+      const padLeft = Math.max(54, w * 0.06);
+      const padRight = Math.max(54, w * 0.06);
+      const usableW = w - padLeft - padRight;
+      const maxMeters = 165;
+      const roadTop = Math.round(h * 0.65);
+      const roadHeight = 42;
+      const carBaselineY = roadTop + 25;
+      const meterToPx = (m) => padLeft + (m / maxMeters) * usableW;
+      return { padLeft, padRight, usableW, maxMeters, roadTop, roadHeight, carBaselineY, meterToPx };
+    }
+
+    // =========================================================================
+    // 4. 画布尺寸 & 离屏背景缓存
+    // =========================================================================
+    const roadBgCanvas = document.createElement('canvas');
+    const roadBgCtx = roadBgCanvas.getContext('2d');
+
+    function resizeCanvases() {
+      const dpr = window.devicePixelRatio || 1;
+
+      const roadRect = roadCanvas.getBoundingClientRect();
+      roadCanvas.width = roadRect.width * dpr;
+      roadCanvas.height = roadRect.height * dpr;
+      roadCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const vtRect = vtCanvas.getBoundingClientRect();
+      vtCanvas.width = vtRect.width * dpr;
+      vtCanvas.height = vtRect.height * dpr;
+      vtCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      buildRoadBackground(roadRect.width, roadRect.height);
+      renderAll();
+    }
+
+    // 静态道路背景（天空、山、树、路面、刻度、区域高亮、里程碑徽章）
+    function buildRoadBackground(w, h) {
+      const dpr = window.devicePixelRatio || 1;
+      roadBgCanvas.width = w * dpr;
+      roadBgCanvas.height = h * dpr;
+      roadBgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const ctx = roadBgCtx;
+      ctx.clearRect(0, 0, w, h);
+
+      const m = getRoadMetrics(w, h);
+      const { padLeft, usableW, maxMeters, roadTop, roadHeight, meterToPx } = m;
+
+      // 天空
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, h * 0.72);
+      skyGrad.addColorStop(0, '#070b14');
+      skyGrad.addColorStop(1, '#172236');
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, w, h);
+
+      // 远山
+      ctx.fillStyle = 'rgba(30, 41, 59, 0.45)';
+      ctx.beginPath();
+      ctx.moveTo(0, roadTop);
+      for (let i = 0; i <= w; i += 65) {
+        const peakH = 14 + Math.sin(i * 0.025) * 9 + Math.cos(i * 0.01) * 6;
+        ctx.lineTo(i, roadTop - peakH);
+      }
+      ctx.lineTo(w, roadTop);
+      ctx.closePath();
+      ctx.fill();
+
+      // 树
+      for (let mm = 0; mm <= 160; mm += 20) {
+        const tx = meterToPx(mm);
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(tx - 1, roadTop - 13, 2, 13);
+        ctx.fillStyle = 'rgba(6, 95, 70, 0.75)';
+        ctx.beginPath();
+        ctx.arc(tx, roadTop - 16, 7.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 路面
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(0, roadTop, w, roadHeight);
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(0, roadTop);
+      ctx.lineTo(w, roadTop);
+      ctx.moveTo(0, roadTop + roadHeight);
+      ctx.lineTo(w, roadTop + roadHeight);
+      ctx.stroke();
+
+      // 中心虚线
+      ctx.save();
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([12, 10]);
+      ctx.beginPath();
+      ctx.moveTo(0, roadTop + roadHeight / 2);
+      ctx.lineTo(w, roadTop + roadHeight / 2);
+      ctx.stroke();
+      ctx.restore();
+
+      // 区域高亮
+      const x0Px = meterToPx(0);
+      const x130Px = meterToPx(X1);
+      const xStopPx = meterToPx(X_TOTAL);
+      ctx.fillStyle = 'rgba(16, 185, 129, 0.12)';
+      ctx.fillRect(x0Px, roadTop + 2, x130Px - x0Px, roadHeight - 4);
+      ctx.fillStyle = 'rgba(244, 63, 94, 0.17)';
+      ctx.fillRect(x130Px, roadTop + 2, xStopPx - x130Px, roadHeight - 4);
+
+      // 距离刻度
+      const rulerY = roadTop + roadHeight + 12;
+      ctx.fillStyle = '#94a3b8';
+      ctx.strokeStyle = '#475569';
+      ctx.font = '500 11px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      for (let mm = 0; mm <= 160; mm += 10) {
+        const px = meterToPx(mm);
+        const isMajor = mm % 20 === 0;
+        ctx.beginPath();
+        ctx.moveTo(px, roadTop + roadHeight);
+        ctx.lineTo(px, roadTop + roadHeight + (isMajor ? 7 : 4));
+        ctx.stroke();
+        if (isMajor || (w > 680 && mm % 10 === 0)) {
+          ctx.fillText(`${mm}m`, px, rulerY + 9);
+        }
+      }
+
+      // 里程碑徽章
+      const milestones = [
+        { m: 0, label: 't=0s 起点(0m)', color: '#10b981', badgeY: 18 },
+        { m: X1, label: 't=10s 刹车点(130m)', color: '#f59e0b', badgeY: 18 },
+        { m: X_TOTAL, label: 't=12.67s 停止点(151.3m)', color: '#f43f5e', badgeY: 42 }
+      ];
+      milestones.forEach(ms => {
+        const px = meterToPx(ms.m);
+        ctx.save();
+        ctx.strokeStyle = ms.color;
+        ctx.globalAlpha = 0.65;
+        ctx.setLineDash([3, 3]);
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(px, ms.badgeY + 10);
+        ctx.lineTo(px, roadTop + roadHeight);
+        ctx.stroke();
+        ctx.restore();
+        drawPillBadge(ctx, ms.label, px, ms.badgeY, ms.color, ms.color);
+      });
+
+      // 把 meterToPx 等挂到全局，供动态绘制复用
+      window.__roadMetrics = m;
+    }
+
+    // =========================================================================
+    // 5. 绘制辅助
+    // =========================================================================
+    function drawArrow(ctx, x1, y1, x2, y2, color, width = 3, headLen = 8) {
+      const dx = x2 - x1, dy = y2 - y1;
+      const len = Math.hypot(dx, dy);
+      if (len < 2) return;
+      const angle = Math.atan2(dy, dx);
+
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = width;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - headLen * Math.cos(angle - Math.PI / 6), y2 - headLen * Math.sin(angle - Math.PI / 6));
+      ctx.lineTo(x2 - headLen * Math.cos(angle + Math.PI / 6), y2 - headLen * Math.sin(angle + Math.PI / 6));
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawPillBadge(ctx, text, x, y, textColor, borderColor, bgColor = 'rgba(15, 23, 42, 0.92)', align = 'center') {
+      ctx.save();
+      ctx.font = '600 11px Inter, "PingFang SC", sans-serif';
+      const padX = 7;
+      const boxH = 20;
+      const textW = ctx.measureText(text).width;
+      const boxW = textW + padX * 2;
+
+      let boxX = x - boxW / 2;
+      if (align === 'left') boxX = x;
+      if (align === 'right') boxX = x - boxW;
+      let boxY = y - boxH / 2;
+
+      // 边界约束
+      const dpr = window.devicePixelRatio || 1;
+      const cw = ctx.canvas.width / dpr;
+      const ch = ctx.canvas.height / dpr;
+      const pad = 4;
+      if (boxX < pad) boxX = pad;
+      if (boxX + boxW > cw - pad) boxX = cw - pad - boxW;
+      if (boxY < pad) boxY = pad;
+      if (boxY + boxH > ch - pad) boxY = ch - pad - boxH;
+
+      ctx.fillStyle = bgColor;
+      ctx.strokeStyle = borderColor;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(boxX, boxY, boxW, boxH, 5);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = textColor;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, boxX + boxW / 2, boxY + boxH / 2 + 0.5);
+      ctx.restore();
+
+      return { boxX, boxY, boxW, boxH };
+    }
+
+    // =========================================================================
+    // 6. 绘制车辆
+    // =========================================================================
+    function drawCarModel(ctx, cx, roadY, wheelRot, isBraking, isGhost = false, labelText = '') {
+      ctx.save();
+      if (isGhost) ctx.globalAlpha = 0.42;
+
+      const carW = 64;
+      const carH = 24;
+      const carLeft = cx - carW / 2;
+      const carBottom = roadY - 7;
+      const carTop = carBottom - carH;
+
+      // 阴影
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+      ctx.beginPath();
+      ctx.ellipse(cx, roadY - 2, carW * 0.48, 3.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 车身
+      const bodyGrad = ctx.createLinearGradient(carLeft, carTop, carLeft, carBottom);
+      if (isGhost) {
+        bodyGrad.addColorStop(0, '#f43f5e');
+        bodyGrad.addColorStop(1, '#9f1239');
+      } else {
+        bodyGrad.addColorStop(0, '#38bdf8');
+        bodyGrad.addColorStop(1, '#0284c7');
+      }
+      ctx.fillStyle = bodyGrad;
+      ctx.beginPath();
+      ctx.roundRect(carLeft, carTop + 8, carW, carH - 8, [5, 9, 4, 4]);
+      ctx.fill();
+
+      // 车顶
+      ctx.beginPath();
+      ctx.moveTo(carLeft + 10, carTop + 9);
+      ctx.lineTo(carLeft + 19, carTop);
+      ctx.lineTo(carLeft + 44, carTop);
+      ctx.lineTo(carLeft + 54, carTop + 9);
+      ctx.closePath();
+      ctx.fill();
+
+      // 车窗
+      ctx.fillStyle = isGhost ? '#fecdd3' : '#e0f2fe';
+      ctx.beginPath();
+      ctx.moveTo(carLeft + 13, carTop + 8);
+      ctx.lineTo(carLeft + 20, carTop + 2);
+      ctx.lineTo(carLeft + 42, carTop + 2);
+      ctx.lineTo(carLeft + 50, carTop + 8);
+      ctx.closePath();
+      ctx.fill();
+
+      // 车灯
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath();
+      ctx.roundRect(carLeft + carW - 3.5, carTop + 11, 3.5, 5, 1.5);
+      ctx.fill();
+
+      if (!isGhost) {
+        const beamGrad = ctx.createLinearGradient(carLeft + carW, 0, carLeft + carW + 34, 0);
+        beamGrad.addColorStop(0, 'rgba(254, 240, 138, 0.32)');
+        beamGrad.addColorStop(1, 'rgba(254, 240, 138, 0)');
+        ctx.fillStyle = beamGrad;
+        ctx.beginPath();
+        ctx.moveTo(carLeft + carW, carTop + 11);
+        ctx.lineTo(carLeft + carW + 34, carTop + 4);
+        ctx.lineTo(carLeft + carW + 34, carTop + 22);
+        ctx.lineTo(carLeft + carW, carTop + 16);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // 刹车灯
+      if (isBraking) {
+        ctx.fillStyle = '#ff1e42';
+        ctx.shadowColor = '#ff1e42';
+        ctx.shadowBlur = 12;
+        ctx.beginPath();
+        ctx.roundRect(carLeft - 2, carTop + 10, 4.5, 6.5, 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+      } else {
+        ctx.fillStyle = '#991b1b';
+        ctx.beginPath();
+        ctx.roundRect(carLeft, carTop + 11, 3, 5, 1);
+        ctx.fill();
+      }
+
+      // 车轮
+      const wheelPositions = [carLeft + 14, carLeft + carW - 14];
+      wheelPositions.forEach(wx => {
+        const wy = roadY - 6.5;
+        const r = 6.5;
+        ctx.save();
+        ctx.translate(wx, wy);
+        ctx.rotate(wheelRot);
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.lineWidth = 1.8;
+        ctx.strokeStyle = '#475569';
+        ctx.stroke();
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.moveTo(-r + 1.5, 0);
+        ctx.lineTo(r - 1.5, 0);
+        ctx.moveTo(0, -r + 1.5);
+        ctx.lineTo(0, r - 1.5);
+        ctx.stroke();
+        ctx.restore();
+      });
+
+      if (labelText) {
+        ctx.font = '600 11px Inter, sans-serif';
+        ctx.fillStyle = '#fda4af';
+        // 根据位置调整对齐，避免越界
+        const cw = ctx.canvas.width / (window.devicePixelRatio || 1);
+        if (cx < 80) {
+          ctx.textAlign = 'left';
+          ctx.fillText(labelText, Math.max(4, cx - carW / 2), carTop - 8);
+        } else if (cx > cw - 80) {
+          ctx.textAlign = 'right';
+          ctx.fillText(labelText, Math.min(cw - 4, cx + carW / 2), carTop - 8);
+        } else {
+          ctx.textAlign = 'center';
+          ctx.fillText(labelText, cx, carTop - 8);
+        }
+      }
+
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // 7. 绘制道路动态层
+    // =========================================================================
+    function drawRoadScene(state) {
+      const w = roadCanvas.clientWidth;
+      const h = roadCanvas.clientHeight;
+      roadCtx.clearRect(0, 0, w, h);
+
+      // 静态背景
+      roadCtx.drawImage(roadBgCanvas, 0, 0, w, h);
+
+      const m = window.__roadMetrics || getRoadMetrics(w, h);
+      const { meterToPx, roadTop, roadHeight, carBaselineY, padLeft } = m;
+
+      // 刹车痕迹
+      if (state.t > T1) {
+        const x130Px = meterToPx(X1);
+        const skidEndPx = meterToPx(Math.min(state.x, X_TOTAL));
+        roadCtx.save();
+        roadCtx.strokeStyle = 'rgba(15, 23, 42, 0.8)';
+        roadCtx.lineWidth = 2.8;
+        roadCtx.beginPath();
+        roadCtx.moveTo(x130Px - 14, carBaselineY - 1);
+        roadCtx.lineTo(skidEndPx - 14, carBaselineY - 1);
+        roadCtx.moveTo(x130Px - 14, carBaselineY - 5);
+        roadCtx.lineTo(skidEndPx - 14, carBaselineY - 5);
+        roadCtx.stroke();
+        roadCtx.restore();
+      }
+
+      // 错解幽灵车
+      if (showTrapToggle.checked && state.t > T_STOP) {
+        const ghostX = state.wrongX;
+        if (ghostX >= -2) {
+          const ghostCarX = meterToPx(ghostX);
+          drawCarModel(roadCtx, ghostCarX, carBaselineY, -state.t * 4, false, true,
+            `错解倒车: v = ${state.wrongV.toFixed(1)} m/s`);
+        } else {
+          // 已倒退至起点左侧，在左边缘显示提示
+          drawPillBadge(roadCtx, `← 错解已倒退至起点左侧 (v = ${state.wrongV.toFixed(1)} m/s)`,
+            padLeft, carBaselineY - 50, '#fda4af', 'rgba(244, 63, 94, 0.65)', 'rgba(15, 23, 42, 0.94)', 'left');
+        }
+      }
+
+      // 真实车辆
+      const carCenterX = meterToPx(state.x);
+      const isBrakingNow = state.phase === 'BRAKE' || (state.phase === 'STOPPED' && state.t < T_STOP + 0.5);
+      drawCarModel(roadCtx, carCenterX, carBaselineY, wheelAngle, isBrakingNow, false);
+
+      // 刹车烟雾
+      if (state.phase === 'BRAKE') {
+        for (let i = 0; i < 4; i++) {
+          const sx = carCenterX - 24 - Math.random() * 15;
+          const sy = carBaselineY - 4 - Math.random() * 7;
+          const sr = 2.5 + Math.random() * 4.5;
+          roadCtx.fillStyle = 'rgba(203, 213, 225, 0.35)';
+          roadCtx.beginPath();
+          roadCtx.arc(sx, sy, sr, 0, Math.PI * 2);
+          roadCtx.fill();
+        }
+      }
+
+      // 速度矢量 / 加速度矢量
+      const vecVelY = carBaselineY - 40;
+      const vecAccY = carBaselineY - 60;
+
+      if (state.v > 0.05) {
+        const vLen = Math.max(24, state.v * 3.8);
+        drawArrow(roadCtx, carCenterX, vecVelY, carCenterX + vLen, vecVelY, '#38bdf8', 3, 8);
+        roadCtx.font = '700 11px "JetBrains Mono", monospace';
+        roadCtx.fillStyle = '#38bdf8';
+        roadCtx.textAlign = 'left';
+        roadCtx.fillText(`v = ${state.v.toFixed(1)} m/s`, carCenterX + vLen + 5, vecVelY + 3.5);
+      } else {
+        drawPillBadge(roadCtx, 'v = 0 m/s (已静止)', carCenterX, vecVelY - 2, '#fbbf24', 'rgba(251, 191, 36, 0.6)');
+      }
+
+      if (state.phase === 'ACCEL') {
+        drawArrow(roadCtx, carCenterX, vecAccY, carCenterX + 34, vecAccY, '#10b981', 2.8, 7.5);
+        roadCtx.font = '600 11px "JetBrains Mono", monospace';
+        roadCtx.fillStyle = '#10b981';
+        roadCtx.textAlign = 'left';
+        roadCtx.fillText('a₁ = +0.6 m/s²', carCenterX + 39, vecAccY + 3.5);
+      } else if (state.phase === 'BRAKE') {
+        drawArrow(roadCtx, carCenterX, vecAccY, carCenterX - 52, vecAccY, '#f43f5e', 3.2, 8.5);
+        roadCtx.font = '700 11px "JetBrains Mono", monospace';
+        roadCtx.fillStyle = '#f43f5e';
+        roadCtx.textAlign = 'right';
+        roadCtx.fillText('a₂ = -6 m/s²', carCenterX - 57, vecAccY + 3.5);
+      }
+    }
+
+    // =========================================================================
+    // 8. 绘制 v-t 图
+    // =========================================================================
+    function drawVTGraph(state) {
+      const w = vtCanvas.clientWidth;
+      const h = vtCanvas.clientHeight;
+      vtCtx.clearRect(0, 0, w, h);
+
+      const showTrap = showTrapToggle.checked;
+
+      const padLeft = 50;
+      const padRight = 30;
+      const padTop = 32;
+      const padBottom = 34;
+
+      const plotW = w - padLeft - padRight;
+      const plotH = h - padTop - padBottom;
+
+      const vMin = showTrap ? -16 : -2.5;
+      const vMax = 20;
+      const tMin = 0;
+      const tMax = 20;
+
+      const tToX = (t) => padLeft + ((t - tMin) / (tMax - tMin)) * plotW;
+      const vToY = (v) => padTop + ((vMax - v) / (vMax - vMin)) * plotH;
+      const zeroY = vToY(0);
+
+      // 网格线 & 刻度
+      vtCtx.save();
+      vtCtx.lineWidth = 1;
+      vtCtx.strokeStyle = 'rgba(51, 65, 85, 0.4)';
+      vtCtx.fillStyle = '#94a3b8';
+      vtCtx.font = '500 11px "JetBrains Mono", monospace';
+
+      const vStep = showTrap ? 4 : 2;
+      for (let v = Math.ceil(vMin / vStep) * vStep; v <= vMax; v += vStep) {
+        const y = vToY(v);
+        vtCtx.beginPath();
+        vtCtx.moveTo(padLeft, y);
+        vtCtx.lineTo(w - padRight, y);
+        vtCtx.stroke();
+
+        vtCtx.textAlign = 'right';
+        vtCtx.textBaseline = 'middle';
+        vtCtx.fillText(v.toString(), padLeft - 8, y);
+      }
+
+      // 高亮 v = 10 和 v = -14（只画线，不重复标数字，避免与刻度重叠）
+      const specialVs = showTrap ? [10, -14] : [10];
+      specialVs.forEach(sv => {
+        const y = vToY(sv);
+        vtCtx.strokeStyle = sv < 0 ? 'rgba(244, 63, 94, 0.28)' : 'rgba(56, 189, 248, 0.25)';
+        vtCtx.beginPath();
+        vtCtx.moveTo(padLeft, y);
+        vtCtx.lineTo(w - padRight, y);
+        vtCtx.stroke();
+      });
+
+      // 时间刻度
+      for (let t = 0; t <= 20; t += 2.5) {
+        const x = tToX(t);
+        vtCtx.strokeStyle = 'rgba(51, 65, 85, 0.4)';
+        vtCtx.beginPath();
+        vtCtx.moveTo(x, padTop);
+        vtCtx.lineTo(x, h - padBottom);
+        vtCtx.stroke();
+
+        if (t % 5 === 0 && t > 0) {
+          vtCtx.fillStyle = '#94a3b8';
+          vtCtx.textAlign = 'center';
+          vtCtx.textBaseline = 'top';
+          vtCtx.fillText(t.toString(), x, zeroY + 7);
+        }
+      }
+      vtCtx.restore();
+
+      // 坐标轴
+      vtCtx.save();
+      vtCtx.strokeStyle = '#cbd5e1';
+      vtCtx.lineWidth = 1.6;
+      vtCtx.beginPath();
+      vtCtx.moveTo(padLeft, padTop - 8);
+      vtCtx.lineTo(padLeft, h - padBottom);
+      vtCtx.stroke();
+      vtCtx.beginPath();
+      vtCtx.moveTo(padLeft, zeroY);
+      vtCtx.lineTo(w - padRight + 8, zeroY);
+      vtCtx.stroke();
+
+      vtCtx.fillStyle = '#e2e8f0';
+      vtCtx.font = '600 11px Inter, sans-serif';
+      vtCtx.textAlign = 'left';
+      vtCtx.fillText('v / (m·s⁻¹)', padLeft - 12, padTop - 14);
+      vtCtx.textAlign = 'right';
+      vtCtx.fillText('t / s', w - padRight + 12, zeroY - 9);
+      vtCtx.restore();
+
+      // 面积填充
+      if (state.t > 0) {
+        const tEnd1 = Math.min(state.t, T1);
+        const vEnd1 = V0 + A1 * tEnd1;
+        vtCtx.save();
+        vtCtx.fillStyle = 'rgba(16, 185, 129, 0.16)';
+        vtCtx.beginPath();
+        vtCtx.moveTo(tToX(0), zeroY);
+        vtCtx.lineTo(tToX(0), vToY(V0));
+        vtCtx.lineTo(tToX(tEnd1), vToY(vEnd1));
+        vtCtx.lineTo(tToX(tEnd1), zeroY);
+        vtCtx.closePath();
+        vtCtx.fill();
+        vtCtx.restore();
+
+        if (state.t >= 4.5) {
+          vtCtx.save();
+          vtCtx.fillStyle = 'rgba(52, 211, 153, 0.85)';
+          vtCtx.font = '600 11px "JetBrains Mono", monospace';
+          vtCtx.textAlign = 'center';
+          vtCtx.fillText('x₁ = 130 m', tToX(5), vToY(5.8));
+          vtCtx.restore();
+        }
+      }
+
+      if (state.t > T1) {
+        const tEnd2 = Math.min(state.t, T_STOP);
+        const vEnd2 = V1 + A2 * (tEnd2 - T1);
+        vtCtx.save();
+        vtCtx.fillStyle = 'rgba(245, 158, 11, 0.22)';
+        vtCtx.beginPath();
+        vtCtx.moveTo(tToX(T1), zeroY);
+        vtCtx.lineTo(tToX(T1), vToY(V1));
+        vtCtx.lineTo(tToX(tEnd2), vToY(vEnd2));
+        vtCtx.lineTo(tToX(tEnd2), zeroY);
+        vtCtx.closePath();
+        vtCtx.fill();
+        vtCtx.restore();
+      }
+
+      // 完整参考虚线
+      vtCtx.save();
+      vtCtx.strokeStyle = 'rgba(148, 163, 184, 0.32)';
+      vtCtx.lineWidth = 2;
+      vtCtx.setLineDash([5, 5]);
+      vtCtx.beginPath();
+      vtCtx.moveTo(tToX(0), vToY(V0));
+      vtCtx.lineTo(tToX(T1), vToY(V1));
+      vtCtx.lineTo(tToX(T_STOP), zeroY);
+      vtCtx.lineTo(tToX(T_MAX), zeroY);
+      vtCtx.stroke();
+      vtCtx.restore();
+
+      // 错解虚线
+      if (showTrap) {
+        const wx = tToX(15);
+        const wy = vToY(-14);
+
+        vtCtx.save();
+        vtCtx.strokeStyle = '#f43f5e';
+        vtCtx.lineWidth = 2.2;
+        vtCtx.setLineDash([6, 4]);
+        vtCtx.beginPath();
+        vtCtx.moveTo(tToX(T_STOP), zeroY);
+        vtCtx.lineTo(wx, wy);
+        vtCtx.stroke();
+
+        vtCtx.strokeStyle = 'rgba(244, 63, 94, 0.35)';
+        vtCtx.lineWidth = 1;
+        vtCtx.beginPath();
+        vtCtx.moveTo(wx, zeroY);
+        vtCtx.lineTo(wx, wy);
+        vtCtx.lineTo(padLeft, wy);
+        vtCtx.stroke();
+
+        vtCtx.setLineDash([]);
+        vtCtx.fillStyle = '#f43f5e';
+        vtCtx.beginPath();
+        vtCtx.arc(wx, wy, 4.5, 0, Math.PI * 2);
+        vtCtx.fill();
+        vtCtx.restore();
+
+        drawPillBadge(vtCtx, '❌ 错解盲目代 t=5s: (15s, -14m/s)',
+          wx - 8, wy, '#fda4af', 'rgba(244, 63, 94, 0.65)', 'rgba(15, 23, 42, 0.92)', 'right');
+      }
+
+      // 真实曲线
+      vtCtx.save();
+      vtCtx.lineWidth = 3.5;
+      vtCtx.lineCap = 'round';
+      vtCtx.lineJoin = 'round';
+
+      if (state.t > 0) {
+        const tSeg1 = Math.min(state.t, T1);
+        const vSeg1 = V0 + A1 * tSeg1;
+        vtCtx.strokeStyle = '#10b981';
+        vtCtx.beginPath();
+        vtCtx.moveTo(tToX(0), vToY(V0));
+        vtCtx.lineTo(tToX(tSeg1), vToY(vSeg1));
+        vtCtx.stroke();
+      }
+
+      if (state.t > T1) {
+        const tSeg2 = Math.min(state.t, T_STOP);
+        const vSeg2 = V1 + A2 * (tSeg2 - T1);
+        vtCtx.strokeStyle = '#f59e0b';
+        vtCtx.beginPath();
+        vtCtx.moveTo(tToX(T1), vToY(V1));
+        vtCtx.lineTo(tToX(tSeg2), vToY(vSeg2));
+        vtCtx.stroke();
+      }
+
+      if (state.t > T_STOP) {
+        vtCtx.strokeStyle = '#38bdf8';
+        vtCtx.beginPath();
+        vtCtx.moveTo(tToX(T_STOP), zeroY);
+        vtCtx.lineTo(tToX(state.t), zeroY);
+        vtCtx.stroke();
+      }
+      vtCtx.restore();
+
+      // 辅助虚线（10s, 16m/s）
+      vtCtx.save();
+      vtCtx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
+      vtCtx.setLineDash([4, 4]);
+      vtCtx.beginPath();
+      vtCtx.moveTo(tToX(10), zeroY);
+      vtCtx.lineTo(tToX(10), vToY(16));
+      vtCtx.lineTo(padLeft, vToY(16));
+      vtCtx.stroke();
+      vtCtx.restore();
+
+      // 关键点
+      const dots = [
+        { t: 0, v: 10, color: '#10b981' },
+        { t: 10, v: 16, color: '#38bdf8' },
+        { t: T_STOP, v: 0, color: '#f59e0b' },
+        { t: 15, v: 0, color: '#a855f7' },
+        { t: 20, v: 0, color: '#94a3b8' }
+      ];
+      dots.forEach(d => {
+        vtCtx.save();
+        vtCtx.fillStyle = d.color;
+        vtCtx.beginPath();
+        vtCtx.arc(tToX(d.t), vToY(d.v), 4.2, 0, Math.PI * 2);
+        vtCtx.fill();
+        vtCtx.restore();
+      });
+
+      // 关键点标签（带边界约束）
+      drawPillBadge(vtCtx, '(0, 10)', tToX(0) + 6, vToY(10) - 15, '#34d399', 'rgba(16, 185, 129, 0.5)', 'rgba(15, 23, 42, 0.9)', 'left');
+      drawPillBadge(vtCtx, 'A (10s, 16m/s) 刹车起点', tToX(10), vToY(16) - 16, '#38bdf8', 'rgba(56, 189, 248, 0.6)');
+
+      const bx = tToX(T_STOP);
+      const cx = tToX(15);
+      const bCalloutY = zeroY - 54;
+      const cCalloutY = zeroY - 26;
+
+      vtCtx.save();
+      vtCtx.lineWidth = 1.2;
+      vtCtx.strokeStyle = 'rgba(245, 158, 11, 0.7)';
+      vtCtx.beginPath();
+      vtCtx.moveTo(bx, zeroY);
+      vtCtx.lineTo(bx + 8, bCalloutY);
+      vtCtx.stroke();
+
+      vtCtx.strokeStyle = 'rgba(168, 85, 247, 0.7)';
+      vtCtx.beginPath();
+      vtCtx.moveTo(cx, zeroY);
+      vtCtx.lineTo(cx + 8, cCalloutY);
+      vtCtx.stroke();
+      vtCtx.restore();
+
+      drawPillBadge(vtCtx, 'B (12.67s, 0) 刚好停止', bx + 8, bCalloutY, '#fbbf24', 'rgba(245, 158, 11, 0.65)', 'rgba(15, 23, 42, 0.94)', 'left');
+      drawPillBadge(vtCtx, 'C (15s, 0) 刹车后5s', cx + 8, cCalloutY, '#d8b4fe', 'rgba(168, 85, 247, 0.65)', 'rgba(15, 23, 42, 0.94)', 'left');
+
+      // 当前时间播放头
+      const curX = tToX(state.t);
+      const curY = vToY(state.v);
+
+      vtCtx.save();
+      vtCtx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+      vtCtx.lineWidth = 1.5;
+      vtCtx.setLineDash([3, 3]);
+      vtCtx.beginPath();
+      vtCtx.moveTo(curX, padTop);
+      vtCtx.lineTo(curX, h - padBottom);
+      vtCtx.stroke();
+      vtCtx.setLineDash([]);
+
+      vtCtx.fillStyle = 'rgba(56, 189, 248, 0.28)';
+      vtCtx.beginPath();
+      vtCtx.arc(curX, curY, 8.5, 0, Math.PI * 2);
+      vtCtx.fill();
+
+      vtCtx.fillStyle = '#ffffff';
+      vtCtx.strokeStyle = '#38bdf8';
+      vtCtx.lineWidth = 2.8;
+      vtCtx.beginPath();
+      vtCtx.arc(curX, curY, 4.5, 0, Math.PI * 2);
+      vtCtx.fill();
+      vtCtx.stroke();
+      vtCtx.restore();
+    }
+
+    // =========================================================================
+    // 9. HUD 更新
+    // =========================================================================
+    function updateHUD(state) {
+      document.getElementById('hudTime').textContent = state.t.toFixed(2);
+      document.getElementById('hudVelocity').textContent = state.v.toFixed(2);
+      document.getElementById('hudVelocityKmh').textContent = (state.v * 3.6).toFixed(1) + ' km/h';
+      document.getElementById('hudDisplacement').textContent = state.x.toFixed(2);
+
+      const brakeBadge = document.getElementById('brakeElapsedBadge');
+      if (state.t >= T1) {
+        brakeBadge.classList.remove('hidden');
+        brakeBadge.textContent = `刹车后 ${(state.t - T1).toFixed(2)}s`;
+      } else {
+        brakeBadge.classList.add('hidden');
+      }
+
+      const hudAccel = document.getElementById('hudAccel');
+      const hudAccelDir = document.getElementById('hudAccelDir');
+      const hudStateBadge = document.getElementById('hudStateBadge');
+
+      const prepStage1 = document.getElementById('prepStage1');
+      const prepStage2 = document.getElementById('prepStage2');
+      const prepStopNotice = document.getElementById('prepStopNotice');
+      const stage1ActiveTag = document.getElementById('stage1ActiveTag');
+      const stage2ActiveTag = document.getElementById('stage2ActiveTag');
+
+      prepStage1.classList.remove('stage-active-emerald');
+      prepStage2.classList.remove('stage-active-rose');
+      prepStopNotice.classList.remove('stage-active-amber');
+      stage1ActiveTag.classList.add('hidden');
+      stage2ActiveTag.classList.add('hidden');
+
+      if (state.phase === 'ACCEL') {
+        hudAccel.textContent = '+0.60';
+        hudAccel.className = 'text-lg sm:text-xl font-bold text-emerald-400 font-mono-num';
+        hudAccelDir.textContent = '方向向右(加速)';
+        hudAccelDir.className = 'text-[10px] text-emerald-400';
+
+        hudStateBadge.innerHTML = '🚀 0~10s 匀加速行驶';
+        hudStateBadge.className = 'mt-1 inline-flex items-center justify-center px-2 py-0.5 rounded-lg text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 truncate';
+
+        prepStage1.classList.add('stage-active-emerald');
+        stage1ActiveTag.classList.remove('hidden');
+      } else if (state.phase === 'BRAKE') {
+        hudAccel.textContent = '-6.00';
+        hudAccel.className = 'text-lg sm:text-xl font-bold text-rose-400 font-mono-num';
+        hudAccelDir.textContent = '方向向左(减速)';
+        hudAccelDir.className = 'text-[10px] text-rose-400';
+
+        hudStateBadge.innerHTML = '🛑 10~12.67s 紧急刹车';
+        hudStateBadge.className = 'mt-1 inline-flex items-center justify-center px-2 py-0.5 rounded-lg text-xs font-semibold bg-rose-500/20 text-rose-300 border border-rose-500/30 animate-pulse truncate';
+
+        prepStage2.classList.add('stage-active-rose');
+        stage2ActiveTag.classList.remove('hidden');
+      } else {
+        hudAccel.textContent = '0.00';
+        hudAccel.className = 'text-lg sm:text-xl font-bold text-slate-400 font-mono-num';
+        hudAccelDir.textContent = '已停止，a = 0';
+        hudAccelDir.className = 'text-[10px] text-slate-400';
+
+        hudStateBadge.innerHTML = '🅿️ 汽车已静止 (v = 0)';
+        hudStateBadge.className = 'mt-1 inline-flex items-center justify-center px-2 py-0.5 rounded-lg text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/30 truncate';
+
+        prepStopNotice.classList.add('stage-active-amber');
+      }
+
+      timeSlider.value = state.t;
+    }
+
+    // =========================================================================
+    // 10. 主渲染 & 动画
+    // =========================================================================
+    function renderAll() {
+      const state = getPhysicsAtTime(simTime);
+      updateHUD(state);
+      drawRoadScene(state);
+      drawVTGraph(state);
+    }
+
+    function animateLoop(timestamp) {
+      if (!lastFrameTime) lastFrameTime = timestamp;
+      const dt = (timestamp - lastFrameTime) / 1000;
+      lastFrameTime = timestamp;
+
+      if (isPlaying) {
+        simTime += dt * playbackSpeed;
+        const currentState = getPhysicsAtTime(simTime);
+        wheelAngle += (currentState.v * dt * playbackSpeed) * 0.45;
+
+        if (simTime >= T_MAX) {
+          simTime = T_MAX;
+          setPlayState(false);
+        }
+        renderAll();
+      }
+
+      requestAnimationFrame(animateLoop);
+    }
+
+    // =========================================================================
+    // 11. 交互
+    // =========================================================================
+    function setPlayState(playing) {
+      isPlaying = playing;
+      const playIcon = document.getElementById('playIcon');
+      const pauseIcon = document.getElementById('pauseIcon');
+      const playPauseText = document.getElementById('playPauseText');
+
+      if (isPlaying) {
+        playIcon.classList.add('hidden');
+        pauseIcon.classList.remove('hidden');
+        playPauseText.textContent = '暂停仿真';
+      } else {
+        playIcon.classList.remove('hidden');
+        pauseIcon.classList.add('hidden');
+        playPauseText.textContent = simTime >= T_MAX ? '重新播放' : '播放仿真';
+      }
+    }
+
+    function togglePlay() {
+      if (simTime >= T_MAX) simTime = 0;
+      setPlayState(!isPlaying);
+    }
+
+    function resetSim() {
+      setPlayState(false);
+      simTime = 0;
+      wheelAngle = 0;
+      highlightCard(0);
+      renderAll();
+    }
+
+    function setSpeed(speed) {
+      playbackSpeed = speed;
+      const btns = {
+        0.5: document.getElementById('speedBtn05'),
+        1: document.getElementById('speedBtn1'),
+        2: document.getElementById('speedBtn2')
+      };
+      Object.keys(btns).forEach(k => {
+        if (parseFloat(k) === speed) {
+          btns[k].className = 'px-2 py-1 rounded-lg bg-slate-800 text-sky-400 font-semibold transition';
+        } else {
+          btns[k].className = 'px-2 py-1 rounded-lg text-slate-400 hover:text-white transition';
+        }
+      });
+    }
+
+    function highlightCard(qNum) {
+      activeQuestion = qNum;
+      [1, 2, 3].forEach(n => {
+        const pill = document.getElementById(`qPill${n}`);
+        if (!pill) return;
+        if (n === qNum) {
+          pill.classList.add('q-pill-active');
+        } else {
+          pill.classList.remove('q-pill-active');
+        }
+      });
+    }
+
+    function jumpToTime(targetTime, qNum = 0) {
+      setPlayState(false);
+      simTime = Math.max(0, Math.min(T_MAX, targetTime));
+      wheelAngle = simTime * 3.5;
+      highlightCard(qNum);
+      if (qNum === 2) showTrapToggle.checked = true;
+      renderAll();
+    }
+
+    function focusQuestion(qNum) {
+      if (qNum === 1) jumpToTime(10, 1);
+      if (qNum === 2) jumpToTime(15, 2);
+      if (qNum === 3) jumpToTime(20, 3);
+    }
+
+    timeSlider.addEventListener('input', (e) => {
+      setPlayState(false);
+      simTime = parseFloat(e.target.value);
+      wheelAngle = simTime * 3.5;
+      renderAll();
+    });
+
+    // v-t 图拖拽
+    let isDraggingVT = false;
+    function handleVTPointer(e) {
+      const rect = vtCanvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const x = clientX - rect.left;
+      const padLeft = 50;
+      const padRight = 30;
+      const plotW = rect.width - padLeft - padRight;
+      const ratio = (x - padLeft) / plotW;
+      const newT = Math.max(0, Math.min(T_MAX, ratio * T_MAX));
+      setPlayState(false);
+      simTime = newT;
+      wheelAngle = simTime * 3.5;
+      renderAll();
+    }
+
+    vtCanvas.addEventListener('mousedown', (e) => {
+      isDraggingVT = true;
+      handleVTPointer(e);
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (isDraggingVT) handleVTPointer(e);
+    });
+    window.addEventListener('mouseup', () => {
+      isDraggingVT = false;
+    });
+
+    vtCanvas.addEventListener('touchstart', (e) => {
+      isDraggingVT = true;
+      handleVTPointer(e);
+      if (e.cancelable) e.preventDefault();
+    }, { passive: false });
+    vtCanvas.addEventListener('touchmove', (e) => {
+      if (isDraggingVT) {
+        handleVTPointer(e);
+        if (e.cancelable) e.preventDefault();
+      }
+    }, { passive: false });
+    window.addEventListener('touchend', () => {
+      isDraggingVT = false;
+    });
+
+    // 空格键播放/暂停
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' && e.target.tagName !== 'INPUT' && e.target.tagName !== 'BUTTON') {
+        e.preventDefault();
+        togglePlay();
+      }
+    });
+
+    window.addEventListener('resize', resizeCanvases);
+
+    window.onload = function () {
+      resizeCanvases();
+      highlightCard(1);
+      requestAnimationFrame(animateLoop);
+    };
+  </script>
+</body>
+</html>

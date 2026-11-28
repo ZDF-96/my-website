@@ -1,0 +1,1367 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>物理实验仿真：纸带逐差法全流程与正误算法深度剖析</title>
+  <style>
+    :root {
+      --bg-base: #060810;
+      --bg-panel: rgba(16, 24, 39, 0.75);
+      --bg-card: rgba(25, 35, 55, 0.6);
+      --bg-inset: rgba(9, 14, 24, 0.8);
+      --border-subtle: rgba(148, 163, 184, 0.15);
+      --border-glow: rgba(56, 189, 248, 0.4);
+      
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      
+      --c-pos: #10b981;
+      --c-neg: #0ea5e9;
+      --c-warn: #f59e0b;
+      --c-err: #f43f5e;
+      --c-purple: #8b5cf6;
+      
+      --font-sans: "Inter", -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+      --font-math: "Cambria Math", "Times New Roman", serif;
+      --font-mono: "JetBrains Mono", Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-base);
+      background-image: 
+        radial-gradient(circle at 15% 10%, rgba(14, 165, 233, 0.08) 0%, transparent 40%),
+        radial-gradient(circle at 85% 90%, rgba(139, 92, 246, 0.08) 0%, transparent 40%);
+      color: var(--text-primary);
+      min-height: 100vh;
+      padding: 18px 24px 32px;
+      line-height: 1.5;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .layout-container {
+      max-width: 1440px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* === 顶部 Header === */
+    .header-panel {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+      padding: 16px 22px;
+      background: var(--bg-panel);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      box-shadow: 0 8px 32px -8px rgba(0,0,0,0.5);
+    }
+
+    .header-left { display: flex; align-items: center; gap: 16px; }
+    .logo-box {
+      width: 48px; height: 48px;
+      background: linear-gradient(135deg, #0ea5e9, #10b981);
+      border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 1.3rem; color: #000;
+      box-shadow: 0 0 20px rgba(16, 185, 129, 0.4);
+    }
+    .title-box h1 {
+      font-size: 1.25rem; font-weight: 800; letter-spacing: 0.5px;
+      background: linear-gradient(90deg, #fff, #38bdf8);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .title-box p { font-size: 0.8rem; color: var(--text-secondary); margin-top: 4px; }
+
+    .header-right { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .spec-badge {
+      padding: 6px 14px; border-radius: 999px;
+      background: rgba(0, 0, 0, 0.3); border: 1px solid var(--border-subtle);
+      font-family: var(--font-mono); font-size: 0.78rem; color: var(--text-secondary);
+      display: flex; align-items: center; gap: 8px;
+    }
+    .spec-badge .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--c-pos); box-shadow: 0 0 8px var(--c-pos); }
+    
+    .btn-tour {
+      background: rgba(14, 165, 233, 0.15); color: #38bdf8;
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      padding: 8px 16px; border-radius: 8px;
+      font-size: 0.82rem; font-weight: 700; cursor: pointer;
+      transition: all 0.2s; display: flex; align-items: center; gap: 8px;
+    }
+    .btn-tour:hover { background: rgba(14, 165, 233, 0.25); transform: translateY(-2px); box-shadow: 0 4px 12px rgba(14,165,233,0.2); }
+    .btn-tour.playing { background: rgba(244, 63, 94, 0.15); color: #fda4af; border-color: rgba(244, 63, 94, 0.4); }
+
+    /* === 导航条 === */
+    .nav-steps {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px;
+    }
+    @media (max-width: 900px) { .nav-steps { grid-template-columns: repeat(2, 1fr); } }
+    
+    .step-btn {
+      background: var(--bg-panel); border: 1px solid var(--border-subtle);
+      padding: 12px 16px; border-radius: 12px;
+      display: flex; align-items: center; gap: 12px;
+      cursor: pointer; transition: all 0.2s; position: relative; overflow: hidden;
+    }
+    .step-btn:hover { border-color: var(--border-glow); transform: translateY(-2px); background: rgba(25, 35, 55, 0.8); }
+    .step-btn.active {
+      background: rgba(14, 165, 233, 0.12); border-color: #38bdf8;
+      box-shadow: 0 4px 20px -5px rgba(14, 165, 233, 0.3);
+    }
+    .step-btn.active::after {
+      content: ''; position: absolute; bottom: 0; left: 0; width: 100%; height: 3px;
+      background: linear-gradient(90deg, #38bdf8, #10b981);
+    }
+    .step-num {
+      width: 28px; height: 28px; border-radius: 8px;
+      background: rgba(255,255,255,0.05); color: var(--text-secondary);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.85rem; font-weight: 800;
+    }
+    .step-btn.active .step-num { background: #38bdf8; color: #000; box-shadow: 0 0 12px #38bdf8; }
+    .step-text .tag { font-size: 0.68rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px; }
+    .step-text .name { font-size: 0.88rem; font-weight: 700; margin-top: 2px; }
+
+    /* === 控制台 === */
+    .control-panel {
+      background: var(--bg-panel); border: 1px solid var(--border-subtle);
+      padding: 14px 20px; border-radius: 14px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px;
+    }
+    .ctrl-group { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .ctrl-label { font-size: 0.82rem; font-weight: 700; color: var(--text-secondary); margin-right: 6px; }
+    .btn-toggle {
+      background: rgba(0,0,0,0.3); color: var(--text-secondary); border: 1px solid var(--border-subtle);
+      padding: 6px 14px; border-radius: 8px; font-size: 0.82rem; font-weight: 600; cursor: pointer; transition: all 0.15s;
+    }
+    .btn-toggle:hover { color: #fff; border-color: rgba(255,255,255,0.2); background: rgba(255,255,255,0.05); }
+    .btn-toggle.active-blue { background: rgba(14, 165, 233, 0.2); border-color: #38bdf8; color: #38bdf8; font-weight: 700; }
+    .btn-toggle.active-amber { background: rgba(245, 158, 11, 0.2); border-color: #f59e0b; color: #fde68a; font-weight: 700; }
+    .btn-toggle.active-green { background: rgba(16, 185, 129, 0.2); border-color: #10b981; color: #6ee7b7; font-weight: 700; }
+    .btn-toggle.active-red { background: rgba(244, 63, 94, 0.2); border-color: #f43f5e; color: #fda4af; font-weight: 700; }
+
+    /* === 主绘图区 === */
+    .canvas-container {
+      background: var(--bg-panel); border: 1px solid var(--border-subtle);
+      border-radius: 16px; padding: 14px;
+      box-shadow: inset 0 0 40px rgba(0,0,0,0.4);
+    }
+    .canvas-toolbar {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 12px;
+    }
+    .legend-box { display: flex; flex-wrap: wrap; gap: 12px; font-size: 0.78rem; color: var(--text-secondary); }
+    .legend-item { display: flex; align-items: center; gap: 8px; background: rgba(0,0,0,0.2); padding: 5px 12px; border-radius: 6px; border: 1px solid var(--border-subtle); }
+    .swatch { width: 10px; height: 10px; border-radius: 3px; }
+    
+    .svg-wrapper {
+      width: 100%; overflow-x: auto;
+      background: #04060a;
+      border: 1px solid rgba(56, 189, 248, 0.2);
+      border-radius: 10px;
+      padding: 2px;
+    }
+    svg#mainSvg { width: 100%; min-width: 1120px; height: auto; display: block; }
+
+    /* === 遥测指标卡 === */
+    .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 16px; }
+    @media (max-width: 860px) { .stats-grid { grid-template-columns: repeat(2, 1fr); } }
+    .stat-card {
+      background: var(--bg-inset); border: 1px solid var(--border-subtle); border-radius: 12px;
+      padding: 14px 18px; position: relative; overflow: hidden;
+    }
+    .stat-card::before {
+      content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--stat-color, #38bdf8);
+      box-shadow: 2px 0 10px var(--stat-color);
+    }
+    .stat-title { font-size: 0.75rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+    .stat-val { font-size: 1.4rem; font-weight: 800; font-family: var(--font-mono); margin: 6px 0; color: var(--stat-color); letter-spacing: -0.5px; }
+    .stat-desc { font-size: 0.78rem; color: var(--text-secondary); }
+
+    /* === 底部推导 & PK 区 === */
+    .bottom-layout { display: grid; grid-template-columns: 1.2fr 1fr; gap: 16px; }
+    @media (max-width: 1024px) { .bottom-layout { grid-template-columns: 1fr; } }
+    
+    .panel-card {
+      background: var(--bg-panel); border: 1px solid var(--border-subtle);
+      border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 14px;
+    }
+    .panel-head {
+      display: flex; justify-content: space-between; align-items: center;
+      border-bottom: 1px solid var(--border-subtle); padding-bottom: 12px; flex-wrap: wrap; gap: 10px;
+    }
+    .panel-head h3 { font-size: 1rem; font-weight: 800; color: #fff; display: flex; align-items: center; gap: 8px; }
+    .badge {
+      font-size: 0.75rem; font-weight: 700; padding: 4px 12px; border-radius: 99px;
+    }
+
+    /* 数学推导区 */
+    .math-block {
+      background: var(--bg-inset); border: 1px solid rgba(148, 163, 184, 0.1); border-radius: 10px; padding: 12px 16px;
+    }
+    .math-head { font-size: 0.78rem; font-weight: 700; color: #38bdf8; margin-bottom: 10px; display: flex; justify-content: space-between; }
+    .eq-row {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+      font-family: var(--font-math); font-size: 1.1rem; line-height: 1.8;
+    }
+    
+    /* 真实分式 */
+    .fraction { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; margin: 0 6px; }
+    .f-num { border-bottom: 1.5px solid #94a3b8; padding: 0 8px 3px; text-align: center; }
+    .f-den { padding: 3px 8px 0; text-align: center; color: #fbbf24; font-weight: 700; }
+
+    .chip {
+      display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 6px;
+      font-family: var(--font-math); font-weight: 700; font-size: 1rem; margin: 2px;
+    }
+    .chip-pos { background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.4); color: #6ee7b7; }
+    .chip-neg { background: rgba(14, 165, 233, 0.15); border: 1px solid rgba(14, 165, 233, 0.4); color: #7dd3fc; }
+    .chip-cancel { background: rgba(244, 63, 94, 0.15); border: 1px solid rgba(244, 63, 94, 0.4); color: #fda4af; text-decoration: line-through; text-decoration-thickness: 2px; }
+    .chip-unused { background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.4); color: #fde68a; }
+
+    /* 系数矩阵 */
+    .matrix-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(70px, 1fr)); gap: 8px; margin-top: 10px;
+    }
+    .matrix-cell {
+      background: rgba(0,0,0,0.4); border: 1px solid var(--border-subtle); border-radius: 8px;
+      padding: 8px; text-align: center; font-size: 0.78rem; font-family: var(--font-mono); cursor: pointer; transition: all 0.2s;
+    }
+    .matrix-cell:hover { border-color: #38bdf8; transform: translateY(-2px); }
+    .matrix-cell.err-active { border-color: #f43f5e; background: rgba(136, 19, 55, 0.3); box-shadow: 0 0 12px rgba(244, 63, 94, 0.25); }
+
+    /* 诊断横幅 */
+    .diagnosis {
+      padding: 14px 18px; border-radius: 10px; font-size: 0.88rem; line-height: 1.6;
+    }
+    .diag-opt { background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); color: #ecfdf5; }
+    .diag-err { background: rgba(244, 63, 94, 0.1); border: 1px solid rgba(244, 63, 94, 0.3); color: #fff1f2; }
+    .diag-warn { background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.3); color: #fffbeb; }
+
+    /* 误差注入器 */
+    .err-injector {
+      background: var(--bg-inset); border: 1px solid rgba(245, 158, 11, 0.3); border-radius: 12px; padding: 14px;
+    }
+    .inject-head { font-size: 0.82rem; font-weight: 700; color: #fbbf24; display: flex; justify-content: space-between; margin-bottom: 10px; }
+    .inject-controls { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 0.82rem; color: var(--text-secondary); }
+    
+    .select-box {
+      background: #1e293b; color: #fff; border: 1px solid #475569; padding: 6px 12px; border-radius: 6px; outline: none; cursor: pointer;
+    }
+    .range-slider {
+      -webkit-appearance: none; appearance: none; width: 130px; height: 5px; background: #334155; border-radius: 3px; outline: none;
+    }
+    .range-slider::-webkit-slider-thumb {
+      -webkit-appearance: none; appearance: none; width: 16px; height: 16px; border-radius: 50%; background: #fbbf24; box-shadow: 0 0 10px #fbbf24; cursor: pointer;
+    }
+
+    /* 放大镜视窗 */
+    .loupe-viewport {
+      background: #04060a; border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 10px; margin-top: 12px; overflow: hidden;
+    }
+    svg#loupeSvg { width: 100%; height: 70px; display: block; }
+
+    /* 排行榜 */
+    .leaderboard { display: flex; flex-direction: column; gap: 10px; }
+    .lb-item {
+      background: var(--bg-inset); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 12px 16px; cursor: pointer; transition: all 0.2s;
+    }
+    .lb-item:hover { border-color: #38bdf8; transform: translateX(3px); background: rgba(25, 35, 55, 0.8); }
+    .lb-item.active { background: rgba(14, 165, 233, 0.1); border-color: #38bdf8; box-shadow: 0 0 16px -4px rgba(14, 165, 233, 0.3); }
+    .lb-head { display: flex; justify-content: space-between; align-items: center; font-size: 0.84rem; margin-bottom: 8px; }
+    .lb-name { font-weight: 700; }
+    .lb-val { font-family: var(--font-mono); font-weight: 700; }
+    .lb-bars { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .lb-bar-box { display: flex; align-items: center; gap: 10px; font-size: 0.75rem; color: var(--text-muted); }
+    .lb-bar-track { flex: 1; height: 6px; background: rgba(0,0,0,0.5); border-radius: 3px; overflow: hidden; }
+    .lb-bar-fill { height: 100%; border-radius: 3px; transition: width 0.4s cubic-bezier(0.22, 1, 0.36, 1); }
+
+    .footer-hint { text-align: center; font-size: 0.78rem; color: var(--text-muted); padding-top: 12px; }
+    .kbd { background: #1e293b; border: 1px solid #475569; border-radius: 4px; padding: 2px 6px; font-family: var(--font-mono); }
+  </style>
+</head>
+<body>
+
+<div class="layout-container">
+  <!-- Header -->
+  <header class="header-panel">
+    <div class="header-left">
+      <div class="logo-box">Δx</div>
+      <div class="title-box">
+        <h1>打点计时器与逐差法 · 物理仿真实验室</h1>
+        <p>全流程重现：通电打点 → 舍密选点 → 通尺测量 → 奇偶段与六种逐差策略深度剖析</p>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="spec-badge"><span class="dot"></span> 50Hz (T₀ = 0.02s)</div>
+      <div class="spec-badge">计数周期 T = 0.10s</div>
+      <div class="spec-badge">真值 a = 2.000 m/s²</div>
+      <button class="btn-tour" id="autoTourBtn">▶ 自动巡航演示全流程</button>
+    </div>
+  </header>
+
+  <!-- 导航 -->
+  <div class="nav-steps" id="workflowNav">
+    <div class="step-btn" data-wf="1">
+      <div class="step-num">01</div>
+      <div class="step-text"><div class="tag">Phase 1</div><div class="name">通电打点采样</div></div>
+    </div>
+    <div class="step-btn" data-wf="2">
+      <div class="step-num">02</div>
+      <div class="step-text"><div class="tag">Phase 2</div><div class="name">舍密 & 每5点取1点</div></div>
+    </div>
+    <div class="step-btn" data-wf="3">
+      <div class="step-num">03</div>
+      <div class="step-text"><div class="tag">Phase 3</div><div class="name">刻度尺通尺一次读数</div></div>
+    </div>
+    <div class="step-btn active" data-wf="4">
+      <div class="step-num">04</div>
+      <div class="step-text"><div class="tag">Phase 4</div><div class="name">对半逐差 & 对比算法</div></div>
+    </div>
+  </div>
+
+  <!-- 控制坞 -->
+  <div class="control-panel">
+    <div class="ctrl-group">
+      <span class="ctrl-label">📏 采样段数 N：</span>
+      <button class="btn-toggle" data-n="4">4 段</button>
+      <button class="btn-toggle active-blue" data-n="6">6 段 (标准)</button>
+      <button class="btn-toggle" data-n="8">8 段</button>
+      <button class="btn-toggle" data-n="5" data-odd="true">5 段 (奇数)</button>
+      <button class="btn-toggle" data-n="7" data-odd="true">7 段 (奇数)</button>
+    </div>
+    <div class="ctrl-group">
+      <span class="ctrl-label">⚡ 逐差策略：</span>
+      <button class="btn-toggle active-green" data-m="half">✅ 对半逐差法</button>
+      <button class="btn-toggle" data-m="skip">抽心舍中法</button>
+      <button class="btn-toggle" data-m="adj">邻差法</button>
+      <button class="btn-toggle" data-m="step2">跨 2 段配对</button>
+      <button class="btn-toggle" data-m="alt">奇偶交错</button>
+      <button class="btn-toggle" data-m="inward">对称内缩</button>
+    </div>
+  </div>
+
+  <!-- 画布区 -->
+  <div class="canvas-container">
+    <div class="canvas-toolbar">
+      <div class="legend-box">
+        <div class="legend-item"><span class="swatch" style="background:#10b981"></span> +xₖ 正项</div>
+        <div class="legend-item"><span class="swatch" style="background:#0ea5e9"></span> -xₖ 负项</div>
+        <div class="legend-item"><span class="swatch" style="background:#f43f5e"></span> ✕xₖ 抵消</div>
+        <div class="legend-item"><span class="swatch" style="background:#f59e0b"></span> ○xₖ 闲置</div>
+      </div>
+      <div style="font-size:0.78rem; color:#94a3b8;">💡 点击任意计数点 / 胶囊可注入读数误差</div>
+      <button class="btn-toggle" id="replayAnimBtn" style="border-color:#38bdf8; color:#38bdf8;">↻ 重播动画</button>
+    </div>
+    
+    <div class="svg-wrapper">
+      <svg id="mainSvg" viewBox="0 0 1120 420"></svg>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card" id="cardUtil" style="--stat-color: #10b981;">
+        <div class="stat-title">有效数据段 / 总段数</div>
+        <div class="stat-val" id="valUtil">6 / 6</div>
+        <div class="stat-desc" id="subUtil">全部数据参与决定结果</div>
+      </div>
+      <div class="stat-card" id="cardWaste" style="--stat-color: #10b981;">
+        <div class="stat-title">抵消 / 闲置白测段数</div>
+        <div class="stat-val" id="valWaste">0</div>
+        <div class="stat-desc" id="subWaste">无浪费段</div>
+      </div>
+      <div class="stat-card" id="cardSnr" style="--stat-color: #0ea5e9;">
+        <div class="stat-title">时间跨度系数 (信噪比)</div>
+        <div class="stat-val" id="valSnr">9 T²</div>
+        <div class="stat-desc" id="subSnr">达到理论最大跨度</div>
+      </div>
+      <div class="stat-card" id="cardAcc" style="--stat-color: #10b981;">
+        <div class="stat-title">实测加速度 a</div>
+        <div class="stat-val" id="valAcc">2.000</div>
+        <div class="stat-desc" id="subAcc">相对误差 0.00%</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 底部双栏 -->
+  <div class="bottom-layout">
+    <!-- 左侧：推导 -->
+    <div class="panel-card">
+      <div class="panel-head">
+        <h3>📐 代数展开与刻度尺读数实质</h3>
+        <span class="badge" id="verdictBadge" style="background:rgba(16,185,129,0.15); color:#6ee7b7; border:1px solid rgba(16,185,129,0.3);">★ 标准最优</span>
+      </div>
+      
+      <div class="math-block">
+        <div class="math-head"><span>STEP 1 · 配对位移差方程 (Δx = (j - i)aT²)</span><span id="pairCountHint" style="color:var(--text-muted)">共 3 组</span></div>
+        <div class="eq-row" id="mathStep1"></div>
+      </div>
+
+      <div class="math-block">
+        <div class="math-head"><span>STEP 2 · 合并同类项，检验正负抵消与闲置</span><span id="cancelHint" style="color:var(--c-err)"></span></div>
+        <div class="eq-row" id="mathStep2"></div>
+      </div>
+
+      <div class="math-block">
+        <div class="math-head"><span>STEP 3 · 最终分式化简 & 通尺读数决定式</span><span style="color:var(--c-warn)">点击下方 dₖ 切换误差注入点</span></div>
+        <div class="eq-row" id="mathStep3" style="font-size:1.15rem; margin-bottom:10px;"></div>
+        <div class="matrix-grid" id="dCoeffMatrix"></div>
+      </div>
+
+      <div class="diagnosis" id="diagnosisBox"></div>
+    </div>
+
+    <!-- 右侧：PK 与误差 -->
+    <div class="panel-card">
+      <div class="panel-head">
+        <h3>🔬 微距视野 & 算法抗干扰 PK</h3>
+        <span style="font-size:0.76rem; color:var(--text-muted)">点击任意算法行切换主视图</span>
+      </div>
+
+      <div class="err-injector">
+        <div class="inject-head">
+          <span>🔧 注入人为读数偏差</span>
+          <span id="errBadgeText" style="color:var(--c-err); font-family:var(--font-mono);">+0.08 cm</span>
+        </div>
+        <div class="inject-controls">
+          <select class="select-box" id="errPointSelect"></select>
+          <input type="range" class="range-slider" id="errRange" min="-0.15" max="0.15" step="0.01" value="0.08" />
+          <button class="btn-toggle" id="sampleErrBtn">典型误差</button>
+          <button class="btn-toggle" id="resetErrBtn">归零</button>
+        </div>
+        <div class="loupe-viewport">
+          <svg id="loupeSvg" viewBox="0 0 520 70"></svg>
+        </div>
+      </div>
+
+      <div class="leaderboard" id="leaderboardContainer"></div>
+    </div>
+  </div>
+
+  <footer class="footer-hint">
+    快捷键：<span class="kbd">1</span>~<span class="kbd">4</span> 切换阶段 | <span class="kbd">←</span> <span class="kbd">→</span> 切换算法 | <span class="kbd">Space</span> 重播
+  </footer>
+</div>
+
+<script>
+  const TRUE_A = 2.00;
+  const V0_CM = 18.0;
+  const T_SEC = 0.10;
+  const METHOD_LIST = ['half', 'skip', 'adj', 'step2', 'alt', 'inward'];
+
+  let state = {
+    wf: 4,
+    N: 6,
+    method: 'half',
+    errIdx: 3,
+    errCm: 0.08,
+    tourTimer: null,
+    animTimers: [],
+    rafId: null
+  };
+
+  const svg = document.getElementById('mainSvg');
+  const loupeSvg = document.getElementById('loupeSvg');
+
+  function clearAnims() {
+    state.animTimers.forEach(t => clearTimeout(t));
+    state.animTimers = [];
+    if (state.rafId) cancelAnimationFrame(state.rafId);
+  }
+
+  function fmtCoef(c) {
+    const absC = Math.abs(c);
+    if (Math.abs(absC - 1) < 1e-4) return '';
+    for (let d = 2; d <= 7; d++) {
+      const n = Math.round(absC * d);
+      if (Math.abs(absC - n/d) < 1e-3 && d !== 1) return `(${n}/${d})`;
+    }
+    return Number.isInteger(absC) ? `${absC}` : absC.toFixed(2);
+  }
+
+  function fmtCompact(k, w) {
+    const sign = w > 0 ? '+' : '-';
+    const absW = Math.abs(w);
+    if (Math.abs(absW - 1) < 1e-4) return `${sign}x${k}`;
+    for (let d = 2; d <= 7; d++) {
+      const n = Math.round(absW * d);
+      if (Math.abs(absW - n/d) < 1e-3) return n === 1 ? `${sign}x${k}/${d}` : `${sign}${n}x${k}/${d}`;
+    }
+    return `${sign}${absW.toFixed(1)}x${k}`;
+  }
+
+  function getIdealD(N) {
+    const arr = [];
+    for (let k = 0; k <= N; k++) {
+      const t = k * T_SEC;
+      arr.push(+(V0_CM * t + 0.5 * (TRUE_A * 100) * t * t).toFixed(2));
+    }
+    return arr;
+  }
+
+  function getActiveD(N) {
+    const d = getIdealD(N);
+    if (state.errIdx >= 0 && state.errIdx <= N) d[state.errIdx] = +(d[state.errIdx] + state.errCm).toFixed(2);
+    return d;
+  }
+
+  function syncErrDropdown() {
+    const sel = document.getElementById('errPointSelect');
+    sel.innerHTML = '';
+    if (state.errIdx > state.N) state.errIdx = Math.floor(state.N / 2);
+    for (let k = 0; k <= state.N; k++) {
+      const opt = document.createElement('option');
+      opt.value = k;
+      let tag = k === 0 ? ' (起点)' : (k === state.N ? ' (终点)' : '');
+      opt.textContent = `点 ${k} 刻度 d${k}${tag}`;
+      if (k === state.errIdx) opt.selected = true;
+      sel.appendChild(opt);
+    }
+  }
+
+  function evaluateAlgorithm(N, method, dArr) {
+    const x = [0];
+    for (let k = 1; k <= N; k++) x[k] = +(dArr[k] - dArr[k-1]).toFixed(4);
+    const half = Math.floor(N / 2);
+    const pairs = [];
+
+    if (method === 'half') {
+      for (let i = 1; i <= N - half; i++) {
+        if (i + half <= N) pairs.push({ j: i + half, i, span: half, w: 1 });
+      }
+    } else if (method === 'skip') {
+      if (N % 2 === 1) {
+        const step = Math.ceil(N / 2);
+        for (let i = 1; i <= half; i++) pairs.push({ j: i + step, i, span: step, w: 1 });
+      } else {
+        const effHalf = half - 1, step = half + 1;
+        for (let i = 1; i <= effHalf; i++) pairs.push({ j: i + step, i, span: step, w: 1 });
+      }
+    } else if (method === 'adj') {
+      for (let i = 1; i < N; i++) pairs.push({ j: i + 1, i, span: 1, w: 1 });
+    } else if (method === 'step2') {
+      for (let i = 1; i + 2 <= N; i++) pairs.push({ j: i + 2, i, span: 2, w: 1 });
+    } else if (method === 'alt') {
+      for (let i = 1; i + 1 <= N; i += 2) pairs.push({ j: i + 1, i, span: 1, w: 1 });
+    } else if (method === 'inward') {
+      for (let i = 1; i <= half; i++) {
+        const j = N + 1 - i, span = j - i;
+        if (span > 0) pairs.push({ j, i, span, w: 1 / span });
+      }
+    }
+
+    const pos = new Array(N + 1).fill(0);
+    const neg = new Array(N + 1).fill(0);
+    const net = new Array(N + 1).fill(0);
+    pairs.forEach(p => {
+      pos[p.j]++; neg[p.i]++;
+      net[p.j] += p.w; net[p.i] -= p.w;
+    });
+
+    let valid = 0, cancel = 0, unused = 0;
+    for (let k = 1; k <= N; k++) {
+      const touched = pos[k] + neg[k] > 0;
+      if (!touched) unused++;
+      else if (Math.abs(net[k]) < 1e-7) cancel++;
+      else valid++;
+    }
+
+    let sumDiff = 0, denom = 0;
+    pairs.forEach(p => { sumDiff += p.w * (x[p.j] - x[p.i]); denom += p.w * p.span; });
+    denom = +denom.toFixed(4);
+    const aVal = denom > 0 ? (sumDiff * 0.01) / (denom * T_SEC * T_SEC) : 0;
+
+    const dCoef = new Array(N + 1).fill(0);
+    for (let k = 1; k <= N; k++) {
+      dCoef[k] += net[k]; dCoef[k-1] -= net[k];
+    }
+
+    const sens = dCoef.map(c => (c * 0.01) / (denom * T_SEC * T_SEC));
+    const sensNorm = Math.sqrt(sens.reduce((s, c) => s + c*c, 0));
+    const maxIdeal = Math.floor(N / 2) * Math.ceil(N / 2);
+
+    return { x, pairs, pos, neg, net, valid, cancel, unused, aVal, denom, maxIdeal, dCoef, sensNorm };
+  }
+
+  function svgNode(tag, attrs = {}) {
+    const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+    return el;
+  }
+
+  function injectDefs() {
+    const defs = svgNode('defs');
+    defs.innerHTML = `
+      <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+        <feGaussianBlur stdDeviation="2" result="blur"/>
+        <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+      </filter>
+      <linearGradient id="tapeBg" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="#ffffff"/><stop offset="100%" stop-color="#e2e8f0"/>
+      </linearGradient>
+      <linearGradient id="rulerBg" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="rgba(254,240,138,0.95)"/><stop offset="100%" stop-color="rgba(234,179,8,0.85)"/>
+      </linearGradient>
+    `;
+    svg.appendChild(defs);
+  }
+
+  function render() {
+    clearAnims();
+    svg.innerHTML = '';
+    injectDefs();
+
+    const N = state.N;
+    const dArr = getActiveD(N);
+    const idealD = getIdealD(N);
+    const maxD = idealD[N];
+    const res = evaluateAlgorithm(N, state.method, dArr);
+
+    const startX = 142;
+    const usableW = 918;
+    const pxPerCm = usableW / maxD;
+    const cmToX = cm => startX + cm * pxPerCm;
+
+    const tapeY = 180, tapeH = 62, rulerY = 256;
+
+    // 1. 纸带底座
+    svg.appendChild(svgNode('rect', {
+      x: 54, y: tapeY, width: 1042, height: tapeH, rx: 6,
+      fill: 'url(#tapeBg)', stroke: '#cbd5e1', 'stroke-width': 1.5
+    }));
+    svg.appendChild(svgNode('line', {
+      x1: 58, y1: tapeY+23, x2: 1090, y2: tapeY+23,
+      stroke: '#cbd5e1', 'stroke-width': 1, 'stroke-dasharray': '3 3'
+    }));
+
+    // 2. 开头密集废点区
+    const denseDots = [68, 72, 77, 83, 90, 98, 107, 117, 128];
+    denseDots.forEach(dx => {
+      svg.appendChild(svgNode('circle', {
+        cx: dx, cy: tapeY+23, r: 2.1, fill: state.wf >= 2 ? '#94a3b8' : '#1e293b'
+      }));
+    });
+
+    if (state.wf === 2) {
+      svg.appendChild(svgNode('rect', {
+        x: 62, y: tapeY-6, width: startX-68, height: tapeH+12, rx: 5,
+        fill: 'rgba(244,63,94,0.16)', stroke: '#f43f5e', 'stroke-width': 1.5, 'stroke-dasharray': '4 3'
+      }));
+      const lbl = svgNode('text', {
+        x: (62 + startX - 6) / 2, y: tapeY-11, 'text-anchor': 'middle',
+        fill: '#fda4af', 'font-size': '10.5', 'font-weight': 'bold'
+      });
+      lbl.textContent = '❌ 密集点舍弃';
+      svg.appendChild(lbl);
+    }
+
+    // 3. 打点与计数点
+    for (let s = 0; s <= N * 5; s++) {
+      const t = s * 0.02;
+      const rawCm = V0_CM * t + 0.5 * (TRUE_A * 100) * t * t;
+      const isCount = s % 5 === 0;
+      const k = s / 5;
+      const cx = isCount ? cmToX(dArr[k]) : cmToX(rawCm);
+      const isTarget = isCount && k === state.errIdx;
+      const hasErr = isTarget && Math.abs(state.errCm) > 0.001;
+
+      if (!isCount) {
+        svg.appendChild(svgNode('circle', {
+          cx, cy: tapeY+23, r: 1.9,
+          fill: (state.wf === 2 && s < 5) ? '#f59e0b' : '#64748b',
+          opacity: (state.wf === 2 && s < 5) ? 1 : 0.72
+        }));
+      } else {
+        if (hasErr) {
+          const idealCx = cmToX(idealD[k]);
+          svg.appendChild(svgNode('circle', {
+            cx: idealCx, cy: tapeY+23, r: 4, fill: 'none',
+            stroke: '#64748b', 'stroke-width': 1.2, 'stroke-dasharray': '2 2'
+          }));
+        }
+        const g = svgNode('g', { class: 'svg-clickable' });
+        g.addEventListener('click', () => { state.errIdx = k; syncErrDropdown(); render(); });
+
+        if (state.wf >= 2) {
+          g.appendChild(svgNode('circle', {
+            cx, cy: tapeY+23, r: isTarget ? 8.5 : 7,
+            fill: hasErr ? 'rgba(244,63,94,0.28)' : (isTarget ? 'rgba(251,191,36,0.28)' : 'rgba(14,165,233,0.18)')
+          }));
+        }
+        g.appendChild(svgNode('circle', {
+          cx, cy: tapeY+23, r: state.wf >= 2 ? 4.3 : 2.6,
+          fill: state.wf >= 2 ? (hasErr ? '#f43f5e' : (isTarget ? '#d97706' : '#0284c7')) : '#0f172a'
+        }));
+        if (state.wf >= 2) {
+          g.appendChild(svgNode('rect', {
+            x: cx-10, y: tapeY+3, width: 20, height: 14, rx: 4,
+            fill: hasErr ? '#f43f5e' : (isTarget ? '#d97706' : '#0f172a')
+          }));
+          const tNode = svgNode('text', {
+            x: cx, y: tapeY+13, 'text-anchor': 'middle', fill: '#fff', 'font-size': '10', 'font-weight': 'bold'
+          });
+          tNode.textContent = k;
+          g.appendChild(tNode);
+        }
+        svg.appendChild(g);
+      }
+    }
+
+    // 4. 打点计时器
+    const timerG = svgNode('g');
+    timerG.appendChild(svgNode('rect', {
+      x: 10, y: tapeY-18, width: 50, height: tapeH+36, rx: 8,
+      fill: '#1e293b', stroke: '#38bdf8', 'stroke-width': 1.5
+    }));
+    timerG.appendChild(svgNode('circle', { cx: 24, cy: tapeY-5, r: 4, fill: '#10b981', filter: 'url(#glow)' }));
+    const pin = svgNode('rect', { x: 46, y: tapeY+13, width: 8, height: 14, rx: 2, fill: '#f43f5e' });
+    if (state.wf === 1) pin.classList.add('vibrating-pin');
+    timerG.appendChild(pin);
+    svg.appendChild(timerG);
+
+    // 5. 阶段专属图层
+    if (state.wf === 1) {
+      drawRuler(cmToX, maxD, dArr, rulerY, res, false);
+      runAnimStep1(tapeY, tapeH, maxD);
+    } else if (state.wf === 2) {
+      drawSegments(cmToX, dArr, tapeY, res, false);
+      drawRuler(cmToX, maxD, dArr, rulerY, res, false);
+      drawStep2Guide(cmToX, dArr, tapeY);
+    } else if (state.wf === 3) {
+      drawSegments(cmToX, dArr, tapeY, res, false);
+      drawRuler(cmToX, maxD, dArr, rulerY, res, true);
+      drawStep3Guide(cmToX, dArr, tapeY);
+    } else if (state.wf === 4) {
+      drawSegments(cmToX, dArr, tapeY, res, true);
+      drawRuler(cmToX, maxD, dArr, rulerY, res, false);
+      drawArcs(cmToX, dArr, tapeY, res);
+    }
+
+    renderLoupe(dArr, idealD, res);
+    updateMathPanel(res, dArr);
+    renderLeaderboard(N, dArr);
+  }
+
+  // 绘制纸带上的分段块（更紧凑，防止文字遮挡）
+  function drawSegments(cmToX, dArr, tapeY, res, showPolarity) {
+    for (let k = 1; k <= state.N; k++) {
+      const xL = cmToX(dArr[k-1]), xR = cmToX(dArr[k]);
+      const midX = (xL + xR) / 2;
+      const wBox = Math.max(14, xR - xL - 3);
+      
+      const touched = res.pos[k] + res.neg[k] > 0;
+      const netW = res.net[k];
+      
+      let bg = 'rgba(241,245,249,0.92)', border = '#94a3b8', fg = '#1e293b', pillBg = '#334155', pillFg = '#e2e8f0', roleTag = `x${k}`, isCanceled = false;
+
+      if (showPolarity) {
+        if (touched && Math.abs(netW) < 1e-5) {
+          bg = 'rgba(254,226,226,0.95)'; border = '#f43f5e'; fg = '#be123c'; pillBg = '#be123c'; pillFg = '#ffe4e6'; roleTag = `✕x${k}`; isCanceled = true;
+        } else if (netW > 0) {
+          bg = 'rgba(209,250,229,0.96)'; border = '#10b981'; fg = '#065f46'; pillBg = '#059669'; pillFg = '#ecfdf5'; roleTag = fmtCompact(k, netW);
+        } else if (netW < 0) {
+          bg = 'rgba(224,242,254,0.96)'; border = '#0ea5e9'; fg = '#075985'; pillBg = '#0284c7'; pillFg = '#f0f9ff'; roleTag = fmtCompact(k, netW);
+        } else {
+          bg = 'rgba(254,243,199,0.95)'; border = '#f59e0b'; fg = '#92400e'; pillBg = '#d97706'; pillFg = '#fffbeb'; roleTag = `○x${k}`;
+        }
+      }
+
+      svg.appendChild(svgNode('rect', {
+        x: xL+1.5, y: tapeY+34, width: wBox, height: 23, rx: 4,
+        fill: bg, stroke: border, 'stroke-width': 1.6
+      }));
+      
+      const valStr = wBox < 44 ? `${res.x[k].toFixed(1)}` : `x${k}=${res.x[k].toFixed(2)}`;
+      const t = svgNode('text', {
+        x: midX, y: tapeY+49, 'text-anchor': 'middle', fill: fg,
+        'font-size': wBox < 48 ? '9.5' : '10.6', 'font-weight': 'bold', 'font-family': 'var(--font-mono)'
+      });
+      t.textContent = valStr;
+      if (isCanceled) t.setAttribute('text-decoration', 'line-through');
+      svg.appendChild(t);
+
+      if (showPolarity) {
+        const neededW = Math.max(26, roleTag.length * 6.4 + 8);
+        const tagW = Math.min(Math.max(wBox, 28), neededW);
+        svg.appendChild(svgNode('rect', {
+          x: midX - tagW/2, y: tapeY-17, width: tagW, height: 15, rx: 4, fill: pillBg
+        }));
+        const tt = svgNode('text', {
+          x: midX, y: tapeY-6, 'text-anchor': 'middle', fill: pillFg,
+          'font-size': '9.2', 'font-weight': 'bold', 'font-family': 'var(--font-mono)'
+        });
+        tt.textContent = roleTag;
+        svg.appendChild(tt);
+      }
+    }
+  }
+
+  // 绘制亚克力刻度尺与 d_k 读数胶囊
+  function drawRuler(cmToX, maxD, dArr, rulerY, res, emphasizeAll) {
+    const rStart = cmToX(0) - 18, rEnd = cmToX(maxD) + 26;
+
+    svg.appendChild(svgNode('rect', {
+      x: rStart, y: rulerY, width: rEnd - rStart, height: 38, rx: 5,
+      fill: 'url(#rulerBg)', stroke: '#eab308', 'stroke-width': 1.5
+    }));
+    svg.appendChild(svgNode('line', {
+      x1: rStart+2, y1: rulerY+2, x2: rEnd-2, y2: rulerY+2,
+      stroke: 'rgba(255,255,255,0.65)', 'stroke-width': 1.5
+    }));
+
+    const major = maxD > 72 ? 10 : 5;
+    for (let cm = 0; cm <= Math.ceil(maxD); cm++) {
+      const x = cmToX(cm);
+      const isMaj = cm % major === 0, isMid = cm % (major/2) === 0;
+      const th = isMaj ? 14 : (isMid ? 9.5 : 5.5);
+      svg.appendChild(svgNode('line', {
+        x1: x, y1: rulerY, x2: x, y2: rulerY + th,
+        stroke: '#713f12', 'stroke-width': isMaj ? 1.5 : 0.85
+      }));
+      if (isMaj) {
+        const n = svgNode('text', {
+          x, y: rulerY+25, 'text-anchor': 'middle', fill: '#422006',
+          'font-size': '10', 'font-weight': 'bold', 'font-family': 'var(--font-mono)'
+        });
+        n.textContent = cm;
+        svg.appendChild(n);
+      }
+    }
+
+    const layerGuides = svgNode('g');
+    const layerPills = svgNode('g');
+
+    for (let k = 0; k <= state.N; k++) {
+      const x = cmToX(dArr[k]);
+      const cW = res.dCoef[k];
+      const active = emphasizeAll || Math.abs(cW) > 1e-4;
+      const isTarget = k === state.errIdx;
+      const isErr = isTarget && Math.abs(state.errCm) > 0.001;
+
+      const rowY = (k % 2 === 0) ? (rulerY + 46) : (rulerY + 79);
+      const pillW = 64, pillH = 26;
+      const boxX = k === 0 ? x - 6 : x;
+
+      const stroke = isErr ? '#f43f5e' : (isTarget ? '#fbbf24' : (active ? '#38bdf8' : '#475569'));
+
+      layerGuides.appendChild(svgNode('line', {
+        x1: x, y1: rulerY-14, x2: x, y2: rowY,
+        stroke, 'stroke-width': (active || isTarget) ? 1.6 : 1,
+        'stroke-dasharray': active ? '3 2' : '2 3',
+        opacity: (active || isTarget) ? 0.92 : 0.42
+      }));
+
+      const g = svgNode('g', { class: 'svg-clickable' });
+      g.addEventListener('click', () => { state.errIdx = k; syncErrDropdown(); render(); });
+
+      g.appendChild(svgNode('rect', {
+        x: boxX - pillW/2, y: rowY, width: pillW, height: pillH, rx: 6,
+        fill: isErr ? 'rgba(136,19,55,0.95)' : (active ? 'rgba(15,23,42,0.96)' : 'rgba(15,23,42,0.72)'),
+        stroke, 'stroke-width': isTarget ? 1.8 : 1.2
+      }));
+
+      const dTxt = svgNode('text', {
+        x: boxX, y: rowY+11.5, 'text-anchor': 'middle',
+        fill: isErr ? '#fda4af' : (active ? '#f8fafc' : '#64748b'),
+        'font-size': '9.8', 'font-weight': 'bold', 'font-family': 'var(--font-mono)'
+      });
+      dTxt.textContent = `d${k}=${dArr[k].toFixed(2)}`;
+      g.appendChild(dTxt);
+
+      const cTxt = svgNode('text', {
+        x: boxX, y: rowY+21.5, 'text-anchor': 'middle',
+        fill: Math.abs(cW) > 1e-4 ? (cW > 0 ? '#6ee7b7' : '#7dd3fc') : '#475569',
+        'font-size': '8.2', 'font-weight': 'bold', 'font-family': 'var(--font-mono)'
+      });
+      const cStr = Math.abs(cW) < 1e-4 ? '权重: 0' : `权重:${cW > 0 ? '+' : ''}${Number.isInteger(cW) ? cW : cW.toFixed(2)}`;
+      cTxt.textContent = cStr;
+      g.appendChild(cTxt);
+
+      layerPills.appendChild(g);
+    }
+
+    svg.appendChild(layerGuides);
+    svg.appendChild(layerPills);
+  }
+
+  // 绘制动态配对弧线（防重叠分层）
+  function drawArcs(cmToX, dArr, tapeY, res) {
+    const palette = ['#10b981', '#38bdf8', '#a78bfa', '#f472b6', '#fbbf24', '#fb7185', '#34d399'];
+    const total = res.pairs.length;
+    const yBase = tapeY - 19;
+
+    const arcLayer = svgNode('g');
+    const badgeLayer = svgNode('g');
+    svg.appendChild(arcLayer);
+    svg.appendChild(badgeLayer);
+
+    res.pairs.forEach((p, idx) => {
+      const timer = setTimeout(() => {
+        const x1 = (cmToX(dArr[p.i-1]) + cmToX(dArr[p.i])) / 2;
+        const x2 = (cmToX(dArr[p.j-1]) + cmToX(dArr[p.j])) / 2;
+        const midX = (x1 + x2) / 2;
+        const color = palette[idx % palette.length];
+
+        // 严格分层，确保文字与弧线互不遮挡
+        let apexY;
+        if (state.method === 'inward') {
+          apexY = 22 + idx * 27;
+        } else if (total <= 4) {
+          const stepH = total > 1 ? Math.min(27, 84 / (total - 1)) : 0;
+          apexY = 108 - idx * stepH;
+        } else {
+          const lane = idx % 3;
+          apexY = 110 - lane * 30;
+        }
+
+        const ctrlY = 2 * apexY - yBase;
+
+        const path = svgNode('path', {
+          d: `M ${x1} ${yBase} Q ${midX} ${ctrlY} ${x2} ${yBase}`,
+          fill: 'none', stroke: color, 'stroke-width': 2.5, filter: 'url(#glow)',
+          'stroke-dasharray': 950, 'stroke-dashoffset': 950
+        });
+        path.style.transition = 'stroke-dashoffset 0.5s cubic-bezier(0.22,1,0.36,1)';
+        arcLayer.appendChild(path);
+
+        requestAnimationFrame(() => path.setAttribute('stroke-dashoffset', '0'));
+
+        const badgeOffsetX = state.method === 'inward' ? (idx - (total-1)/2) * 36 : 0;
+        const bX = midX + badgeOffsetX;
+        const badgeW = 96;
+
+        badgeLayer.appendChild(svgNode('rect', {
+          x: bX - badgeW/2, y: apexY - 10, width: badgeW, height: 19, rx: 9.5,
+          fill: '#090e1c', stroke: color, 'stroke-width': 1.4
+        }));
+        
+        const txt = svgNode('text', {
+          x: bX, y: apexY + 3.5, 'text-anchor': 'middle', fill: color,
+          'font-size': '10.2', 'font-weight': 'bold', 'font-family': 'var(--font-mono)'
+        });
+        txt.textContent = `x${p.j}-x${p.i}=${p.span}aT²`;
+        badgeLayer.appendChild(txt);
+      }, idx * 100);
+      state.animTimers.push(timer);
+    });
+  }
+
+  function drawStep2Guide(cmToX, dArr, tapeY) {
+    const x0 = cmToX(dArr[0]), x1 = cmToX(dArr[1]), topY = 98;
+    svg.appendChild(svgNode('line', { x1: x0, y1: tapeY+2, x2: x0, y2: topY-8, stroke: '#10b981', 'stroke-width': 1.6, 'stroke-dasharray': '3 2' }));
+    svg.appendChild(svgNode('line', { x1: x1, y1: tapeY+2, x2: x1, y2: topY-8, stroke: '#10b981', 'stroke-width': 1.6, 'stroke-dasharray': '3 2' }));
+
+    for (let s = 0; s < 5; s++) {
+      const tA = s*0.02, tB = (s+1)*0.02;
+      const xa = cmToX(V0_CM*tA + 0.5*(TRUE_A*100)*tA*tA);
+      const xb = cmToX(V0_CM*tB + 0.5*(TRUE_A*100)*tB*tB);
+      svg.appendChild(svgNode('path', {
+        d: `M ${xa} ${tapeY+18} Q ${(xa+xb)/2} ${tapeY-8} ${xb} ${tapeY+18}`,
+        fill: 'none', stroke: '#f59e0b', 'stroke-width': 1.5
+      }));
+    }
+    svg.appendChild(svgNode('line', { x1: x0, y1: topY, x2: x1, y2: topY, stroke: '#10b981', 'stroke-width': 2.5 }));
+
+    const boxX = Math.max(x1 + 18, 250);
+    svg.appendChild(svgNode('rect', { x: boxX, y: 36, width: 650, height: 74, rx: 10, fill: 'rgba(15,23,42,0.94)', stroke: '#10b981', 'stroke-width': 1.5 }));
+    const t1 = svgNode('text', { x: boxX+16, y: 60, fill: '#6ee7b7', 'font-size': '13', 'font-weight': 'bold' });
+    t1.textContent = '✨ 阶段 2 · 计数点选取法则：舍弃开头密集点，每 5 个计时点取 1 个计数点';
+    svg.appendChild(t1);
+    const t2 = svgNode('text', { x: boxX+16, y: 82, fill: '#fde68a', 'font-size': '12', 'font-weight': 'bold' });
+    t2.textContent = '⚠️ 高频易错点：相邻两计数点（如 0 与 1）之间包含 5 个时间间隔，但中间只有 4 个打点！';
+    svg.appendChild(t2);
+    const t3 = svgNode('text', { x: boxX+16, y: 100, fill: '#cbd5e1', 'font-size': '11.5', 'font-family': 'var(--font-mono)' });
+    t3.textContent = '计数周期计算式：T = 5 × T₀ = 5 × 0.02s = 0.10s  （从而 T² = 0.01 s²）';
+    svg.appendChild(t3);
+  }
+
+  function drawStep3Guide(cmToX, dArr, tapeY) {
+    const x0 = cmToX(dArr[0]);
+    svg.appendChild(svgNode('line', { x1: x0, y1: 28, x2: x0, y2: tapeY, stroke: '#fbbf24', 'stroke-width': 2, 'stroke-dasharray': '4 2' }));
+
+    for (let k = 1; k <= Math.min(state.N, 4); k++) {
+      const xk = cmToX(dArr[k]), yRow = 152 - k * 26;
+      svg.appendChild(svgNode('line', { x1: x0, y1: yRow, x2: xk, y2: yRow, stroke: '#38bdf8', 'stroke-width': 1.8 }));
+      svg.appendChild(svgNode('line', { x1: xk, y1: yRow-4, x2: xk, y2: tapeY+2, stroke: 'rgba(56,189,248,0.45)', 'stroke-width': 1.2, 'stroke-dasharray': '2 2' }));
+      const lbl = svgNode('text', { x: (x0+xk)/2, y: yRow-5, 'text-anchor': 'middle', fill: '#7dd3fc', 'font-size': '10.5', 'font-weight': 'bold', 'font-family': 'var(--font-mono)' });
+      lbl.textContent = `累计读数 d${k} = ${dArr[k].toFixed(2)} cm`;
+      svg.appendChild(lbl);
+    }
+
+    svg.appendChild(svgNode('rect', { x: 540, y: 26, width: 540, height: 68, rx: 10, fill: 'rgba(15,23,42,0.94)', stroke: '#fbbf24', 'stroke-width': 1.5 }));
+    const p1 = svgNode('text', { x: 556, y: 49, fill: '#fbbf24', 'font-size': '12.5', 'font-weight': 'bold' });
+    p1.textContent = '📏 阶段 3 · 为什么要“通尺一次读数”而不是“分段移动尺子量 xₖ”？';
+    svg.appendChild(p1);
+    const p2 = svgNode('text', { x: 556, y: 69, fill: '#e2e8f0', 'font-size': '11.5' });
+    p2.textContent = '将毫米刻度尺零刻度线对齐起点 0，一次性读出各点累计刻度 d₁ ~ dₙ，再由 xₖ = dₖ - dₖ₋₁ 求分段位移，';
+    svg.appendChild(p2);
+    const p3 = svgNode('text', { x: 556, y: 85, fill: '#6ee7b7', 'font-size': '11.5', 'font-weight': 'bold' });
+    p3.textContent = '不仅彻底消除了多次挪动尺子的对齐累加误差，还能在逐差法中让中间点读数误差自动抵消！';
+    svg.appendChild(p3);
+  }
+
+  function runAnimStep1(tapeY, tapeH, maxD) {
+    const mask = svgNode('rect', { x: 64, y: tapeY+2, width: 1030, height: tapeH-4, fill: 'url(#tapeBg)' });
+    svg.appendChild(mask);
+
+    const banner = svgNode('g');
+    banner.appendChild(svgNode('rect', { x: 240, y: 42, width: 640, height: 54, rx: 12, fill: 'rgba(15,23,42,0.92)', stroke: '#38bdf8', 'stroke-width': 1.5 }));
+    const b1 = svgNode('text', { x: 560, y: 65, 'text-anchor': 'middle', fill: '#38bdf8', 'font-size': '13', 'font-weight': 'bold' });
+    b1.textContent = '⚡ 阶段 1 · 实验操作核心规范：先接通 50Hz 交流电源，待振针稳定后再释放小车';
+    banner.appendChild(b1);
+    const b2 = svgNode('text', { x: 560, y: 85, 'text-anchor': 'middle', fill: '#cbd5e1', 'font-size': '11.5', 'font-family': 'var(--font-mono)' });
+    b2.textContent = `打点周期 T₀ = 1/f = 0.02s | 小车向右做匀加速直线运动 (a = 2.00 m/s²)`;
+    banner.appendChild(b2);
+    svg.appendChild(banner);
+
+    const cartG = svgNode('g');
+    cartG.appendChild(svgNode('rect', { x: 0, y: tapeY-38, width: 64, height: 24, rx: 6, fill: '#0ea5e9', stroke: '#e0f2fe', 'stroke-width': 1.5 }));
+    cartG.appendChild(svgNode('circle', { cx: 14, cy: tapeY-12, r: 5, fill: '#334155', stroke: '#94a3b8', 'stroke-width': 1.5 }));
+    cartG.appendChild(svgNode('circle', { cx: 50, cy: tapeY-12, r: 5, fill: '#334155', stroke: '#94a3b8', 'stroke-width': 1.5 }));
+    const ct = svgNode('text', { x: 32, y: tapeY-22, 'text-anchor': 'middle', fill: '#082f49', 'font-size': '10', 'font-weight': 'bold' });
+    ct.textContent = '实验小车 →';
+    cartG.appendChild(ct);
+    svg.appendChild(cartG);
+
+    let offset = 0;
+    function tick() {
+      offset += 15;
+      const curX = Math.min(1030, offset);
+      mask.setAttribute('x', 64 + curX);
+      mask.setAttribute('width', Math.max(0, 1030 - curX));
+      cartG.setAttribute('transform', `translate(${Math.min(1020, 64 + curX)}, 0)`);
+      if (offset < 1030) state.rafId = requestAnimationFrame(tick);
+    }
+    state.rafId = requestAnimationFrame(tick);
+  }
+
+  function renderLoupe(dArr, idealD, res) {
+    loupeSvg.innerHTML = '';
+    const k = state.errIdx;
+    const trueCm = idealD[k], readCm = dArr[k], errMm = state.errCm * 10;
+    const cW = res.dCoef[k];
+
+    const info = svgNode('text', { x: 12, y: 24, fill: '#fbbf24', 'font-size': '12', 'font-weight': 'bold' });
+    info.textContent = `🔍 计数点 ${k} 微距视野 (10×)`;
+    loupeSvg.appendChild(info);
+
+    const sub = svgNode('text', { x: 12, y: 46, fill: Math.abs(cW) > 1e-4 ? '#6ee7b7' : '#94a3b8', 'font-size': '11', 'font-family': 'var(--font-mono)' });
+    sub.textContent = `真值:${trueCm.toFixed(2)}cm → 读数:${readCm.toFixed(2)}cm`;
+    loupeSvg.appendChild(sub);
+
+    const rX = 205, rW = 304, rY = 26;
+    loupeSvg.appendChild(svgNode('rect', { x: rX, y: rY, width: rW, height: 26, rx: 4, fill: 'rgba(250,204,21,0.88)', stroke: '#eab308' }));
+    
+    const cx = rX + rW/2, pxPerMm = 52, baseMm = Math.round(trueCm * 10);
+    for (let m = baseMm - 3; m <= baseMm + 3; m++) {
+      const dx = (m - trueCm * 10) * pxPerMm;
+      const tx = cx + dx;
+      if (tx < rX + 8 || tx > rX + rW - 8) continue;
+      const isCm = m % 10 === 0, isHalf = m % 5 === 0;
+      const th = isCm ? 13 : (isHalf ? 9 : 6);
+      loupeSvg.appendChild(svgNode('line', { x1: tx, y1: rY, x2: tx, y2: rY + th, stroke: '#422006', 'stroke-width': isCm ? 1.6 : 1 }));
+      const lbl = svgNode('text', { x: tx, y: rY+22, 'text-anchor': 'middle', fill: '#422006', 'font-size': '9', 'font-weight': 'bold', 'font-family': 'var(--font-mono)' });
+      lbl.textContent = (m / 10).toFixed(1);
+      loupeSvg.appendChild(lbl);
+    }
+
+    loupeSvg.appendChild(svgNode('line', { x1: cx, y1: 8, x2: cx, y2: rY+14, stroke: '#10b981', 'stroke-width': 1.6, 'stroke-dasharray': '2 2' }));
+    loupeSvg.appendChild(svgNode('circle', { cx, cy: 15, r: 3.5, fill: '#10b981' }));
+
+    const readPx = Math.max(rX + 10, Math.min(rX + rW - 10, cx + errMm * pxPerMm));
+    loupeSvg.appendChild(svgNode('line', { x1: readPx, y1: 6, x2: readPx, y2: rY+16, stroke: Math.abs(errMm) > 0.01 ? '#f43f5e' : '#38bdf8', 'stroke-width': 2.2 }));
+    loupeSvg.appendChild(svgNode('circle', { cx: readPx, cy: 15, r: 4, fill: Math.abs(errMm) > 0.01 ? '#f43f5e' : '#38bdf8' }));
+  }
+
+  function updateMathPanel(res, dArr) {
+    const N = state.N, m = state.method;
+    const utilPct = Math.round((res.valid / N) * 100);
+
+    document.getElementById('cardUtil').style.setProperty('--stat-color', res.valid === N ? '#10b981' : '#f43f5e');
+    document.getElementById('valUtil').textContent = `${res.valid} / ${N}`;
+    document.getElementById('subUtil').textContent = res.valid === N ? '全部数据参与决定结果' : `丢失 ${N - res.valid} 段数据`;
+
+    const waste = res.cancel + res.unused;
+    document.getElementById('cardWaste').style.setProperty('--stat-color', waste === 0 ? '#10b981' : '#f43f5e');
+    document.getElementById('valWaste').textContent = waste === 0 ? '0' : `${waste}`;
+    document.getElementById('subWaste').textContent = `抵消 ${res.cancel} / 闲置 ${res.unused}`;
+
+    const isMaxSnr = Math.abs(res.denom - res.maxIdeal) < 1e-4;
+    document.getElementById('cardSnr').style.setProperty('--stat-color', isMaxSnr ? '#0ea5e9' : '#f59e0b');
+    document.getElementById('valSnr').textContent = `${res.denom} T²`;
+    document.getElementById('subSnr').textContent = isMaxSnr ? '达到理论最大跨度' : `最大可能 ${res.maxIdeal}T²`;
+
+    const errPct = ((res.aVal - TRUE_A) / TRUE_A) * 100;
+    document.getElementById('cardAcc').style.setProperty('--stat-color', Math.abs(errPct) < 1.5 ? '#10b981' : '#f43f5e');
+    document.getElementById('valAcc').textContent = `${res.aVal.toFixed(3)}`;
+    document.getElementById('subAcc').textContent = `误差 ${errPct >= 0 ? '+' : ''}${errPct.toFixed(2)}% · 敏感度 ${res.sensNorm.toFixed(2)}`;
+
+    document.getElementById('pairCountHint').textContent = `共 ${res.pairs.length} 组`;
+    
+    // 数学分式排版
+    if (m === 'inward') {
+      document.getElementById('mathStep1').innerHTML = res.pairs.map((p, i) => 
+        `<span>a<sub>${i+1}</sub> = <span class="fraction"><span class="f-num">x<sub>${p.j}</sub> - x<sub>${p.i}</sub></span><span class="f-den">${p.span}T²</span></span></span>`
+      ).join(' ， ');
+    } else {
+      document.getElementById('mathStep1').innerHTML = res.pairs.map(p => 
+        `<span class="chip" style="background:rgba(30,41,59,0.9); border-color:#475569;">(x<sub>${p.j}</sub> - x<sub>${p.i}</sub>) = ${p.span}aT²</span>`
+      ).join(' + ');
+    }
+
+    if (res.cancel > 0 && res.unused > 0) document.getElementById('cancelHint').textContent = `⚠️ 抵消 ${res.cancel} 段，闲置 ${res.unused} 段`;
+    else if (res.cancel > 0) document.getElementById('cancelHint').textContent = `⚠️ 发生 ${res.cancel} 段抵消`;
+    else if (res.unused > 0) document.getElementById('cancelHint').textContent = `⚠️ 有 ${res.unused} 段落单闲置`;
+    else document.getElementById('cancelHint').textContent = '✅ 零抵消零闲置';
+
+    const chips = [], keptP = [], keptN = [];
+    for (let k = 1; k <= N; k++) {
+      const touched = res.pos[k] + res.neg[k] > 0, w = res.net[k];
+      if (touched && Math.abs(w) < 1e-5) chips.push(`<span class="chip chip-cancel">+x<sub>${k}</sub> - x<sub>${k}</sub> = 0</span>`);
+      else if (w > 0) { const c = fmtCoef(w); chips.push(`<span class="chip chip-pos">+${c}x<sub>${k}</sub></span>`); keptP.push(`${c}x<sub>${k}</sub>`); }
+      else if (w < 0) { const c = fmtCoef(w); chips.push(`<span class="chip chip-neg">-${c}x<sub>${k}</sub></span>`); keptN.push(`${c}x<sub>${k}</sub>`); }
+      else chips.push(`<span class="chip chip-unused">x<sub>${k}</sub> 落单</span>`);
+    }
+    document.getElementById('mathStep2').innerHTML = chips.join(' ');
+
+    const posStr = keptP.length > 1 ? `(${keptP.join(' + ')})` : (keptP[0] || '0');
+    const negStr = keptN.length > 1 ? `(${keptN.join(' + ')})` : (keptN[0] || '0');
+    
+    const dTerms = [];
+    for (let k = 0; k <= N; k++) {
+      const c = res.dCoef[k];
+      if (Math.abs(c) > 1e-4) {
+        const sign = c > 0 ? (dTerms.length === 0 ? '' : '+ ') : '- ';
+        const cStr = fmtCoef(c);
+        const color = Math.abs(c) > 1.5 ? '#fbbf24' : (c > 0 ? '#6ee7b7' : '#7dd3fc');
+        dTerms.push(`<span style="color:${color}; font-weight:bold;">${sign}${cStr}d<sub>${k}</sub></span>`);
+      }
+    }
+
+    document.getElementById('mathStep3').innerHTML = `
+      <span>a = </span>
+      <span class="fraction">
+        <span class="f-num"><span style="color:#6ee7b7">${posStr}</span> - <span style="color:#7dd3fc">${negStr}</span></span>
+        <span class="f-den">${res.denom} T²</span>
+      </span>
+      <span> = </span>
+      <span class="fraction">
+        <span class="f-num">${dTerms.join(' ')}</span>
+        <span class="f-den">${res.denom} T²</span>
+      </span>
+      <span> = <b style="color:#38bdf8; font-family:var(--font-mono); font-style:normal;">${res.aVal.toFixed(3)} m/s²</b></span>
+    `;
+
+    const mat = document.getElementById('dCoeffMatrix');
+    mat.innerHTML = '';
+    for (let k = 0; k <= N; k++) {
+      const c = res.dCoef[k], active = Math.abs(c) > 1e-4;
+      const cell = document.createElement('div');
+      cell.className = `matrix-cell ${k === state.errIdx ? 'err-active' : ''}`;
+      cell.innerHTML = `
+        <div style="color:${k === state.errIdx ? '#fda4af' : '#94a3b8'}; font-weight:700;">d<sub>${k}</sub>=${dArr[k].toFixed(1)}</div>
+        <div style="color:${active ? (Math.abs(c) > 1.5 ? '#fbbf24' : '#6ee7b7') : '#475569'}; font-weight:800; margin-top:2px;">
+          系数 ${active ? `${c > 0 ? '+' : ''}${Number.isInteger(c) ? c : c.toFixed(2)}` : '0'}
+        </div>
+      `;
+      cell.addEventListener('click', () => { state.errIdx = k; syncErrDropdown(); render(); });
+      mat.appendChild(cell);
+    }
+
+    const diag = document.getElementById('diagnosisBox'), badge = document.getElementById('verdictBadge');
+    
+    if (N % 2 === 1 && (m === 'half' || m === 'skip')) {
+      diag.className = 'diagnosis diag-warn';
+      badge.textContent = `⚠️ 奇数段困境 (N=${N})`;
+      badge.style.cssText = 'background:rgba(245,158,11,0.2); color:#fde68a; border:1px solid rgba(245,158,11,0.5);';
+      const mid = (N + 1) / 2;
+      diag.innerHTML = `<b>🔍 为什么实验规范要求选取偶数段（4、6、8 段）？</b><br>• 若对半重叠配对：正中间第 ${mid} 段既做被减数又做减数，发生 <b>+x<sub>${mid}</sub> - x<sub>${mid}</sub> = 0 抵消</b>；<br>• 若抽心舍中：直接跳过第 ${mid} 段，<b>x<sub>${mid}</sub> 落单闲置</b>。<br>👉 无论哪种方式，中间段净权重永远为 0，必然浪费 1 段数据！`;
+    } else if (N % 2 === 0 && m === 'half') {
+      diag.className = 'diagnosis diag-opt';
+      badge.textContent = '★ 标准最优方案';
+      badge.style.cssText = 'background:rgba(16,185,129,0.15); color:#6ee7b7; border:1px solid rgba(16,185,129,0.3);';
+      diag.innerHTML = `<b>✅ 偶数段配合对半逐差法，实现三大物理最优：</b><br>1. 100% 数据有效利用：零抵消、零闲置。<br>2. 最大化跨度分母：达到理论极限 <b>${res.denom}T²</b>。<br>3. 刻度尺通测抵消：化简后仅剩 <b>d<sub>${N}</sub> - 2d<sub>${N/2}</sub> + d<sub>0</sub></b>，中间点读数误差自动抵消！`;
+    } else if (m === 'skip') {
+      diag.className = 'diagnosis diag-err';
+      badge.textContent = '⚠️ 对照：人为舍段';
+      badge.style.cssText = 'background:rgba(244,63,94,0.2); color:#fda4af; border:1px solid rgba(244,63,94,0.5);';
+      diag.innerHTML = `<b>❌ 在偶数段（N=${N}）下人为跳过中间段属于画蛇添足：</b><br>白白闲置了 ${res.unused} 段有效测量数据，且分母跨度从 ${res.maxIdeal}T² 缩水为 ${res.denom}T²。`;
+    } else if (m === 'adj') {
+      diag.className = 'diagnosis diag-err';
+      badge.textContent = '❌ 典型错解：邻差法';
+      badge.style.cssText = 'background:rgba(244,63,94,0.2); color:#fda4af; border:1px solid rgba(244,63,94,0.5);';
+      diag.innerHTML = `<b>❌ 邻差法陷阱：连续求相邻位移差再取平均会发生灾难性的裂项相消！</b><br>中间 <b>${res.cancel} 段数据 (+x<sub>k</sub> - x<sub>k</sub> = 0) 全部抵消</b>，最终算式退化为仅由首尾两段决定，浪费了中间所有实验数据！`;
+    } else if (m === 'step2') {
+      diag.className = 'diagnosis diag-err';
+      badge.textContent = '⚠️ 跨 2 段重叠配对';
+      badge.style.cssText = 'background:rgba(244,63,94,0.2); color:#fda4af; border:1px solid rgba(244,63,94,0.5);';
+      diag.innerHTML = `<b>⚠️ 跨 2 段配对未按 N/2 对半划分：</b><br>导致 <b>${res.cancel} 段发生正负相消</b>，分母跨度仅为 ${res.denom}T²（小于最优值 ${res.maxIdeal}T²），抗读数误差能力明显下降。`;
+    } else if (m === 'alt') {
+      diag.className = 'diagnosis diag-err';
+      badge.textContent = '⚠️ 奇偶交错（短基线）';
+      badge.style.cssText = 'background:rgba(244,63,94,0.2); color:#fda4af; border:1px solid rgba(244,63,94,0.5);';
+      diag.innerHTML = `<b>⚠️ 奇偶交错配对虽然没有抵消中间段，但每组跨度仅有 1T²：</b><br>总分母缩水至 <b>${res.denom}T²</b>（仅为最优的 ${Math.round(res.denom/res.maxIdeal*100)}%），且内部多个刻度点误差被成倍放大。`;
+    } else if (m === 'inward') {
+      diag.className = 'diagnosis diag-err';
+      badge.textContent = '⚠️ 对称内缩（等权平均）';
+      badge.style.cssText = 'background:rgba(244,63,94,0.2); color:#fda4af; border:1px solid rgba(244,63,94,0.5);';
+      diag.innerHTML = `<b>⚠️ 对称内缩法将长跨度与短跨度差值赋予相同权重：</b><br>由于最内层配对跨度极小（分母 1T²），读数误差权重被严重放大，整体抗干扰能力不及标准对半逐差法。`;
+    }
+  }
+
+  function renderLeaderboard(N, dArr) {
+    const configs = [
+      { id: 'half', name: '✅ 对半逐差法（标准方案）', color: '#10b981' },
+      { id: 'skip', name: '对照：抽心舍中法', color: '#38bdf8' },
+      { id: 'adj', name: '对照：邻差法', color: '#f43f5e' },
+      { id: 'step2', name: '对照：跨 2 段配对', color: '#fb923c' },
+      { id: 'alt', name: '对照：奇偶交错', color: '#eab308' },
+      { id: 'inward', name: '对照：对称内缩', color: '#c084fc' }
+    ];
+    
+    const box = document.getElementById('leaderboardContainer');
+    box.innerHTML = '';
+
+    configs.forEach(cfg => {
+      const r = evaluateAlgorithm(N, cfg.id, dArr);
+      const errPct = ((r.aVal - TRUE_A) / TRUE_A) * 100;
+      const snrRatio = Math.min(100, Math.round((r.denom / r.maxIdeal) * 100));
+      const errBarW = Math.min(100, Math.max(3, Math.abs(errPct) * 7.5));
+
+      const row = document.createElement('div');
+      row.className = `lb-item ${state.method === cfg.id ? 'active' : ''}`;
+      row.innerHTML = `
+        <div class="lb-head">
+          <span class="lb-name" style="color:${cfg.color}">${cfg.name} <span style="font-size:0.72rem; color:#94a3b8; font-weight:400;">(有效 ${r.valid}/${N})</span></span>
+          <span class="lb-val" style="color:${Math.abs(errPct) < 1.5 ? '#6ee7b7' : '#fda4af'}">a = ${r.aVal.toFixed(3)} (${errPct >= 0 ? '+' : ''}${errPct.toFixed(2)}%)</span>
+        </div>
+        <div class="lb-bars">
+          <div class="lb-bar-box">
+            <span>跨度 ${r.denom}T²</span>
+            <div class="lb-bar-track"><div class="lb-bar-fill" style="width:${snrRatio}%; background:#38bdf8;"></div></div>
+          </div>
+          <div class="lb-bar-box">
+            <span>当前偏移</span>
+            <div class="lb-bar-track"><div class="lb-bar-fill" style="width:${errBarW}%; background:${Math.abs(errPct) < 1.5 ? '#10b981' : '#f43f5e'};"></div></div>
+          </div>
+        </div>
+      `;
+      row.addEventListener('click', () => {
+        stopTour(); state.wf = 4; state.method = cfg.id;
+        syncUI(); render();
+      });
+      box.appendChild(row);
+    });
+  }
+
+  function syncUI() {
+    document.querySelectorAll('#workflowNav .step-btn').forEach(el => el.classList.toggle('active', parseInt(el.dataset.wf) === state.wf));
+    
+    document.querySelectorAll('.control-panel [data-n]').forEach(el => {
+      el.classList.remove('active-blue', 'active-amber');
+      if (parseInt(el.dataset.n) === state.N) {
+        el.classList.add(el.dataset.odd ? 'active-amber' : 'active-blue');
+      }
+    });
+
+    document.querySelectorAll('.control-panel [data-m]').forEach(el => {
+      el.classList.remove('active-green', 'active-red');
+      if (el.dataset.m === state.method) {
+        el.classList.add(state.method === 'half' && state.N % 2 === 0 ? 'active-green' : 'active-red');
+      }
+    });
+  }
+
+  function stopTour() {
+    if (state.tourTimer) clearInterval(state.tourTimer);
+    state.tourTimer = null;
+    const btn = document.getElementById('autoTourBtn');
+    btn.classList.remove('playing');
+    btn.textContent = '▶ 自动巡航演示全流程';
+  }
+
+  function startTour() {
+    const btn = document.getElementById('autoTourBtn');
+    btn.classList.add('playing');
+    btn.textContent = '⏹ 停止自动巡航';
+    
+    const seq = [
+      { wf: 1, N: 6, method: 'half' }, { wf: 2, N: 6, method: 'half' },
+      { wf: 3, N: 6, method: 'half' }, { wf: 4, N: 6, method: 'half' },
+      { wf: 4, N: 6, method: 'adj' }, { wf: 4, N: 6, method: 'step2' },
+      { wf: 4, N: 6, method: 'alt' }, { wf: 4, N: 6, method: 'inward' },
+      { wf: 4, N: 5, method: 'half' }, { wf: 4, N: 5, method: 'skip' },
+      { wf: 4, N: 6, method: 'half' }
+    ];
+    let idx = 0;
+    
+    const frame = () => {
+      const s = seq[idx];
+      state.wf = s.wf; state.N = s.N; state.method = s.method;
+      syncErrDropdown(); syncUI(); render();
+      idx = (idx + 1) % seq.length;
+    };
+    frame();
+    state.tourTimer = setInterval(frame, 3400);
+  }
+
+  // 绑定事件
+  document.querySelectorAll('#workflowNav .step-btn').forEach(el => {
+    el.addEventListener('click', () => { stopTour(); state.wf = parseInt(el.dataset.wf); syncUI(); render(); });
+  });
+  document.querySelectorAll('.control-panel [data-n]').forEach(el => {
+    el.addEventListener('click', () => { stopTour(); state.N = parseInt(el.dataset.n); syncErrDropdown(); syncUI(); render(); });
+  });
+  document.querySelectorAll('.control-panel [data-m]').forEach(el => {
+    el.addEventListener('click', () => { stopTour(); state.wf = 4; state.method = el.dataset.m; syncUI(); render(); });
+  });
+  document.getElementById('replayAnimBtn').addEventListener('click', render);
+  document.getElementById('autoTourBtn').addEventListener('click', () => {
+    if (state.tourTimer) stopTour(); else startTour();
+  });
+  document.getElementById('errPointSelect').addEventListener('change', e => {
+    state.errIdx = parseInt(e.target.value); render();
+  });
+
+  const errR = document.getElementById('errRange'), errT = document.getElementById('errBadgeText');
+  function updErr() {
+    const s = state.errCm >= 0 ? '+' : '';
+    errT.textContent = `${s}${state.errCm.toFixed(2)} cm (${s}${(state.errCm * 10).toFixed(1)} mm)`;
+  }
+  errR.addEventListener('input', () => { state.errCm = parseFloat(errR.value); updErr(); render(); });
+  document.getElementById('sampleErrBtn').addEventListener('click', () => { state.errCm = 0.08; errR.value = '0.08'; updErr(); render(); });
+  document.getElementById('resetErrBtn').addEventListener('click', () => { state.errCm = 0; errR.value = '0'; updErr(); render(); });
+
+  window.addEventListener('keydown', e => {
+    if (['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+    if (e.key >= '1' && e.key <= '4') {
+      stopTour(); state.wf = parseInt(e.key); syncUI(); render();
+    } else if (e.key === 'ArrowRight') {
+      stopTour(); state.wf = 4;
+      const i = METHOD_LIST.indexOf(state.method);
+      state.method = METHOD_LIST[(i + 1) % METHOD_LIST.length]; syncUI(); render();
+    } else if (e.key === 'ArrowLeft') {
+      stopTour(); state.wf = 4;
+      const i = METHOD_LIST.indexOf(state.method);
+      state.method = METHOD_LIST[(i - 1 + METHOD_LIST.length) % METHOD_LIST.length]; syncUI(); render();
+    } else if (e.key === ' ') {
+      e.preventDefault(); render();
+    }
+  });
+
+  // 初始化
+  syncErrDropdown();
+  syncUI();
+  render();
+</script>
+</body>
+</html>

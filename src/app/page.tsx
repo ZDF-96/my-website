@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { GitBranch, Mail, Book, FileText, Presentation, Users, Info, Sparkles, ArrowRight, Orbit, BookOpen, Download, Bot, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
+import GlobalSearchLauncher from '@/components/GlobalSearchLauncher';
 
 // ==========================================
 // TypeScript 接口定义
@@ -21,6 +22,23 @@ interface ResourceItem {
   title: string;
   link: string;
   category: string;
+}
+
+interface CatalogItem {
+  id: string;
+  slug: string;
+  title: string;
+  kind: '讲义' | '随笔' | '笔记' | '仿真';
+  category: string;
+  date: string;
+  order: number;
+  href: string;
+  excerpt: string;
+}
+
+interface CatalogSectionProps {
+  items: CatalogItem[];
+  loading: boolean;
 }
 
 // ==========================================
@@ -41,12 +59,25 @@ const LABELS = ['理论物理', '粒子物理', '中医爱好者', '易经爱好
 // ==========================================
 // UI 通用组件库
 // ==========================================
-const SectionHeader = ({ title, subtitle }: { title: string, subtitle: string }) => (
+const SectionHeader = ({ title, subtitle }: { title: string; subtitle: string }) => (
   <div className="flex items-center gap-4 mb-8 md:mb-10 w-full min-w-0">
     <div className="w-1.5 h-8 shrink-0 bg-gradient-to-b from-cyan-400 to-blue-600 rounded-full shadow-[0_0_10px_rgba(34,211,238,0.5)]" />
     <h2 className="text-2xl md:text-3xl font-bold text-white tracking-wide flex items-baseline gap-2 truncate">
-      {title} <span className="text-sm md:text-lg text-white/30 font-light font-mono shrink-0">{subtitle}</span>
+      {title} <span className="text-sm md:text-lg text-white/45 font-light font-mono shrink-0">{subtitle}</span>
     </h2>
+  </div>
+);
+
+const CatalogLoadingState = () => (
+  <div className="flex flex-col items-center justify-center h-40 md:h-64 text-cyan-400/50 font-mono text-xs md:text-sm gap-4 bg-white/[0.01] rounded-2xl border border-white/[0.05] w-full min-w-0">
+    <Orbit size={28} className="animate-spin text-cyan-400/60" />
+    <span className="animate-pulse tracking-[0.2em] uppercase">Syncing Catalog...</span>
+  </div>
+);
+
+const CatalogEmptyState = ({ text }: { text: string }) => (
+  <div className="flex items-center justify-center h-40 md:h-64 text-white/35 font-mono text-xs md:text-sm border border-dashed border-white/10 rounded-2xl bg-white/[0.01] w-full min-w-0">
+    {text}
   </div>
 );
 
@@ -55,6 +86,8 @@ const SectionHeader = ({ title, subtitle }: { title: string, subtitle: string })
 // ==========================================
 export default function AcademicPortal() {
   const [activeTab, setActiveTab] = useState('home');
+  const [catalogItems, setCatalogItems] = useState<CatalogItem[]>([]);
+  const [catalogLoading, setCatalogLoading] = useState(true);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -63,25 +96,62 @@ export default function AcademicPortal() {
     }
   }, [activeTab]);
 
+  useEffect(() => {
+    let cancelled = false;
+
+    fetch('/api/search/catalog', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : []))
+      .then((data: unknown) => {
+        if (!cancelled && Array.isArray(data)) {
+          setCatalogItems(data as CatalogItem[]);
+        }
+      })
+      .catch((err) => {
+        console.error('Failed to fetch markdown catalog:', err);
+      })
+      .finally(() => {
+        if (!cancelled) setCatalogLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const essays = useMemo(
+    () => catalogItems.filter((item) => item.kind === '随笔'),
+    [catalogItems]
+  );
+
+  const notes = useMemo(
+    () => catalogItems.filter((item) => item.kind === '笔记'),
+    [catalogItems]
+  );
+
+  const courses = useMemo(
+    () => catalogItems.filter((item) => item.kind === '讲义'),
+    [catalogItems]
+  );
+
   return (
     // 强制使用 fixed inset-0 锁定屏幕四周，从物理层面杜绝页面级水平滑动
-    <div className="flex flex-col md:flex-row fixed inset-0 w-full h-full bg-[#030305] text-white overflow-hidden font-sans selection:bg-cyan-500/30">
+    <div className="flex flex-col md:flex-row fixed inset-0 w-full h-full bg-[#07111f] text-slate-100 overflow-hidden font-sans selection:bg-cyan-500/30">
       
       {/* 🌌 全局背景 */}
-      <div className="absolute inset-0 z-0 pointer-events-none bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-cyan-900/15 via-[#030305] to-[#030305]" />
-      <div className="absolute inset-0 z-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-10 mix-blend-overlay pointer-events-none" />
+      <div className="absolute inset-0 z-0 pointer-events-none bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-cyan-900/10 via-[#07111f] to-[#07111f]" />
+      <div className="site-grid-overlay absolute inset-0 z-0 opacity-40 pointer-events-none" />
 
       {/* ========================================== */}
       {/* 左侧信息栏 */}
       {/* ========================================== */}
-      <aside className="relative z-20 w-full md:w-72 h-auto max-h-[35vh] md:max-h-full md:h-full shrink-0 flex flex-col bg-[#050508]/60 backdrop-blur-2xl border-b md:border-b-0 md:border-r border-white/[0.05] p-4 md:p-8 shadow-[4px_0_30px_rgba(0,0,0,0.6)] overflow-y-auto overflow-x-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden min-w-0">
+      <aside className="relative z-20 w-full md:w-72 h-auto max-h-[35vh] md:max-h-full md:h-full shrink-0 flex flex-col bg-[#08111f]/85 backdrop-blur-2xl border-b md:border-b-0 md:border-r border-white/[0.08] p-4 md:p-8 shadow-[4px_0_30px_rgba(0,0,0,0.45)] overflow-y-auto overflow-x-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden min-w-0">
         
         <QuantumParticles />
 
         <div className="flex flex-col items-center mt-2 md:mt-6 space-y-3 md:space-y-5 relative z-10 w-full min-w-0">
           <div className="relative group cursor-pointer p-1 shrink-0">
             <div className="absolute inset-0 bg-gradient-to-tr from-cyan-500 to-blue-600 rounded-full blur-[10px] opacity-40 group-hover:opacity-80 transition duration-700 animate-pulse" />
-            <img 
+            <img
               src="/avatar.jpg" 
               alt="吴 涛" 
               className="relative w-14 h-14 md:w-28 md:h-28 rounded-full object-cover border-2 border-[#050508] group-hover:border-cyan-400/50 transition-colors duration-500 z-10"
@@ -129,14 +199,16 @@ export default function AcademicPortal() {
       {/* ========================================== */}
       <main className="relative z-10 flex-1 min-w-0 w-full flex flex-col h-full overflow-hidden">
         
-        <iframe 
-          src="/contentbj.html" 
-          className="absolute inset-0 w-full h-full border-none z-0 pointer-events-none opacity-50" 
-          title="Custom Background"
-          aria-hidden="true"
-        />
+        {activeTab === 'home' && (
+          <iframe
+            src="/contentbj.html"
+            className="site-home-frame absolute inset-0 w-full h-full border-none z-0 pointer-events-none"
+            title="Custom Background"
+            aria-hidden="true"
+          />
+        )}
 
-        <header className="relative z-30 shrink-0 w-full bg-[#030305]/60 md:bg-[#030305]/40 backdrop-blur-xl border-b border-white/[0.05] flex flex-col md:flex-row items-center">
+        <header className="relative z-30 shrink-0 w-full bg-[#07111f]/90 md:bg-[#07111f]/75 backdrop-blur-xl border-b border-white/[0.08] flex flex-col md:flex-row items-center">
           
           <div className="hidden md:flex items-center gap-3 shrink-0 pl-8 pr-6 border-r border-white/[0.05] h-16">
             <div className="w-2 h-2 rounded-full bg-cyan-400 shadow-[0_0_8px_rgba(34,211,238,0.8)] animate-pulse shrink-0" />
@@ -145,7 +217,7 @@ export default function AcademicPortal() {
 
           <nav className="w-full md:flex-1 flex flex-wrap items-center justify-center md:justify-start gap-1.5 md:gap-2 p-3 md:p-0 md:px-6 md:h-16">
             {NAV_ITEMS.map((item) => {
-              if (item.isLink) {
+              if (item.isLink && item.href) {
                 return (
                   <Link
                     key={item.id}
@@ -181,6 +253,7 @@ export default function AcademicPortal() {
                 </button>
               );
             })}
+            <GlobalSearchLauncher />
           </nav>
         </header>
 
@@ -191,16 +264,16 @@ export default function AcademicPortal() {
           <AnimatePresence mode="wait">
             <motion.div
               key={activeTab}
-              initial={{ opacity: 0, y: 15, filter: 'blur(10px)' }}
+              initial={{ opacity: 0, y: 8, filter: 'blur(4px)' }}
               animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-              exit={{ opacity: 0, y: -15, filter: 'blur(10px)' }}
-              transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }} 
+              exit={{ opacity: 0, y: -8, filter: 'blur(4px)' }}
+              transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
               className="p-4 sm:p-6 md:p-10 lg:p-12 max-w-[1600px] mx-auto w-full min-h-full flex flex-col overflow-x-hidden"
             >
               {activeTab === 'home' && <HomeContent onEnter={() => setActiveTab('notes')} />}
-              {activeTab === 'essays' && <EssaysContent />}
-              {activeTab === 'notes' && <NotesContent />}
-              {activeTab === 'teaching' && <TeachingContent />}
+              {activeTab === 'essays' && <EssaysContent items={essays} loading={catalogLoading} />}
+              {activeTab === 'notes' && <NotesContent items={notes} loading={catalogLoading} />}
+              {activeTab === 'teaching' && <TeachingContent items={courses} loading={catalogLoading} />}
               {activeTab === 'slides' && <SlidesContent />}
               {activeTab === 'about' && <AboutContent />}
             </motion.div>
@@ -232,19 +305,19 @@ function HomeContent({ onEnter }: HomeContentProps) {
         </div>
 
         <div className="text-center space-y-4 md:space-y-6 w-full break-words">
-          <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-7xl font-light tracking-wide text-white/90 leading-[1.3] md:leading-[1.3] w-full">
+          <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-7xl font-light tracking-[-0.02em] text-white/90 leading-[1.2] md:leading-[1.2] w-full">
             If the universe is the <br className="sm:hidden" />
             <span className="font-semibold text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 via-blue-200 to-cyan-100 drop-shadow-[0_0_15px_rgba(34,211,238,0.3)] inline-block">answer</span>, <br className="hidden sm:block" />
             what is the <span className="italic font-serif text-white/40 lowercase">question?</span>
           </h1>
-          <p className="text-[9px] sm:text-[10px] md:text-sm text-cyan-300/50 font-mono tracking-[0.2em] md:tracking-[0.5em] uppercase w-full">
+          <p className="text-[9px] sm:text-[10px] md:text-sm text-cyan-200/65 font-mono tracking-[0.14em] md:tracking-[0.32em] uppercase w-full">
             Exploring the Nature of Reality
           </p>
         </div>
 
         <div className="relative py-4 md:py-5 px-6 md:px-12 border border-white/[0.05] bg-white/[0.01] rounded-2xl backdrop-blur-md group hover:border-cyan-500/30 transition-all duration-700 shadow-2xl hover:shadow-[0_0_40px_rgba(34,211,238,0.1)] w-full max-w-[90%] md:max-w-[80%]">
           <div className="absolute inset-0 bg-gradient-to-b from-white/[0.03] to-transparent rounded-2xl" />
-          <p className="relative text-sm sm:text-base md:text-lg tracking-[0.3em] md:tracking-[0.8em] text-white/50 font-light ml-1 md:ml-3 group-hover:text-cyan-50 transition-colors duration-700 text-center flex-wrap">
+          <p className="relative text-sm sm:text-base md:text-lg tracking-[0.14em] md:tracking-[0.34em] text-white/65 font-light ml-1 md:ml-3 group-hover:text-cyan-50 transition-colors duration-700 text-center flex-wrap">
             判天地之美 · 析万物之理
           </p>
         </div>
@@ -266,149 +339,135 @@ function HomeContent({ onEnter }: HomeContentProps) {
   );
 }
 
-function EssaysContent() {
-  const essays = [
-    { title: "杨氏双缝干涉", date: "2026-05-22", tag: "Optics", slug: "interference-of-light" },
-    { title: "一道热力学平衡题目仿真", date: "2026-06-20", tag: ["热力学", "仿真"], slug: "sui-bi1" },
-    { title: "路径积分的初步探讨", date: "2026-03-02", tag: "QFT", slug: "path-integral" },
-    { title: "未命名草稿", date: "2026-03-02", tag: "QFT", slug: "draft" }
-  ];
-
+function EssaysContent({ items, loading }: CatalogSectionProps) {
   return (
     <div className="w-full min-w-0">
       <SectionHeader title="随笔" subtitle="Essays" />
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6 w-full">
-        {essays.map((essay, i) => (
-          <Link href={`/notes/${essay.slug}`} key={i} className="block group w-full min-w-0">
-            <div className="relative p-5 md:p-6 bg-white/[0.02] border border-white/[0.05] group-hover:border-cyan-400/40 rounded-2xl transition-all duration-500 group-hover:-translate-y-1.5 group-hover:shadow-[0_12px_40px_-15px_rgba(34,211,238,0.3)] backdrop-blur-md overflow-hidden flex flex-col justify-between min-h-[140px] md:min-h-[170px] w-full">
-              
-              <div className="absolute -right-8 -top-8 w-32 h-32 bg-cyan-500/0 group-hover:bg-cyan-500/10 blur-[40px] rounded-full transition-all duration-700" />
-              
-              <div className="relative z-10 min-w-0 w-full">
-                <div className="flex justify-between items-start mb-4 md:mb-5 w-full">
-                  <span className="inline-flex items-center justify-center w-8 h-8 md:w-9 md:h-9 rounded-xl bg-white/[0.05] group-hover:bg-cyan-500/20 text-white/40 group-hover:text-cyan-300 transition-all duration-500 border border-white/[0.05] group-hover:border-cyan-400/30 shrink-0">
-                    <FileText size={14} className="md:w-4 md:h-4" />
-                  </span>
-                  <span className="text-[10px] font-mono text-white/30 group-hover:text-cyan-200/50 transition-colors bg-[#030305]/50 border border-white/[0.05] px-2.5 py-1 rounded-md shrink-0">{essay.date}</span>
+      {loading ? (
+        <CatalogLoadingState />
+      ) : items.length === 0 ? (
+        <CatalogEmptyState text="暂无随笔内容 No essays detected." />
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6 w-full">
+          {items.map((essay) => (
+            <Link href={essay.href} key={essay.id} className="block group w-full min-w-0">
+              <div className="relative p-5 md:p-6 bg-[#0b1728]/80 border border-white/[0.09] group-hover:bg-[#0e1d30]/90 group-hover:border-cyan-300/30 rounded-[1.25rem] transition-all duration-300 group-hover:-translate-y-1 group-hover:shadow-[0_10px_28px_-16px_rgba(34,211,238,0.24)] backdrop-blur-md overflow-hidden flex flex-col justify-between min-h-[140px] md:min-h-[170px] w-full">
+                
+                <div className="absolute -right-8 -top-8 w-32 h-32 bg-cyan-500/0 group-hover:bg-cyan-500/10 blur-[40px] rounded-full transition-all duration-700" />
+                
+                <div className="relative z-10 min-w-0 w-full">
+                  <div className="flex justify-between items-start mb-4 md:mb-5 w-full">
+                    <span className="inline-flex items-center justify-center w-8 h-8 md:w-9 md:h-9 rounded-xl bg-white/[0.05] group-hover:bg-cyan-500/20 text-white/40 group-hover:text-cyan-300 transition-all duration-500 border border-white/[0.05] group-hover:border-cyan-400/30 shrink-0">
+                      <FileText size={14} className="md:w-4 md:h-4" />
+                    </span>
+                    {essay.date && (
+                      <span className="text-[10px] font-mono text-white/30 group-hover:text-cyan-200/50 transition-colors bg-[#030305]/50 border border-white/[0.05] px-2.5 py-1 rounded-md shrink-0">
+                        {essay.date}
+                      </span>
+                    )}
+                  </div>
+                  <h3 className="text-base md:text-lg font-medium text-white/85 group-hover:text-white transition-colors leading-snug w-full truncate">
+                    {essay.title}
+                  </h3>
                 </div>
-                <h3 className="text-base md:text-lg font-medium text-white/70 group-hover:text-white transition-colors leading-snug w-full truncate">{essay.title}</h3>
-              </div>
 
-              <div className="mt-4 md:mt-6 flex items-center justify-between relative z-10 w-full">
-                <span className="text-[10px] font-mono text-cyan-400/70 border border-cyan-400/20 bg-cyan-500/5 px-3 py-1 rounded-full group-hover:bg-cyan-500/10 transition-colors shrink-0">
-                  {Array.isArray(essay.tag) ? essay.tag[0] : essay.tag}
-                </span>
-                <div className="w-6 h-6 rounded-full bg-white/[0.05] flex items-center justify-center group-hover:bg-cyan-400/20 transition-colors shrink-0">
-                  <ArrowRight size={12} className="text-white/30 group-hover:text-cyan-300 group-hover:translate-x-0.5 transition-all" />
+                <div className="mt-4 md:mt-6 flex items-center justify-between relative z-10 w-full">
+                  <span className="text-[10px] font-mono text-cyan-400/70 border border-cyan-400/20 bg-cyan-500/5 px-3 py-1 rounded-full group-hover:bg-cyan-500/10 transition-colors shrink-0 max-w-[75%] truncate">
+                    {essay.category || '随笔'}
+                  </span>
+                  <div className="w-6 h-6 rounded-full bg-white/[0.05] flex items-center justify-center group-hover:bg-cyan-400/20 transition-colors shrink-0">
+                    <ArrowRight size={12} className="text-white/30 group-hover:text-cyan-300 group-hover:translate-x-0.5 transition-all" />
+                  </div>
                 </div>
               </div>
-            </div>
-          </Link>
-        ))}
-      </div>
+            </Link>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
 
-function NotesContent() {
-  const notes = [
-    { title: 'U(3) Chiral Perturbation Theory', slug: 'u3-chiral' },
-    { title: 'η-η′ mixing 唯象分析', slug: 'eta-mixing' },
-    { title: '黄帝内经素问研读', slug: 'huangdi-neijing' },
-    { title: '本草纲目药性归纳', slug: 'bencao-gangmu' }
-  ];
-
+function NotesContent({ items, loading }: CatalogSectionProps) {
   return (
     <div className="w-full min-w-0">
       <SectionHeader title="科研与研读笔记" subtitle="Notes" />
-      <div className="space-y-3 font-mono text-xs md:text-sm lg:text-base w-full min-w-0">
-        {notes.map((note, i) => (
-          <Link href={`/notes/${note.slug}`} key={i} className="flex items-center gap-3 md:gap-4 p-4 md:p-5 bg-white/[0.015] hover:bg-white/[0.04] rounded-xl border border-white/[0.05] hover:border-cyan-400/30 cursor-pointer transition-all duration-300 backdrop-blur-sm group hover:shadow-[0_4px_20px_rgba(34,211,238,0.05)] w-full min-w-0">
-            <div className="w-7 h-7 md:w-8 md:h-8 rounded-lg bg-white/[0.03] flex items-center justify-center group-hover:bg-cyan-500/10 border border-transparent group-hover:border-cyan-500/20 transition-colors shrink-0">
-               <FileText size={14} className="md:w-4 md:h-4 text-white/30 group-hover:text-cyan-400 transition-colors" />
-            </div>
-            <span className="text-white/60 group-hover:text-cyan-50 transition-colors truncate flex-1 min-w-0">{note.title}.md</span>
-            
-            <div className="ml-auto flex items-center gap-2 md:gap-3 shrink-0">
-               <span className="text-white/20 text-[9px] md:text-xs shrink-0 hidden sm:block group-hover:text-cyan-400/40 transition-colors">
-                 Updated recently
-               </span>
-               <ChevronRight size={14} className="md:w-4 md:h-4 text-white/10 group-hover:text-cyan-400/60 group-hover:translate-x-1 transition-all" />
-            </div>
-          </Link>
-        ))}
-      </div>
+      {loading ? (
+        <CatalogLoadingState />
+      ) : items.length === 0 ? (
+        <CatalogEmptyState text="暂无研读笔记 No notes detected." />
+      ) : (
+        <div className="space-y-3 font-mono text-xs md:text-sm lg:text-base w-full min-w-0">
+          {items.map((note) => (
+            <Link href={note.href} key={note.id} className="flex items-center gap-3 md:gap-4 p-4 md:p-5 bg-[#0b1728]/72 hover:bg-[#0e1d30]/88 rounded-[1.25rem] border border-white/[0.09] hover:border-cyan-300/30 cursor-pointer transition-all duration-300 hover:-translate-y-0.5 backdrop-blur-md group hover:shadow-[0_6px_18px_rgba(34,211,238,0.07)] w-full min-w-0">
+              <div className="w-7 h-7 md:w-8 md:h-8 rounded-lg bg-white/[0.04] flex items-center justify-center group-hover:bg-cyan-500/10 border border-white/[0.06] group-hover:border-cyan-500/20 transition-colors shrink-0">
+                <FileText size={14} className="md:w-4 md:h-4 text-white/45 group-hover:text-cyan-400 transition-colors" />
+              </div>
+              <span className="text-white/75 group-hover:text-cyan-50 transition-colors truncate flex-1 min-w-0">
+                {note.title}.md
+              </span>
+              
+              <div className="ml-auto flex items-center gap-2 md:gap-3 shrink-0">
+                <span className="text-white/35 text-[9px] md:text-xs shrink-0 hidden sm:block group-hover:text-cyan-200/60 transition-colors">
+                  {note.date || 'Updated recently'}
+                </span>
+                <ChevronRight size={14} className="md:w-4 md:h-4 text-white/30 group-hover:text-cyan-300/70 group-hover:translate-x-1 transition-all" />
+              </div>
+            </Link>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
 
-function TeachingContent() {
-  const courses = [
-    { title: '简谐运动', slug: 'jian-xie-yun-dong', desc: '简谐运动；简谐波' },
-    { title: '光的衍射', slug: 'guang-de-yan-she', desc: '光的衍射：菲涅尔圆孔、圆屏衍射' },
-    { title: '戴维南定理', slug: 'dai-wei-nan-dingli', desc: '复杂电路的等效简化' },
-    { title: '波动与光学', slug: 'niudunhuan', desc: '等厚干涉：牛顿环模拟' },
-    { title: '光的偏振', slug: 'guang-de-pian-zhen', desc: '光的偏振：线偏振光，圆偏振光...' },
-    { title: '麦克斯韦方程组', slug: 'maxwell-equation', desc: '经典电磁学核心方程' },
-    { title: '测量电源内阻误差分析', slug: 'ce-dian-zu', desc: '内接法、外接法' },
-    { title: '电介质的电磁性质', slug: 'jie-zhi', desc: '介质中的麦克斯韦方程组' },
-    { title: '向心加速度的由来', slug: 'xiang-xin-a', desc: '圆周运动与向心加速度' },
-    { title: '万有引力定律与天体运动', slug: 'tian-ti-yun-dong', desc: '天体运动学规律' },
-    { title: '带电粒子运动：配速法', slug: 'pei-su-fa', desc: '配速法' },
-    { title: '单缝夫琅禾费衍射', slug: 'dan-feng-yan-she', desc: '原理与实验观测' },
-    { title: '带电粒子在磁场中的运动仿真', slug: 'dai-dian-li-zi-fang-zhen', desc: '带电粒子在磁场中的偏转' },
-    { title: '光电门测量小车瞬时速度', slug: 'guang-dian-men-ce-su-du', desc: '光电门测瞬时速度' },
-    { title: '纸带法测小车加速度', slug: 'zhi-dai-fa-ce-a', desc: '逐差法' },
-    { title: '法拉第电磁感应定律', slug: 'dian-ci-gan-ying', desc: '楞次定律' },
-    { title: '浅谈安培力与洛伦兹力的关系', slug: 'an-pei-li-bu-zuo-gong', desc: '安培力' },
-    { title: '自感、互感', slug: 'zi-gan-hu-gan', desc: '' },
-    { title: '感生电动势、感生电场', slug: 'gan-sheng-e', desc: '' },
-    { title: 'R-L 电路的暂态动力学与能量转化', slug: 'r-l', desc: '' },
-    { title: '三种理想元件的电压与电流关系', slug: 'r-l-c', desc: '' },
-    { title: '斜交分解处理斜抛运动', slug: 'xie-jiao-fen-jie', desc: '斜交分解' },
-    { title: '多质点系动力学：质心、动量与能量定理', slug: 'zhi-xin-fa', desc: '质心' },
-    { title: '静电感应与电容器', slug: 'jing-dian-gan-ying', desc: '静电感应-电容器' },
-     { title: '全息成像', slug: 'quan-xi-cheng-xiang', desc: '全息成像' },
-     { title: '基尔霍夫定律', slug: 'ji-er-huo-fu-ding-lv', desc: '基尔霍夫方程组' },
-  ];
-
+function TeachingContent({ items, loading }: CatalogSectionProps) {
   return (
     <div className="w-full min-w-0">
       <SectionHeader title="高中物理教学" subtitle="Teaching Modules" />
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 md:gap-5 w-full min-w-0">
-        {courses.map((course, i) => (
-          <Link href={`/notes/${course.slug}`} key={i} className="block group w-full min-w-0">
-            <div className="relative bg-white/[0.02] border border-white/[0.05] hover:border-cyan-500/40 rounded-2xl p-5 md:p-6 flex flex-col transition-all duration-500 cursor-pointer hover:-translate-y-1 hover:shadow-[0_12px_30px_-10px_rgba(34,211,238,0.15)] overflow-hidden min-h-[150px] md:min-h-[170px] w-full">
-              
-              <div className="absolute top-0 left-0 w-full h-[2px] bg-gradient-to-r from-transparent via-cyan-400/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-              <div className="absolute inset-0 bg-gradient-to-br from-cyan-500/[0.02] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+      {loading ? (
+        <CatalogLoadingState />
+      ) : items.length === 0 ? (
+        <CatalogEmptyState text="暂无教学讲义 No teaching modules detected." />
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 md:gap-5 w-full min-w-0">
+          {items.map((course) => (
+            <Link href={course.href} key={course.id} className="block group w-full min-w-0">
+              <div className="site-card-flow relative bg-[#0b1728]/80 border border-white/[0.09] hover:bg-[#0e1d30]/90 hover:border-cyan-300/30 rounded-[1.25rem] p-5 md:p-6 flex flex-col transition-all duration-300 cursor-pointer hover:-translate-y-1 hover:shadow-[0_10px_28px_-16px_rgba(34,211,238,0.2)] backdrop-blur-md overflow-hidden min-h-[150px] md:min-h-[170px] w-full">
+                
+                <div className="absolute top-0 left-0 w-full h-[2px] bg-gradient-to-r from-transparent via-cyan-400/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+                <div className="absolute inset-0 bg-gradient-to-br from-cyan-500/[0.02] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
 
-              <div className="flex items-center gap-3 md:gap-4 mb-4 md:mb-5 relative z-10 w-full">
-                <div className="w-10 h-10 md:w-12 md:h-12 rounded-xl bg-[#030305]/50 border border-white/[0.05] group-hover:border-cyan-400/30 flex items-center justify-center text-white/30 group-hover:text-cyan-400 group-hover:bg-cyan-500/10 transition-all duration-500 shadow-inner shrink-0">
-                  <Book size={16} className="md:w-5 md:h-5" />
+                <div className="flex items-center gap-3 md:gap-4 mb-4 md:mb-5 relative z-10 w-full">
+                  <div className="w-10 h-10 md:w-12 md:h-12 rounded-xl bg-white/[0.04] border border-white/[0.08] group-hover:border-cyan-400/30 flex items-center justify-center text-white/50 group-hover:text-cyan-400 group-hover:bg-cyan-500/10 transition-all duration-300 shadow-inner shrink-0">
+                    <Book size={16} className="md:w-5 md:h-5" />
+                  </div>
+                  <div className="h-[1px] flex-1 min-w-0 bg-gradient-to-r from-white/[0.05] group-hover:from-cyan-500/30 to-transparent transition-colors duration-500" />
                 </div>
-                <div className="h-[1px] flex-1 min-w-0 bg-gradient-to-r from-white/[0.05] group-hover:from-cyan-500/30 to-transparent transition-colors duration-500" />
-              </div>
 
-              <div className="flex-1 relative z-10 min-w-0 w-full">
-                <h3 className="text-base md:text-lg font-medium text-white/80 group-hover:text-white transition-colors tracking-wide truncate w-full">{course.title}</h3>
-                <p className="text-xs md:text-sm text-white/40 mt-1.5 md:mt-2 leading-relaxed line-clamp-2 font-light w-full">{course.desc}</p>
-              </div>
+                <div className="flex-1 relative z-10 min-w-0 w-full">
+                  <h3 className="text-base md:text-lg font-medium text-white/90 group-hover:text-white transition-colors tracking-wide truncate w-full">
+                    {course.title}
+                  </h3>
+                  <p className="text-xs md:text-sm text-slate-300/65 mt-1.5 md:mt-2 leading-relaxed line-clamp-2 font-light w-full">
+                    {course.excerpt || course.category}
+                  </p>
+                </div>
 
-              <div className="mt-4 md:mt-5 flex items-center text-[10px] md:text-[11px] font-mono text-white/20 group-hover:text-cyan-400 transition-colors relative z-10 shrink-0">
-                <span className="tracking-widest">START MODULE</span>
-                <ArrowRight size={12} className="ml-2 opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-500 ease-out shrink-0" />
+                <div className="mt-4 md:mt-5 flex items-center text-[10px] md:text-[11px] font-mono text-white/40 group-hover:text-cyan-300/90 transition-colors relative z-10 shrink-0">
+                  <span className="tracking-widest">START MODULE</span>
+                  <ArrowRight size={12} className="ml-2 opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-500 ease-out shrink-0" />
+                </div>
               </div>
-            </div>
-          </Link>
-        ))}
-      </div>
+            </Link>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
 
 function SlidesContent() {
-  // 👇 关键修改点：支持 'animations' 的状态切换
   const [activeMode, setActiveMode] = React.useState<'books' | 'slides' | 'animations'>('books');
   const [groupedData, setGroupedData] = React.useState<Record<string, ResourceItem[]>>({});
   const [loading, setLoading] = React.useState(true);
@@ -469,7 +528,6 @@ function SlidesContent() {
               <span className="relative z-10 flex items-center gap-2"><Presentation size={14} /> 教学课件</span>
             </button>
 
-            {/* 👇 完美并列的新增选项卡：交互动画 */}
             <button
               onClick={() => setActiveMode('animations')}
               className={`relative px-5 md:px-6 py-2 md:py-2.5 text-xs md:text-sm font-medium rounded-lg transition-all duration-300 shrink-0 ${
@@ -500,7 +558,7 @@ function SlidesContent() {
               
               <div className="flex items-center gap-3 w-full min-w-0">
                 <div className="w-1.5 h-4 bg-cyan-500/50 rounded-full shrink-0" />
-                <h3 className="text-base md:text-lg font-medium text-white/90 tracking-wide truncate">{category}</h3>
+                <h3 className="text-base md:text-lg font-medium text-white/90 tracking-wide min-w-0 break-words">{category}</h3>
                 <span className="text-[10px] md:text-xs font-mono text-white/20 bg-white/[0.05] px-2 py-0.5 rounded-md shrink-0">{itemsList.length}</span>
                 <div className="flex-1 min-w-0 h-[1px] bg-gradient-to-r from-white/[0.05] to-transparent ml-2 md:ml-4" />
               </div>
@@ -508,18 +566,18 @@ function SlidesContent() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4 w-full min-w-0">
                 {itemsList.map((item, i) => (
                   <a href={encodeURI(item.link)} target="_blank" rel="noopener noreferrer" key={i} className="block group w-full min-w-0">
-                    <div className="flex items-center gap-3 md:gap-4 p-3 md:p-4 bg-white/[0.015] hover:bg-white/[0.03] border border-white/[0.05] hover:border-cyan-400/40 rounded-2xl transition-all duration-300 hover:shadow-[0_4px_20px_rgba(34,211,238,0.05)] backdrop-blur-sm w-full min-w-0">
+                    <div className="flex items-center gap-3 md:gap-4 p-3 md:p-4 bg-[#0b1728]/75 hover:bg-[#0e1d30]/88 border border-white/[0.09] hover:border-cyan-300/30 rounded-[1.25rem] transition-all duration-300 hover:shadow-[0_6px_18px_rgba(34,211,238,0.07)] backdrop-blur-md w-full min-w-0">
                       
                       <div className="w-10 h-12 flex-shrink-0 bg-[#030305] border border-white/[0.05] rounded-lg flex items-center justify-center text-white/30 group-hover:text-cyan-400 group-hover:border-cyan-400/30 group-hover:bg-cyan-500/10 transition-all shrink-0">
                         {item.link.match(/\.docx?$/i) ? <FileText size={16} /> : item.link.match(/\.pptx?$/i) ? <Presentation size={16} /> : item.link.match(/\.html$/i) ? <Orbit size={16} className="text-cyan-400" /> : <BookOpen size={16} />}
                       </div>
 
                       <div className="flex-1 min-w-0">
-                        <h4 className="text-sm md:text-[15px] font-medium text-white/70 group-hover:text-white transition-colors truncate w-full">
+                        <h4 className="text-sm md:text-[15px] font-medium text-white/85 group-hover:text-white transition-colors w-full break-words line-clamp-2">
                           {item.title}
                         </h4>
                         <div className="mt-1">
-                          <span className="text-[9px] md:text-[10px] text-white/30 font-mono uppercase tracking-wider">
+                          <span className="text-[9px] md:text-[10px] text-white/45 font-mono uppercase tracking-wider">
                             {item.link.match(/\.docx?$/i) ? 'WORD DOC' : item.link.match(/\.pptx?$/i) ? 'PPT DECK' : item.link.match(/\.html$/i) ? 'HTML APP' : 'PDF DOC'}
                           </span>
                         </div>
@@ -745,5 +803,5 @@ function QuantumParticles() {
     };
   }, []);
 
-  return <canvas ref={canvasRef} className="absolute inset-0 w-full h-full pointer-events-none z-0 mix-blend-screen opacity-80" />;
+  return <canvas ref={canvasRef} className="site-particle-canvas absolute inset-0 w-full h-full pointer-events-none z-0 mix-blend-screen opacity-80" />;
 }

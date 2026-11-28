@@ -2,11 +2,14 @@
 
 export default function HtmlBackground() {
   return (
-    <iframe
-      src="/beijing.html"
-      // 使用 Tailwind CSS 将 iframe 固定在整个屏幕的最底层
-      className="fixed top-0 left-0 w-full h-full -z-10 border-none pointer-events-none"
-      title="dynamic-beijing-background"
-    />
+    <div aria-hidden="true" className="site-ambient fixed inset-0 -z-10 overflow-hidden pointer-events-none">
+      <iframe
+        src="/beijing.html"
+        className="site-ambient-frame absolute inset-0 h-full w-full border-none"
+        title="dynamic-beijing-background"
+      />
+      <div className="site-ambient-scrim absolute inset-0" />
+      <div className="site-ambient-glow absolute inset-0" />
+    </div>
   );
 }

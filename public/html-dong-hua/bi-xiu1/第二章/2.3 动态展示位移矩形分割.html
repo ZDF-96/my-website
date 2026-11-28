@@ -1,0 +1,1343 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>微积分思想：误差三角形、弓形残差与定积分</title>
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <style>
+        :root {
+            --bg: #f4f4f5;
+            --card-bg: #ffffff;
+            --subcard-bg: #f8fafc;
+            --text-main: #0f172a;
+            --text-secondary: #334155;
+            --text-muted: #64748b;
+            --accent-red: #be123c;
+            --accent-blue: #1e3a8a;
+            --accent-sky: #2563eb;
+            --accent-amber: #d97706;
+            --accent-green: #0f766e;
+            --accent-violet: #6d28d9;
+            --border-color: #e2e8f0;
+            --grid-color: #f1f5f9;
+            --font-serif: 'Cambria Math', 'Georgia', 'Times New Roman', 'SimSun', serif;
+            --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            --font-mono: 'JetBrains Mono', 'SFMono-Regular', Consolas, monospace;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background-color: var(--bg);
+            color: var(--text-main);
+            font-family: var(--font-sans);
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            padding: 18px;
+            -webkit-font-smoothing: antialiased;
+        }
+        .paper-container {
+            background: var(--card-bg);
+            box-shadow: 0 20px 40px -15px rgba(15, 23, 42, 0.08), 0 0 0 1px var(--border-color);
+            border-radius: 12px;
+            display: grid;
+            grid-template-columns: minmax(0, 1.42fr) minmax(360px, 0.88fr);
+            width: 100%;
+            max-width: 1540px;
+            overflow: hidden;
+        }
+        .left-panel {
+            display: flex;
+            flex-direction: column;
+            padding: 24px 28px;
+            border-right: 1px solid var(--border-color);
+            background: #ffffff;
+            gap: 14px;
+        }
+        .header-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid var(--border-color);
+            padding-bottom: 12px;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .concept-tags {
+            display: flex;
+            gap: 14px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: var(--accent-blue);
+            letter-spacing: 0.3px;
+            flex-wrap: wrap;
+        }
+        .concept-tags span {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(30, 58, 138, 0.06);
+            padding: 4px 10px;
+            border-radius: 999px;
+            border: 1px solid rgba(30, 58, 138, 0.15);
+        }
+        .concept-tags span::before {
+            content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--accent-blue);
+        }
+        .concept-tags span.red {
+            color: var(--accent-red);
+            background: rgba(190, 18, 60, 0.06);
+            border-color: rgba(190, 18, 60, 0.18);
+        }
+        .concept-tags span.red::before { background: var(--accent-red); }
+        .concept-tags span.violet {
+            color: var(--accent-violet);
+            background: rgba(109, 40, 217, 0.06);
+            border-color: rgba(109, 40, 217, 0.18);
+        }
+        .concept-tags span.violet::before { background: var(--accent-violet); }
+        .model-info {
+            font-family: var(--font-serif);
+            font-size: 0.88rem;
+            color: var(--text-secondary);
+            background: var(--subcard-bg);
+            border: 1px solid var(--border-color);
+            padding: 5px 12px;
+            border-radius: 6px;
+        }
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+        }
+        .metric-card {
+            background: #ffffff;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 11px 13px;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+        }
+        .metric-card.highlight-blue { border-top: 3px solid var(--accent-blue); }
+        .metric-card.highlight-amber { border-top: 3px solid var(--accent-amber); }
+        .metric-card.highlight-green { border-top: 3px solid var(--accent-green); }
+        .metric-card.highlight-red { border-top: 3px solid var(--accent-red); }
+        .metric-label {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+        }
+        .metric-val {
+            font-family: var(--font-mono);
+            font-size: 1.22rem;
+            font-weight: 700;
+            letter-spacing: -0.4px;
+            font-variant-numeric: tabular-nums;
+        }
+        .metric-sub {
+            margin-top: 4px;
+            font-size: 0.72rem;
+            font-family: var(--font-mono);
+            color: var(--accent-red);
+            font-weight: 600;
+        }
+        .metric-sub.ok { color: var(--accent-green); }
+        .text-blue { color: var(--accent-blue); }
+        .text-amber { color: var(--accent-amber); }
+        .text-red { color: var(--accent-red); }
+        .text-green { color: var(--accent-green); }
+        .text-violet { color: var(--accent-violet); }
+
+        .control-bar {
+            background: var(--subcard-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 12px 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .preset-row {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .row-label {
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            min-width: 70px;
+        }
+        .preset-btn, .method-btn, .toggle-btn, .model-btn {
+            background: #ffffff;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 5px 11px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            color: var(--text-secondary);
+        }
+        .preset-btn:hover { border-color: var(--accent-blue); color: var(--accent-blue); }
+        .preset-btn.active { background: var(--accent-blue); border-color: var(--accent-blue); color: #fff; }
+        .method-btn:hover { border-color: var(--accent-amber); color: var(--accent-amber); }
+        .method-btn.active { background: var(--accent-amber); border-color: var(--accent-amber); color: #fff; }
+        .model-btn:hover { border-color: var(--accent-violet); color: var(--accent-violet); }
+        .model-btn.active { background: var(--accent-violet); border-color: var(--accent-violet); color: #fff; }
+        .toggle-btn.active { background: var(--accent-red); border-color: var(--accent-red); color: #fff; }
+
+        .slider-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding-top: 4px;
+            border-top: 1px dashed var(--border-color);
+        }
+        input[type=range] {
+            -webkit-appearance: none; appearance: none; flex: 1; background: transparent; height: 6px; cursor: pointer;
+        }
+        input[type=range]:focus { outline: none; }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%; height: 5px; background: #cbd5e1; border-radius: 3px;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            height: 16px; width: 16px; border-radius: 50%; background: #ffffff;
+            border: 3px solid var(--accent-blue); cursor: pointer; -webkit-appearance: none;
+            margin-top: -5.5px; box-shadow: 0 1px 3px rgba(0,0,0,0.25); transition: transform 0.1s;
+        }
+        input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.15); }
+
+        .chart-card {
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            background: #ffffff;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 14px;
+            background: var(--subcard-bg);
+            border-bottom: 1px solid var(--border-color);
+            flex-wrap: wrap;
+            gap: 10px;
+            font-size: 0.78rem;
+        }
+        .legend-items {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+        .legend-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--text-secondary);
+            font-weight: 600;
+        }
+        .swatch-rect {
+            width: 14px; height: 10px; border-radius: 2px;
+            background: rgba(30, 58, 138, 0.18);
+            border: 1.2px solid var(--accent-blue);
+        }
+        .swatch-err {
+            width: 14px; height: 10px; border-radius: 2px;
+            background: rgba(190, 18, 60, 0.35);
+            border: 1.2px solid var(--accent-red);
+        }
+        .swatch-err.compensated {
+            background: rgba(15, 118, 110, 0.25);
+            border: 1.2px dashed var(--accent-green);
+        }
+        .swatch-line {
+            width: 16px; height: 3px; border-radius: 2px;
+            background: var(--accent-red);
+        }
+        .chart-hint {
+            color: var(--text-muted);
+            font-size: 0.74rem;
+        }
+        .chart-wrapper {
+            position: relative;
+            background: #ffffff;
+            height: 350px;
+            width: 100%;
+            user-select: none;
+            cursor: pointer;
+            box-shadow: inset 0 2px 8px rgba(0,0,0,0.01);
+        }
+        #bg-canvas {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none; z-index: 1;
+        }
+        #chart-svg {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            z-index: 10;
+        }
+        .grid line { stroke: var(--grid-color); stroke-width: 1; stroke-dasharray: 2 2; }
+        .grid path { display: none; }
+        .domain { stroke: none; }
+        .tick line { stroke: #cbd5e1; stroke-width: 1.2px; }
+        .tick text { fill: var(--text-secondary); font-family: var(--font-mono); font-size: 11.5px; }
+        .axis-label { fill: var(--text-main); font-family: var(--font-serif); font-style: italic; font-size: 15px; font-weight: bold; }
+        .curve {
+            fill: none;
+            stroke: var(--accent-red);
+            stroke-width: 2.8px;
+            stroke-linecap: round;
+        }
+        .cursor-line { stroke: var(--text-main); stroke-width: 1.5px; stroke-dasharray: 4 3; opacity: 0; pointer-events: none; }
+        .cursor-dot { fill: var(--accent-red); stroke: #fff; stroke-width: 2px; opacity: 0; pointer-events: none; }
+
+        .physics-scene {
+            background: var(--subcard-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 13px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 11px;
+        }
+        .track-lane-wrapper { display: flex; flex-direction: column; gap: 5px; }
+        .track-label { display: flex; justify-content: space-between; font-size: 0.79rem; font-weight: 600; color: var(--text-secondary); gap: 8px; flex-wrap: wrap; }
+        .track-lane {
+            position: relative; height: 32px; background: #e2e8f0; border-radius: 6px; overflow: hidden;
+            box-shadow: inset 0 1px 3px rgba(0,0,0,0.06);
+        }
+        .track-blocks { position: absolute; top: 0; left: 0; height: 100%; width: 100%; display: flex; }
+        .track-block {
+            height: 100%; border-right: 1px dashed rgba(30, 58, 138, 0.35);
+            cursor: pointer; transition: background 0.15s;
+        }
+        .track-block:nth-child(odd) { background: rgba(30, 58, 138, 0.06); }
+        .track-block:nth-child(even) { background: rgba(30, 58, 138, 0.12); }
+        .track-block.active { background: rgba(217, 119, 6, 0.32); border-right: 2px solid var(--accent-amber); z-index: 2; }
+        .track-block.passed { background: rgba(30, 58, 138, 0.22); }
+        .track-error-zone {
+            height: 100%;
+            background: repeating-linear-gradient(-45deg, rgba(190, 18, 60, 0.08), rgba(190, 18, 60, 0.08) 4px, rgba(190, 18, 60, 0.22) 4px, rgba(190, 18, 60, 0.22) 8px);
+        }
+        .particle {
+            position: absolute; top: 50%; left: 0; transform: translate(-50%, -50%);
+            width: 14px; height: 14px; border-radius: 50%; z-index: 5;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.28);
+            pointer-events: none;
+            will-change: transform;
+        }
+        .particle-blue { background: var(--accent-blue); border: 2px solid #fff; }
+        .particle-red { background: var(--accent-red); border: 2px solid #fff; }
+        .progress-bar {
+            position: absolute; top: 0; left: 0; height: 100%;
+            background: rgba(190, 18, 60, 0.12);
+            border-right: 2px solid var(--accent-red);
+            pointer-events: none;
+            will-change: width;
+        }
+
+        .summation-panel {
+            background: #ffffff; border: 1px solid var(--border-color); border-radius: 8px; padding: 11px 15px; font-size: 0.84rem;
+        }
+        .sum-pills { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
+        .sum-pill {
+            background: var(--subcard-bg); border: 1px solid var(--border-color); padding: 4px 9px;
+            border-radius: 5px; font-family: var(--font-mono); font-size: 0.76rem; color: var(--text-secondary);
+            cursor: pointer; transition: all 0.15s;
+        }
+        .sum-pill:hover { border-color: var(--accent-blue); color: var(--accent-blue); }
+        .sum-pill.passed { color: var(--accent-blue); border-color: rgba(30, 58, 138, 0.35); background: rgba(30, 58, 138, 0.06); }
+        .sum-pill.active { color: #fff; background: var(--accent-amber); border-color: var(--accent-amber); font-weight: 700; }
+
+        .action-bar {
+            display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+            padding-top: 4px;
+        }
+        .ctrl-group { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+        .btn {
+            background: var(--accent-blue); color: white; border: none; padding: 8px 15px;
+            font-size: 0.84rem; font-weight: 600; border-radius: 7px; cursor: pointer; transition: all 0.15s;
+            display: inline-flex; align-items: center; gap: 5px;
+        }
+        .btn:hover { background: #172554; }
+        .btn.amber { background: var(--accent-amber); }
+        .btn.amber:hover { background: #b45309; }
+        .btn.ghost { background: #ffffff; color: var(--text-main); border: 1px solid var(--border-color); }
+        .btn.ghost:hover { background: var(--subcard-bg); }
+        .readouts { display: flex; gap: 16px; font-family: var(--font-mono); font-size: 0.85rem; font-weight: 600; flex-wrap: wrap; }
+        .readout span { font-weight: 700; color: var(--accent-blue); }
+        .readout .r-red { color: var(--accent-red); }
+        .readout .r-green { color: var(--accent-green); }
+
+        .right-panel {
+            padding: 26px 30px; background: #fafbfc; display: flex; flex-direction: column; justify-content: space-between;
+            gap: 16px;
+        }
+        .paper-title {
+            font-family: var(--font-serif); font-size: 1.38rem; font-weight: 700;
+            color: var(--text-main); border-bottom: 2px solid var(--text-main); padding-bottom: 12px; margin-bottom: 16px;
+        }
+        .step-block {
+            background: #ffffff; border: 1px solid var(--border-color); border-left: 4px solid var(--accent-blue);
+            border-radius: 0 8px 8px 0; padding: 13px 16px; margin-bottom: 13px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+        }
+        .step-block.step-amber { border-left-color: var(--accent-amber); }
+        .step-block.step-red { border-left-color: var(--accent-red); }
+        .step-block.step-green { border-left-color: var(--accent-green); }
+        .step-title {
+            font-weight: 700; font-size: 0.92rem; margin-bottom: 8px; display: flex; align-items: center; gap: 8px;
+        }
+        .step-num {
+            display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px;
+            border-radius: 50%; background: var(--accent-blue); color: #fff; font-size: 0.75rem; font-weight: bold;
+        }
+        .step-amber .step-num { background: var(--accent-amber); }
+        .step-red .step-num { background: var(--accent-red); }
+        .step-green .step-num { background: var(--accent-green); }
+        .step-desc { font-family: var(--font-serif); font-size: 0.92rem; line-height: 1.7; color: var(--text-secondary); }
+        .math-center {
+            text-align: center;
+            font-family: var(--font-serif);
+            font-size: 1rem;
+            margin: 8px 0;
+            padding: 6px;
+            background: var(--subcard-bg);
+            border-radius: 6px;
+        }
+        .hl-blue { color: var(--accent-blue); font-weight: bold; }
+        .hl-red { color: var(--accent-red); font-weight: bold; }
+        .hl-amber { color: var(--accent-amber); font-weight: bold; }
+        .hl-green { color: var(--accent-green); font-weight: bold; }
+        .hl-violet { color: var(--accent-violet); font-weight: bold; }
+        .formula-box {
+            background: #ffffff; border: 1px solid var(--border-color); border-left: 4px solid var(--accent-green);
+            padding: 16px; border-radius: 0 8px 8px 0; box-shadow: 0 4px 12px rgba(0,0,0,0.03);
+        }
+
+        @media (max-width: 1180px) {
+            .paper-container { grid-template-columns: 1fr; }
+            .left-panel { border-right: none; border-bottom: 1px solid var(--border-color); }
+        }
+        @media (max-width: 680px) {
+            body { padding: 8px; }
+            .left-panel, .right-panel { padding: 16px; }
+            .metrics-grid { grid-template-columns: repeat(2, 1fr); }
+            .chart-wrapper { height: 290px; }
+        }
+    </style>
+</head>
+<body>
+<div class="paper-container">
+    <div class="left-panel">
+        <div class="header-bar">
+            <div class="concept-tags">
+                <span>梯形 / 矩形微元</span>
+                <span class="red">误差三角形与弓形残差</span>
+                <span class="violet">以直代曲求面积</span>
+                <span>黎曼极限收敛</span>
+            </div>
+            <div class="model-info" id="model-info">
+                匀加速模型: v(t) = v₀ + at &nbsp;(v₀=1.0, a=1.5, t_max=6.0)
+            </div>
+        </div>
+
+        <div class="metrics-grid">
+            <div class="metric-card highlight-blue">
+                <span class="metric-label">分割段数 n</span>
+                <span class="metric-val text-blue" id="val-n">6 段</span>
+            </div>
+            <div class="metric-card highlight-amber">
+                <span class="metric-label">微元时间 Δt</span>
+                <span class="metric-val text-amber" id="val-dt">1.000 s</span>
+            </div>
+            <div class="metric-card highlight-green">
+                <span class="metric-label">微元面积和 Σ Δxᵢ</span>
+                <span class="metric-val text-green" id="val-approx">33.00 m</span>
+                <span class="metric-sub ok" id="val-error">误差 0.00 m</span>
+            </div>
+            <div class="metric-card highlight-red">
+                <span class="metric-label">真实总位移 x(t_max)</span>
+                <span class="metric-val text-red" id="val-exact">33.00 m</span>
+            </div>
+        </div>
+
+        <div class="control-bar">
+            <div class="preset-row">
+                <span class="row-label">运动模型：</span>
+                <button class="model-btn active" data-model="linear">匀加速直线 v = v₀ + at</button>
+                <button class="model-btn" data-model="curve">变加速曲线 v = V(1 - e^(-t/τ))</button>
+            </div>
+            <div class="preset-row">
+                <span class="row-label">面积算法：</span>
+                <button class="method-btn active" data-method="trapezoid">梯形法（连接弦 / 平均速度）</button>
+                <button class="method-btn" data-method="left">左端矩形法（阶梯恒速近似）</button>
+                <button class="toggle-btn active" id="btn-show-triangle" style="margin-left: auto;">显示顶部三角形 / 残差</button>
+            </div>
+            <div class="preset-row">
+                <span class="row-label">分割段数：</span>
+                <button class="preset-btn" data-n="3">n = 3</button>
+                <button class="preset-btn active" data-n="6">n = 6</button>
+                <button class="preset-btn" data-n="12">n = 12</button>
+                <button class="preset-btn" data-n="30">n = 30</button>
+                <button class="preset-btn" data-n="1000">n = 1000 (极限)</button>
+            </div>
+            <div class="slider-row">
+                <span style="font-size: 0.78rem; color: var(--text-muted); font-weight: 700;">连续调节 n: </span>
+                <input type="range" id="n-slider" min="0" max="100" value="16" step="0.1">
+                <span style="font-family: var(--font-mono); font-weight: 700; font-size: 0.88rem; min-width: 72px; text-align: right; color: var(--accent-blue);" id="n-slider-val">n = 6</span>
+            </div>
+        </div>
+
+        <div class="chart-card">
+            <div class="chart-header">
+                <div class="legend-items">
+                    <span class="legend-item">
+                        <i class="swatch-rect"></i>
+                        <span id="legend-rect-text">梯形微元面积</span>
+                    </span>
+                    <span class="legend-item">
+                        <i class="swatch-err compensated" id="legend-err-swatch"></i>
+                        <span id="legend-err-text">已补上的三角形 ½ΔvΔt</span>
+                    </span>
+                    <span class="legend-item">
+                        <i class="swatch-line"></i>
+                        <span>真实速度曲线 v(t)</span>
+                    </span>
+                </div>
+                <span class="chart-hint">提示：点击图中任意微元柱可切换焦点段标注</span>
+            </div>
+            <div class="chart-wrapper" id="chart-container">
+                <canvas id="bg-canvas"></canvas>
+                <svg id="chart-svg"></svg>
+            </div>
+        </div>
+
+        <div class="physics-scene">
+            <div class="track-lane-wrapper">
+                <div class="track-label">
+                    <span>轨道 A：微元面积换算位移（蓝球 = 当前已累加的微元面积）</span>
+                    <span id="track-a-desc" style="color: var(--accent-amber);">当前聚焦: 第 2 段</span>
+                </div>
+                <div class="track-lane" id="lane-a">
+                    <div class="track-blocks" id="track-blocks"></div>
+                    <div class="particle particle-blue" id="particle-blue" style="transform: translate(-50%, -50%);"></div>
+                </div>
+            </div>
+            <div class="track-lane-wrapper">
+                <div class="track-label">
+                    <span>轨道 B：真实连续变速运动（红球 = 精确积分位移 x(t)）</span>
+                    <span id="track-b-desc" style="color: var(--accent-green);">瞬时累积偏差: 0.00 m</span>
+                </div>
+                <div class="track-lane" id="lane-b">
+                    <div class="progress-bar" id="real-progress"></div>
+                    <div class="particle particle-red" id="particle-red" style="transform: translate(-50%, -50%);"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="summation-panel">
+            <div style="display: flex; justify-content: space-between; font-weight: 700; flex-wrap: wrap; gap: 8px;">
+                <span>微元面积累加展开式（点击胶囊可切换焦点微元）</span>
+                <span id="total-sum-text" class="text-green">6 段微元总和 = 33.00 m</span>
+            </div>
+            <div class="sum-pills" id="sum-pills"></div>
+        </div>
+
+        <div class="action-bar">
+            <div class="ctrl-group">
+                <button class="btn" id="btn-play">▶ 运行物理过程</button>
+                <button class="btn amber" id="btn-step">⏭ 单步推演 (+Δt)</button>
+                <button class="btn ghost" id="btn-reset">↺ 重置</button>
+            </div>
+            <div class="readouts">
+                <div class="readout">t = <span id="read-t">0.00</span> s</div>
+                <div class="readout">S_微元 = <span id="read-approx" class="r-green">0.00</span> m</div>
+                <div class="readout">x_真实 = <span id="read-exact" class="r-red">0.00</span> m</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="right-panel">
+        <div>
+            <h2 class="paper-title">微积分原理：从误差三角形到定积分</h2>
+            <div class="step-block">
+                <div class="step-title"><span class="step-num">1</span> 无限分割时间（微元思想）</div>
+                <div class="step-desc">
+                    把总时间 t_max 切分为 <span class="hl-blue">n 个微小时间段 Δt</span>。每个微元的<strong>底边宽</strong>就是 Δt，将连续的变速运动拆解为一段段局部小面积。
+                </div>
+            </div>
+            <div class="step-block step-red">
+                <div class="step-title"><span class="step-num">2</span> 矩形法的误差：顶部漏掉的“皮”</div>
+                <div class="step-desc">
+                    若在每段内用左端点初速度 vᵢ 代替整段速度（左端矩形法），矩形顶部与曲线之间会漏掉一块面积：
+                    <div class="math-center" style="color: var(--accent-red);">
+                        S_漏算 = ∫[tᵢ, tᵢ₊₁] v(t) dt - vᵢ · Δt
+                    </div>
+                    <span id="step2-note"></span>
+                </div>
+            </div>
+            <div class="step-block step-amber">
+                <div class="step-title"><span class="step-num">3</span> 梯形法：用割线弦补齐三角形</div>
+                <div class="step-desc">
+                    梯形法连接每段两端点，相当于把左端矩形顶部的<strong>直角三角形</strong> ½ΔvᵢΔt 补了上去，即取两端平均速度：
+                    <div class="math-center" style="color: var(--accent-amber);">
+                        Δxᵢ ≈ vᵢΔt + ½(vᵢ₊₁ - vᵢ)Δt = (vᵢ + vᵢ₊₁)/2 · Δt
+                    </div>
+                    <span id="step3-note"></span>
+                </div>
+            </div>
+            <div class="step-block step-green">
+                <div class="step-title"><span class="step-num">4</span> 极限收敛：以直代曲严格成立</div>
+                <div class="step-desc">
+                    当 n → ∞（即 Δt → 0）时，不论采用矩形法还是梯形法，顶部漏算的三角形或弓形残差之和均严格收敛为 0。<span class="hl-blue">蓝球</span>与<span class="hl-red">红球</span>运动轨迹完全重合。
+                </div>
+            </div>
+        </div>
+        <div class="formula-box">
+            <div style="font-size: 0.84rem; color: var(--text-muted); margin-bottom: 8px; font-weight: 600;">
+                定积分基本结论（无论 v(t) 是直线还是任意光滑曲线）：
+            </div>
+            <div style="text-align: center; font-size: 1.05rem; color: var(--text-main); font-family: var(--font-serif); line-height: 1.8;">
+                lim<sub>n→∞</sub> Σ<sub>i=0</sub><sup>n-1</sup> v(tᵢ)Δt = lim<sub>n→∞</sub> Σ<sub>i=0</sub><sup>n-1</sup> (v(tᵢ)+v(tᵢ₊₁))/2 · Δt = ∫<sub>0</sub><sup>t_max</sup> v(t) dt
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+(function () {
+    const COLORS = {
+        blue: '#1e3a8a',
+        sky: '#2563eb',
+        red: '#be123c',
+        amber: '#d97706',
+        green: '#0f766e',
+        violet: '#6d28d9'
+    };
+
+    const tMax = 6.0;
+
+    const MODELS = {
+        linear: {
+            key: 'linear',
+            title: '匀加速直线',
+            formulaTex: 'v(t) = v₀ + at',
+            paramTex: 'v₀=1.0, a=1.5, t_max=6.0',
+            isLinear: true,
+            vTop: 11.2,
+            v: t => 1.0 + 1.5 * t,
+            x: t => 1.0 * t + 0.75 * t * t
+        },
+        curve: {
+            key: 'curve',
+            title: '变加速曲线',
+            formulaTex: 'v(t) = V(1 - e^(-t/τ))',
+            paramTex: 'V=4.0, τ=1.6s, t_max=6.0',
+            isLinear: false,
+            vTop: 4.6,
+            v: t => 4.0 * (1 - Math.exp(-t / 1.6)),
+            x: t => 4.0 * t - 6.4 * (1 - Math.exp(-t / 1.6))
+        }
+    };
+
+    let motion = MODELS.linear;
+    const getV = t => motion.v(t);
+    const getX = t => motion.x(t);
+
+    let currentN = 6;
+    let currentTime = 0.0;
+    let isPlaying = false;
+    let stepTarget = null;
+    let animId = null;
+    let focusIdx = 1;
+    let method = 'trapezoid';
+    let showTriangle = true;
+
+    const SUB = '₀₁₂₃₄₅₆₇₈₉';
+    const sub = k => String(k).split('').map(d => SUB[+d] || d).join('');
+
+    const $ = id => document.getElementById(id);
+    const el = {
+        valN: $('val-n'),
+        valDt: $('val-dt'),
+        valApprox: $('val-approx'),
+        valExact: $('val-exact'),
+        valError: $('val-error'),
+        readT: $('read-t'),
+        readApprox: $('read-approx'),
+        readExact: $('read-exact'),
+        trackADesc: $('track-a-desc'),
+        trackBDesc: $('track-b-desc'),
+        particleBlue: $('particle-blue'),
+        particleRed: $('particle-red'),
+        realProgress: $('real-progress'),
+        trackBlocks: $('track-blocks'),
+        sumPills: $('sum-pills'),
+        totalSumText: $('total-sum-text'),
+        nSlider: $('n-slider'),
+        nSliderVal: $('n-slider-val'),
+        playBtn: $('btn-play'),
+        showTriBtn: $('btn-show-triangle'),
+        laneA: $('lane-a'),
+        chartContainer: $('chart-container'),
+        modelInfo: $('model-info'),
+        step2Note: $('step2-note'),
+        step3Note: $('step3-note'),
+        legendRectText: $('legend-rect-text'),
+        legendErrSwatch: $('legend-err-swatch'),
+        legendErrText: $('legend-err-text')
+    };
+
+    function segArea(i, dt) {
+        const tL = i * dt, tR = Math.min((i + 1) * dt, tMax);
+        const vL = getV(tL), vR = getV(tR);
+        return method === 'trapezoid' ? (vL + vR) * 0.5 * (tR - tL) : vL * (tR - tL);
+    }
+    function partialSegArea(tL, tC) {
+        const vL = getV(tL), vC = getV(tC);
+        return method === 'trapezoid' ? (vL + vC) * 0.5 * (tC - tL) : vL * (tC - tL);
+    }
+    function segExactArea(i, dt) {
+        const tL = i * dt, tR = Math.min((i + 1) * dt, tMax);
+        return getX(tR) - getX(tL);
+    }
+
+    let chartW = 680, chartH = 350;
+    const margin = { top: 26, right: 62, bottom: 42, left: 52 };
+    let x, y, canvas, ctx, svg, curvePath, cursorLine, cursorDot, calloutGroup;
+
+    function initChart() {
+        chartW = el.chartContainer.clientWidth || 680;
+        chartH = Math.max(el.chartContainer.clientHeight || 350, 290);
+
+        x = d3.scaleLinear().domain([0, tMax]).range([margin.left, chartW - margin.right]);
+        y = d3.scaleLinear().domain([0, motion.vTop]).nice().range([chartH - margin.bottom, margin.top]);
+
+        canvas = $('bg-canvas');
+        ctx = canvas.getContext('2d');
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = chartW * dpr;
+        canvas.height = chartH * dpr;
+        canvas.style.width = chartW + 'px';
+        canvas.style.height = chartH + 'px';
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        svg = d3.select('#chart-svg').attr('viewBox', `0 0 ${chartW} ${chartH}`);
+        svg.selectAll('*').remove();
+
+        svg.append('g').attr('class', 'grid')
+            .attr('transform', `translate(0,${chartH - margin.bottom})`)
+            .call(d3.axisBottom(x).ticks(6).tickSize(-chartH + margin.top + margin.bottom).tickFormat(''));
+        svg.append('g').attr('class', 'grid')
+            .attr('transform', `translate(${margin.left},0)`)
+            .call(d3.axisLeft(y).ticks(5).tickSize(-chartW + margin.left + margin.right).tickFormat(''));
+
+        svg.append('g').attr('transform', `translate(0,${chartH - margin.bottom})`)
+            .call(d3.axisBottom(x).ticks(6).tickFormat(d => `${d}s`));
+        svg.append('g').attr('transform', `translate(${margin.left},0)`)
+            .call(d3.axisLeft(y).ticks(5));
+
+        svg.append('text').attr('class', 'axis-label')
+            .attr('x', chartW - margin.right + 14).attr('y', chartH - margin.bottom + 5).text('t / s');
+        svg.append('text').attr('class', 'axis-label')
+            .attr('x', margin.left - 18).attr('y', margin.top - 10).text('v / (m·s⁻¹)');
+
+        const line = d3.line().x(d => x(d.t)).y(d => y(d.v));
+        const curveData = d3.range(0, tMax + 0.03, 0.025).map(t => ({ t: Math.min(t, tMax), v: getV(Math.min(t, tMax)) }));
+        curvePath = svg.append('path').datum(curveData).attr('class', 'curve').attr('d', line);
+
+        cursorLine = svg.append('line').attr('class', 'cursor-line')
+            .attr('y1', margin.top).attr('y2', chartH - margin.bottom);
+        cursorDot = svg.append('circle').attr('class', 'cursor-dot').attr('r', 5);
+
+        calloutGroup = svg.append('g');
+
+        svg.on('click', (event) => {
+            const [mx] = d3.pointer(event);
+            if (mx >= margin.left && mx <= chartW - margin.right) {
+                const clickedT = x.invert(mx);
+                const dt = tMax / currentN;
+                const idx = Math.min(currentN - 1, Math.max(0, Math.floor(clickedT / dt)));
+                focusIdx = idx;
+                render();
+            }
+        });
+    }
+
+    function updateHeaderLegend() {
+        el.legendRectText.textContent = method === 'trapezoid' ? '梯形微元面积' : '左端矩形面积';
+        if (method === 'trapezoid' && motion.isLinear) {
+            el.legendErrSwatch.className = 'swatch-err compensated';
+            el.legendErrText.textContent = '梯形已补上的三角形 ½ΔvΔt';
+        } else if (method === 'trapezoid' && !motion.isLinear) {
+            el.legendErrSwatch.className = 'swatch-err';
+            el.legendErrText.textContent = '弦与曲线间的弓形残差';
+        } else {
+            el.legendErrSwatch.className = 'swatch-err';
+            el.legendErrText.textContent = motion.isLinear ? '矩形漏算的误差三角形' : '矩形漏算的顶部面积';
+        }
+    }
+
+    function getN(val) {
+        return Math.max(1, Math.round(1 + 1999 * Math.pow(val / 100, 3)));
+    }
+    function getSlider(n) {
+        return 100 * Math.cbrt((n - 1) / 1999);
+    }
+
+    function setPartition(n) {
+        currentN = Math.max(1, Math.min(2000, n));
+        focusIdx = Math.min(focusIdx, currentN - 1);
+        el.nSlider.value = getSlider(currentN);
+        el.nSliderVal.textContent = `n = ${currentN}`;
+        el.valN.textContent = `${currentN} 段`;
+        document.querySelectorAll('.preset-btn').forEach(btn => {
+            btn.classList.toggle('active', parseInt(btn.dataset.n, 10) === currentN);
+        });
+        buildTrackBlocks();
+        render();
+    }
+
+    function buildTrackBlocks() {
+        const dt = tMax / currentN;
+        const exactTotal = getX(tMax);
+        el.trackBlocks.innerHTML = '';
+        let total = 0;
+        for (let i = 0; i < currentN; i++) total += segArea(i, dt);
+
+        if (currentN <= 80) {
+            for (let i = 0; i < currentN; i++) {
+                const block = document.createElement('div');
+                block.className = 'track-block';
+                block.style.width = `${(segArea(i, dt) / exactTotal) * 100}%`;
+                block.dataset.idx = i;
+                block.onclick = () => { focusIdx = i; render(); };
+                el.trackBlocks.appendChild(block);
+            }
+            const errPct = Math.max(0, ((exactTotal - total) / exactTotal) * 100);
+            if (errPct > 0.1) {
+                const errZone = document.createElement('div');
+                errZone.className = 'track-error-zone';
+                errZone.style.width = `${errPct}%`;
+                el.trackBlocks.appendChild(errZone);
+            }
+        } else {
+            const bar = document.createElement('div');
+            bar.style.cssText = `width:${(total / exactTotal) * 100}%;background:rgba(30,58,138,0.16);height:100%;display:flex;align-items:center;justify-content:center;font-size:11px;color:${COLORS.blue};font-weight:600;`;
+            bar.textContent = `微元面积连续逼近 (${total.toFixed(2)}m)`;
+            el.trackBlocks.appendChild(bar);
+            const errPct = 100 - (total / exactTotal) * 100;
+            if (errPct > 0.1) {
+                const err = document.createElement('div');
+                err.className = 'track-error-zone';
+                err.style.width = `${errPct}%`;
+                el.trackBlocks.appendChild(err);
+            }
+        }
+    }
+
+    function fillCurveArea(a, b, color) {
+        if (b - a <= 1e-9) return;
+        const steps = 80;
+        ctx.beginPath();
+        ctx.moveTo(x(a), y(0));
+        for (let k = 0; k <= steps; k++) {
+            const t = a + (b - a) * (k / steps);
+            ctx.lineTo(x(t), y(getV(t)));
+        }
+        ctx.lineTo(x(b), y(0));
+        ctx.closePath();
+        ctx.fillStyle = color;
+        ctx.fill();
+    }
+
+    function drawErrorRegion(tL, tR, vL, vR, isFocus, passed) {
+        if (tR - tL < 1e-9) return;
+
+        if (motion.isLinear && method === 'trapezoid') {
+            ctx.save();
+            ctx.beginPath();
+            ctx.moveTo(x(tL), y(vL));
+            ctx.lineTo(x(tR), y(vR));
+            ctx.lineTo(x(tR), y(vL));
+            ctx.closePath();
+            ctx.fillStyle = isFocus ? 'rgba(15, 118, 110, 0.28)' : 'rgba(15, 118, 110, 0.12)';
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.setLineDash([3, 3]);
+            ctx.moveTo(x(tL), y(vL));
+            ctx.lineTo(x(tR), y(vL));
+            ctx.strokeStyle = isFocus ? COLORS.green : 'rgba(15, 118, 110, 0.55)';
+            ctx.lineWidth = isFocus ? 1.5 : 1;
+            ctx.stroke();
+            ctx.restore();
+            return;
+        }
+
+        const steps = 16;
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(x(tL), y(getV(tL)));
+        for (let k = 1; k <= steps; k++) {
+            const tt = tL + (tR - tL) * (k / steps);
+            ctx.lineTo(x(tt), y(getV(tt)));
+        }
+        if (method === 'left') {
+            ctx.lineTo(x(tR), y(vL));
+            ctx.lineTo(x(tL), y(vL));
+        }
+        ctx.closePath();
+        ctx.fillStyle = isFocus
+            ? 'rgba(190, 18, 60, 0.45)'
+            : (passed ? 'rgba(190, 18, 60, 0.22)' : 'rgba(190, 18, 60, 0.12)');
+        ctx.fill();
+        if (isFocus) {
+            ctx.strokeStyle = COLORS.red;
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+        }
+        ctx.restore();
+    }
+
+    function drawSegments(dt, originY, tC) {
+        for (let i = 0; i < currentN; i++) {
+            const tL = i * dt, tR = Math.min((i + 1) * dt, tMax);
+            const vL = getV(tL), vR = getV(tR);
+            const isFocus = i === focusIdx;
+            const passed = tC >= tR;
+            const rx = x(tL);
+            const rx2 = x(tR);
+            const rw = Math.max(0.6, rx2 - rx);
+            const ry = y(vL);
+            const ryR = y(vR);
+            const rh = originY - ry;
+
+            let fill = passed ? 'rgba(30, 58, 138, 0.14)' : 'rgba(30, 58, 138, 0.04)';
+            if (isFocus) fill = 'rgba(217, 119, 6, 0.14)';
+
+            if (method === 'trapezoid') {
+                ctx.beginPath();
+                ctx.moveTo(rx, originY);
+                ctx.lineTo(rx, ry);
+                ctx.lineTo(rx2, ryR);
+                ctx.lineTo(rx2, originY);
+                ctx.closePath();
+                ctx.fillStyle = fill;
+                ctx.fill();
+            } else {
+                ctx.fillStyle = fill;
+                ctx.fillRect(rx, ry, rw, rh);
+            }
+
+            if (showTriangle && currentN <= 150) {
+                drawErrorRegion(tL, tR, vL, vR, isFocus, passed);
+            }
+
+            if (currentN <= 220) {
+                ctx.beginPath();
+                if (method === 'trapezoid') {
+                    ctx.moveTo(rx, originY);
+                    ctx.lineTo(rx, ry);
+                    ctx.lineTo(rx2, ryR);
+                    ctx.lineTo(rx2, originY);
+                } else {
+                    ctx.rect(rx, ry, rw, rh);
+                }
+                ctx.strokeStyle = isFocus
+                    ? COLORS.amber
+                    : (passed ? 'rgba(30, 58, 138, 0.45)' : 'rgba(30, 58, 138, 0.18)');
+                ctx.lineWidth = isFocus ? 2.2 : 1;
+                ctx.stroke();
+            }
+
+            if (tC > tL && tC < tR) {
+                ctx.beginPath();
+                if (method === 'trapezoid') {
+                    ctx.moveTo(x(tL), originY);
+                    ctx.lineTo(x(tL), ry);
+                    ctx.lineTo(x(tC), y(getV(tC)));
+                    ctx.lineTo(x(tC), originY);
+                } else {
+                    ctx.rect(rx, ry, Math.max(0.6, x(tC) - rx), rh);
+                }
+                ctx.closePath();
+                ctx.fillStyle = 'rgba(217, 119, 6, 0.35)';
+                ctx.fill();
+            }
+        }
+    }
+
+    function appendSvgPillText(group, cx, cy, textStr, color, anchor = 'middle', fontSize = 11.5) {
+        const g = group.append('g');
+        g.append('text')
+            .attr('x', cx)
+            .attr('y', cy)
+            .attr('text-anchor', anchor)
+            .attr('dominant-baseline', 'middle')
+            .attr('font-family', 'var(--font-mono)')
+            .attr('font-size', `${fontSize}px`)
+            .attr('font-weight', '700')
+            .attr('fill', color)
+            .text(textStr);
+
+        const estW = textStr.length * (fontSize * 0.65) + 12;
+        const estH = fontSize + 7;
+        let rectX = cx - estW / 2;
+        if (anchor === 'start') rectX = cx - 4;
+        if (anchor === 'end') rectX = cx - estW + 4;
+
+        g.insert('rect', 'text')
+            .attr('x', rectX)
+            .attr('y', cy - estH / 2)
+            .attr('width', estW)
+            .attr('height', estH)
+            .attr('rx', 4)
+            .attr('fill', 'rgba(255, 255, 255, 0.92)')
+            .attr('stroke', color)
+            .attr('stroke-width', 0.8)
+            .attr('stroke-opacity', 0.45);
+    }
+
+    function drawCallouts(dt, originY) {
+        if (currentN > 30) return;
+        const i = focusIdx;
+        const tL = i * dt, tR = Math.min((i + 1) * dt, tMax);
+        const vL = getV(tL), vR = getV(tR);
+        const rx = x(tL), rw = x(tR) - x(tL);
+        const ry = y(vL), ryR = y(vR);
+
+        calloutGroup.append('line')
+            .attr('x1', rx).attr('y1', ry).attr('x2', rx).attr('y2', originY)
+            .attr('stroke', COLORS.amber).attr('stroke-width', 1.8)
+            .attr('stroke-dasharray', '3 3');
+
+        const vLeftLabelX = (i === 0) ? rx + 6 : rx - 6;
+        const vLeftAnchor = (i === 0) ? 'start' : 'end';
+        const vLeftLabelY = Math.min(originY - 16, Math.max(margin.top + 14, (ry + originY) / 2));
+        appendSvgPillText(calloutGroup, vLeftLabelX, vLeftLabelY, `v${sub(i)}=${vL.toFixed(2)}`, COLORS.amber, vLeftAnchor, 11);
+
+        if (method === 'trapezoid') {
+            calloutGroup.append('line')
+                .attr('x1', rx + rw).attr('y1', ryR).attr('x2', rx + rw).attr('y2', originY)
+                .attr('stroke', COLORS.red).attr('stroke-width', 1.5)
+                .attr('stroke-dasharray', '3 3').attr('opacity', 0.75);
+
+            const isLast = (i === currentN - 1);
+            const vRightX = isLast ? rx + rw - 6 : rx + rw + 6;
+            const vRightAnchor = isLast ? 'end' : 'start';
+            const vRightY = Math.max(margin.top + 12, ryR - 10);
+            appendSvgPillText(calloutGroup, vRightX, vRightY, `v${sub(i + 1)}=${vR.toFixed(2)}`, COLORS.red, vRightAnchor, 11);
+        }
+
+        const yOff = originY + 26;
+        calloutGroup.append('line')
+            .attr('x1', rx).attr('y1', originY + 14)
+            .attr('x2', rx + rw).attr('y2', originY + 14)
+            .attr('stroke', COLORS.blue).attr('stroke-width', 2);
+        appendSvgPillText(calloutGroup, rx + rw / 2, yOff, `Δt=${(tR - tL).toFixed(2)}s`, COLORS.blue, 'middle', 11);
+
+        const areaVal = segArea(i, dt);
+        const midY = (ry + originY) / 2;
+        const areaLabelY = (originY - ry < 46) ? Math.max(margin.top + 16, ryR - 26) : midY + 8;
+        appendSvgPillText(calloutGroup, rx + rw / 2, areaLabelY, `S≈${areaVal.toFixed(2)}m`, COLORS.green, 'middle', 11);
+
+        const segErr = segExactArea(i, dt) - areaVal;
+        if (showTriangle) {
+            if (motion.isLinear && method === 'trapezoid') {
+                const triVal = 0.5 * (vR - vL) * (tR - tL);
+                if (triVal > 0.01 && rw > 28) {
+                    appendSvgPillText(
+                        calloutGroup,
+                        rx + rw * 0.5,
+                        Math.max(margin.top + 14, (ry + ryR) / 2 - 14),
+                        `补△=${triVal.toFixed(2)}`,
+                        COLORS.green,
+                        'middle',
+                        10.5
+                    );
+                }
+            } else if (segErr > 0.0005 && rw > 24) {
+                const cx = rx + rw * 0.55;
+                const cy = Math.max(margin.top + 14, ryR - 12);
+                appendSvgPillText(
+                    calloutGroup,
+                    cx,
+                    cy,
+                    motion.isLinear ? `漏△=${segErr.toFixed(2)}` : `残差=${segErr.toFixed(3)}`,
+                    COLORS.red,
+                    'middle',
+                    10.5
+                );
+            }
+        }
+    }
+
+    function render() {
+        if (!ctx) return;
+        ctx.clearRect(0, 0, chartW, chartH);
+        calloutGroup.selectAll('*').remove();
+        updateHeaderLegend();
+
+        const dt = tMax / currentN;
+        const originY = y(0);
+        const tC = Math.min(currentTime, tMax);
+        const exactTotal = getX(tMax);
+
+        let totalArea = 0, accumArea = 0;
+        for (let i = 0; i < currentN; i++) {
+            const tL = i * dt, tR = (i + 1) * dt;
+            const segA = segArea(i, dt);
+            totalArea += segA;
+            if (tC >= tR) accumArea += segA;
+            else if (tC > tL) accumArea += partialSegArea(tL, tC);
+        }
+
+        if (tC > 1e-6) {
+            fillCurveArea(0, tC, 'rgba(30, 58, 138, 0.08)');
+        }
+
+        if (currentN <= 150) {
+            drawSegments(dt, originY, tC);
+        }
+
+        drawCallouts(dt, originY);
+
+        if (currentTime > 0.001) {
+            cursorLine.style('opacity', 1).attr('x1', x(currentTime)).attr('x2', x(currentTime));
+            cursorDot.style('opacity', 1).attr('cx', x(currentTime)).attr('cy', y(getV(currentTime)));
+        } else {
+            cursorLine.style('opacity', 0);
+            cursorDot.style('opacity', 0);
+        }
+
+        const errDiff = exactTotal - totalArea;
+        el.valDt.textContent = `${dt.toFixed(3)} s`;
+        el.valApprox.textContent = `${totalArea.toFixed(2)} m`;
+        el.valExact.textContent = `${exactTotal.toFixed(2)} m`;
+        el.readT.textContent = currentTime.toFixed(2);
+        el.readApprox.textContent = accumArea.toFixed(2);
+        el.readExact.textContent = getX(currentTime).toFixed(2);
+
+        if (Math.abs(errDiff) < 0.005) {
+            el.valError.textContent = method === 'trapezoid'
+                ? '误差 0.00 m · 三角形已全部补齐'
+                : '误差 0.00 m (极限收敛)';
+            el.valError.className = 'metric-sub ok';
+        } else {
+            if (motion.isLinear) {
+                el.valError.textContent = `少算 ${errDiff.toFixed(2)} m（漏掉顶部三角形）`;
+            } else {
+                el.valError.textContent = `少算 ${errDiff.toFixed(3)} m（随 n→∞ 收敛为 0）`;
+            }
+            el.valError.className = 'metric-sub';
+        }
+
+        updateTracks(dt, accumArea, getX(currentTime), exactTotal);
+        updateSumPills(dt, totalArea);
+    }
+
+    function updateTracks(dt, approxX, realX, exactTotal) {
+        const laneW = el.laneA.clientWidth || 1;
+        el.particleBlue.style.transform = `translate(calc(-50% + ${(approxX / exactTotal) * laneW}px), -50%)`;
+        el.particleRed.style.transform = `translate(calc(-50% + ${(realX / exactTotal) * laneW}px), -50%)`;
+        el.realProgress.style.width = `${(realX / exactTotal) * 100}%`;
+
+        const activeIdx = Math.min(currentN - 1, Math.floor(currentTime / dt));
+        const tL = activeIdx * dt, tR = Math.min((activeIdx + 1) * dt, tMax);
+        const speedTxt = method === 'trapezoid'
+            ? `平均速度 ${((getV(tL) + getV(tR)) / 2).toFixed(2)} m/s`
+            : `左端恒速 ${getV(tL).toFixed(2)} m/s`;
+        el.trackADesc.textContent = `当前聚焦: 第 ${focusIdx + 1} 段 | 运动位置: 第 ${activeIdx + 1} 段（${speedTxt}）`;
+
+        const err = Math.abs(realX - approxX);
+        if (err < 0.005) {
+            el.trackBDesc.textContent = '瞬时累积偏差: 0.00 m ✓ 完全吻合';
+            el.trackBDesc.style.color = COLORS.green;
+        } else {
+            el.trackBDesc.textContent = `瞬时累积偏差: ${err.toFixed(3)} m（顶部面积差）`;
+            el.trackBDesc.style.color = COLORS.red;
+        }
+
+        document.querySelectorAll('.track-block').forEach((b, i) => {
+            b.classList.toggle('active', i === focusIdx);
+            b.classList.toggle('passed', currentTime >= (i + 1) * dt - 1e-4);
+        });
+    }
+
+    function updateSumPills(dt, totalArea) {
+        el.sumPills.innerHTML = '';
+        el.totalSumText.textContent = `${currentN} 段微元总和 = ${totalArea.toFixed(2)} m`;
+
+        const showIdxs = currentN <= 12
+            ? Array.from({ length: currentN }, (_, i) => i)
+            : [0, 1, focusIdx, currentN - 2, currentN - 1];
+        const unique = [...new Set(showIdxs)].filter(i => i >= 0 && i < currentN).sort((a, b) => a - b);
+
+        unique.forEach((idx, pos) => {
+            if (pos > 0 && unique[pos] - unique[pos - 1] > 1) {
+                const dots = document.createElement('span');
+                dots.textContent = '⋯';
+                dots.style.color = '#94a3b8';
+                el.sumPills.appendChild(dots);
+            }
+            const dxi = segArea(idx, dt);
+            const pill = document.createElement('div');
+            pill.className = `sum-pill ${idx === focusIdx ? 'active' : (currentTime >= (idx + 1) * dt - 1e-4 ? 'passed' : '')}`;
+            pill.innerHTML = `Δx<sub>${idx + 1}</sub>=${dxi.toFixed(2)}m`;
+            pill.onclick = () => { focusIdx = idx; render(); };
+            el.sumPills.appendChild(pill);
+        });
+    }
+
+    function updateModelInfo() {
+        el.modelInfo.innerHTML = `${motion.title}模型：${motion.formulaTex} &nbsp;(${motion.paramTex})`;
+    }
+
+    function updateStepNotes() {
+        if (motion.isLinear) {
+            el.step2Note.innerHTML = '当前为<span class="hl-blue">匀加速直线</span>：左端矩形与直线之间的缝隙恰好是<span class="hl-red">直角三角形</span>，单段面积严格等于 ½aΔt²。';
+            el.step3Note.innerHTML = '对匀加速直线运动，梯形斜边与真实速度直线完全重合 —— 顶部的<span class="hl-green">直角三角形被完整补齐</span>，不论分多少段误差恒为 0。';
+        } else {
+            el.step2Note.innerHTML = '当前为<span class="hl-violet">变加速曲线</span>：左端矩形上方漏掉的是曲边三角形；即使改用梯形弦连接，弦与曲线之间仍会留下一层薄薄的<span class="hl-red">弓形残差</span>。';
+            el.step3Note.innerHTML = '对光滑曲线，每段弓形残差面积 ∝ Δt³，累加后总残差 ∝ Δt²。当 n → ∞ 时弦与弧无限贴合，残差严格归零。';
+        }
+    }
+
+    let lastTs = null;
+    function loop(ts) {
+        if (!isPlaying) return;
+        if (!lastTs) lastTs = ts;
+        const delta = (ts - lastTs) / 1000;
+        lastTs = ts;
+        currentTime += delta * 1.25;
+
+        const dt = tMax / currentN;
+
+        if (stepTarget !== null && currentTime >= stepTarget) {
+            currentTime = stepTarget;
+            focusIdx = Math.min(currentN - 1, Math.max(0, Math.round(currentTime / dt) - 1));
+            stepTarget = null;
+            pause();
+            render();
+            return;
+        }
+        if (currentTime >= tMax) {
+            currentTime = tMax;
+            focusIdx = currentN - 1;
+            pause();
+            el.playBtn.innerHTML = '↻ 重新运行';
+            render();
+            return;
+        }
+        focusIdx = Math.min(currentN - 1, Math.floor(currentTime / dt));
+        animId = requestAnimationFrame(loop);
+        render();
+    }
+
+    function play() {
+        isPlaying = true;
+        lastTs = null;
+        el.playBtn.innerHTML = '⏸ 暂停';
+        animId = requestAnimationFrame(loop);
+    }
+    function pause() {
+        isPlaying = false;
+        if (animId) cancelAnimationFrame(animId);
+        el.playBtn.innerHTML = currentTime >= tMax - 0.01 ? '↻ 重新运行' : '▶ 继续运行';
+    }
+
+    el.playBtn.onclick = () => {
+        stepTarget = null;
+        if (isPlaying) pause();
+        else {
+            if (currentTime >= tMax - 0.01) currentTime = 0;
+            play();
+        }
+        render();
+    };
+
+    $('btn-step').onclick = () => {
+        const dt = tMax / currentN;
+        if (currentTime >= tMax - 0.01) currentTime = 0;
+        const nextIdx = Math.min(currentN, Math.floor(currentTime / dt + 1e-4) + 1);
+        focusIdx = Math.min(currentN - 1, nextIdx - 1);
+        stepTarget = Math.min(tMax, nextIdx * dt);
+        play();
+    };
+
+    $('btn-reset').onclick = () => {
+        pause();
+        currentTime = 0;
+        focusIdx = Math.min(1, currentN - 1);
+        el.playBtn.innerHTML = '▶ 运行物理过程';
+        render();
+    };
+
+    document.querySelectorAll('.preset-btn').forEach(b => {
+        b.onclick = () => setPartition(parseInt(b.dataset.n, 10));
+    });
+
+    document.querySelectorAll('.method-btn').forEach(b => {
+        b.onclick = () => {
+            method = b.dataset.method;
+            document.querySelectorAll('.method-btn').forEach(x => x.classList.toggle('active', x === b));
+            buildTrackBlocks();
+            render();
+        };
+    });
+
+    document.querySelectorAll('.model-btn').forEach(b => {
+        b.onclick = () => {
+            const key = b.dataset.model;
+            if (motion.key === key) return;
+            motion = MODELS[key];
+            document.querySelectorAll('.model-btn').forEach(x => x.classList.toggle('active', x === b));
+            updateModelInfo();
+            updateStepNotes();
+            initChart();
+            buildTrackBlocks();
+            render();
+        };
+    });
+
+    el.showTriBtn.onclick = () => {
+        showTriangle = !showTriangle;
+        el.showTriBtn.classList.toggle('active', showTriangle);
+        el.showTriBtn.textContent = showTriangle ? '显示顶部三角形 / 残差' : '隐藏顶部三角形 / 残差';
+        render();
+    };
+
+    let isSliderRendering = false;
+    el.nSlider.oninput = e => {
+        if (!isSliderRendering) {
+            isSliderRendering = true;
+            const sliderValue = parseFloat(e.target.value); // 修复：在 rAF 前捕获 value
+            requestAnimationFrame(() => {
+                setPartition(getN(sliderValue));
+                isSliderRendering = false;
+            });
+        }
+    };
+
+    window.addEventListener('resize', () => {
+        initChart();
+        render();
+    });
+
+    initChart();
+    updateModelInfo();
+    updateStepNotes();
+    setPartition(6);
+})();
+</script>
+</body>
+</html>

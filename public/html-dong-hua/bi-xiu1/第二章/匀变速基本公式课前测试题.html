@@ -1,0 +1,2660 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>匀变速直线运动基本公式及推论 · 课堂智能抽点与计时作答系统</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            obsidian: '#030305',
+            surface: 'rgba(14, 18, 26, 0.84)',
+          },
+          fontFamily: {
+            sans: ['"Inter"', '-apple-system', 'BlinkMacSystemFont', '"SF Pro Display"', '"PingFang SC"', '"Microsoft YaHei"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Consolas', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- KaTeX 0.16.11 公式渲染 -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="onKatexReady()"></script>
+
+  <style id="app-base-styles">
+    :root {
+      --bg-obsidian: #030305;
+      --surface-glass: rgba(14, 18, 26, 0.84);
+      --border-hairline: rgba(255, 255, 255, 0.08);
+      --highlight-top: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      --cyan: #06b6d4;
+      --sky: #38bdf8;
+      --teal: #14b8a6;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+      --emerald: #10b981;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background-color: var(--bg-obsidian);
+      color: #f8fafc;
+    }
+
+    body {
+      min-height: 100vh;
+      background-color: var(--bg-obsidian);
+      background-image:
+        radial-gradient(ellipse 80% 42% at 50% -10%, rgba(6, 182, 212, 0.14), transparent 70%),
+        radial-gradient(circle at 88% 85%, rgba(20, 184, 166, 0.08), transparent 45%),
+        radial-gradient(rgba(255, 255, 255, 0.055) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 24px 24px;
+      background-attachment: fixed;
+      overflow-x: hidden;
+    }
+
+    /* 毛玻璃面板标准质感 */
+    .glass-panel {
+      background: var(--surface-glass);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border-hairline);
+      box-shadow: var(--highlight-top), 0 12px 36px -14px rgba(0, 0, 0, 0.72);
+    }
+
+    .glass-card-focused {
+      background: linear-gradient(155deg, rgba(18, 28, 42, 0.92), rgba(11, 16, 24, 0.94));
+      border-color: rgba(56, 189, 248, 0.45);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.09),
+        0 0 32px -4px rgba(6, 182, 212, 0.22),
+        0 16px 36px -14px rgba(0, 0, 0, 0.8);
+    }
+
+    /* KaTeX 零污染严格防护：绝不对容器后代 span 设置字体/间距样式 */
+    .katex {
+      font-size: 1.05em;
+      line-height: 1.25;
+      color: #f8fafc;
+    }
+
+    .formula-cell {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 11px 14px;
+      border-radius: 10px;
+      background: rgba(56, 189, 248, 0.04);
+      border: 1px solid rgba(56, 189, 248, 0.13);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+      white-space: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .formula-cell::-webkit-scrollbar {
+      display: none;
+    }
+    .formula-label {
+      color: #94a3b8;
+      font-size: 0.84rem;
+      font-weight: 500;
+      flex-shrink: 0;
+    }
+    .formula-math {
+      color: #f8fafc;
+      font-size: 0.98rem;
+      flex-shrink: 0;
+    }
+
+    /* 填空下划线样式 */
+    .blank-slot {
+      display: inline-flex;
+      align-items: baseline;
+      justify-content: center;
+      min-width: 78px;
+      padding: 0 10px 1px;
+      margin: 0 5px;
+      border-bottom: 1.5px solid #38bdf8;
+      color: #38bdf8;
+      font-weight: 700;
+      vertical-align: baseline;
+      transition: border-color 0.2s ease, background-color 0.2s ease;
+    }
+    .blank-slot .ans-text {
+      opacity: 0;
+      transform: translateY(2px);
+      transition: opacity 0.22s ease, transform 0.22s ease;
+      user-select: none;
+    }
+    .revealed-card .blank-slot .ans-text,
+    body.reveal-all .blank-slot .ans-text {
+      opacity: 1;
+      transform: translateY(0);
+      user-select: text;
+    }
+    .revealed-card .blank-slot,
+    body.reveal-all .blank-slot {
+      background: rgba(56, 189, 248, 0.08);
+      border-bottom-color: #2dd4bf;
+    }
+
+    /* 解析抽屉显示控制 */
+    .solution-box {
+      display: none;
+    }
+    .revealed-card .solution-box,
+    body.reveal-all .solution-box {
+      display: block;
+      animation: fadeSlideIn 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(-4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* 时间到全屏边缘微光红脉冲 */
+    body.alarm-ringing::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 65;
+      animation: alarmEdgePulse 0.75s ease-in-out infinite alternate;
+    }
+    @keyframes alarmEdgePulse {
+      from { box-shadow: inset 0 0 0 2px rgba(244, 63, 94, 0.28), inset 0 0 24px rgba(244, 63, 94, 0.16); }
+      to { box-shadow: inset 0 0 0 3px rgba(244, 63, 94, 0.72), inset 0 0 56px rgba(244, 63, 94, 0.42); }
+    }
+
+    /* 抽中揭晓微动效 */
+    @keyframes badgeLockPop {
+      0% { transform: scale(0.92); filter: brightness(1.4); }
+      55% { transform: scale(1.04); }
+      100% { transform: scale(1); filter: brightness(1); }
+    }
+    .badge-pop {
+      animation: badgeLockPop 0.36s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    /* 倒计时最后 10 秒脉冲 */
+    @keyframes warnPulse {
+      from { opacity: 1; }
+      to { opacity: 0.65; }
+    }
+    .clock-warn-pulse {
+      animation: warnPulse 0.55s ease-in-out infinite alternate;
+    }
+
+    /* 细滚动条 */
+    .thin-scroll::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    .thin-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .thin-scroll::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+    }
+    .thin-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 255, 255, 0.25);
+    }
+
+    /* 自定义范围滑块 */
+    input[type="range"].vol-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      outline: none;
+    }
+    input[type="range"].vol-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: #38bdf8;
+      border: 2px solid #030305;
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.65);
+      cursor: pointer;
+    }
+
+    /* 快捷键徽章 */
+    kbd {
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-size: 0.72rem;
+      padding: 1px 6px;
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #cbd5e1;
+    }
+  </style>
+</head>
+<body class="font-sans text-slate-100 antialiased selection:bg-cyan-500/30 selection:text-sky-200">
+
+  <!-- ==================== 顶部时间到强提醒横幅 ==================== -->
+  <div id="alarmBanner"
+       class="fixed top-[68px] left-1/2 -translate-x-1/2 -translate-y-6 opacity-0 pointer-events-none z-[80] transition-all duration-300 w-[92vw] max-w-2xl">
+    <div class="flex items-center justify-between gap-4 px-5 py-3.5 rounded-xl bg-rose-950/95 border border-rose-400/60 shadow-[0_20px_50px_rgba(244,63,94,0.45)] backdrop-blur-xl">
+      <div class="flex items-center gap-3 min-w-0">
+        <span class="flex h-3 w-3 relative shrink-0">
+          <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
+          <span class="relative inline-flex rounded-full h-3 w-3 bg-rose-500"></span>
+        </span>
+        <span id="alarmBannerText" class="text-sm sm:text-base font-bold text-rose-50 tracking-wide truncate">
+          ⏰ 时间到！请同学给出答案
+        </span>
+      </div>
+      <button onclick="dismissAlarm()"
+              class="shrink-0 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white/15 hover:bg-white/25 text-white border border-white/25 transition">
+        关闭响铃 (Esc)
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== Toast 轻提示容器（替代 alert） ==================== -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-[95] flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- 隐藏的 JSON 名单文件选择器 -->
+  <input id="rosterJsonFileInput" type="file" accept=".json,application/json" class="hidden" onchange="handleImportRosterJson(event)" />
+
+  <!-- ==================== 顶部吸顶导航栏 ==================== -->
+  <header class="sticky top-0 z-40 bg-[#030305]/85 backdrop-blur-xl border-b border-white/[0.08]">
+    <div class="max-w-[1460px] mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <!-- 品牌标识 + 视图切换 -->
+      <div class="flex items-center gap-3 flex-wrap">
+        <div class="flex items-center gap-2.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-gradient-to-br from-cyan-400 to-teal-400 shadow-[0_0_12px_rgba(6,182,212,0.85)]"></span>
+          <span class="font-semibold text-[15px] tracking-tight text-slate-50">匀变速直线运动 · 课堂抽点台</span>
+        </div>
+
+        <!-- 双视图切换胶囊 -->
+        <div class="inline-flex items-center p-0.5 rounded-lg bg-white/[0.04] border border-white/[0.08]">
+          <button id="btnViewOverview" onclick="setViewMode('overview')"
+                  class="px-3 py-1 rounded-md text-xs font-medium transition text-white bg-sky-500/20 border border-sky-400/40">
+            总览列表
+          </button>
+          <button id="btnViewFocus" onclick="setViewMode('focus')"
+                  class="px-3 py-1 rounded-md text-xs font-medium transition text-slate-400 hover:text-slate-100 border border-transparent">
+            大屏聚焦
+          </button>
+        </div>
+      </div>
+
+      <!-- 班级切换胶囊栏 -->
+      <div class="flex items-center gap-2 flex-wrap">
+        <div id="classTabs" class="flex items-center gap-1 p-1 rounded-lg bg-white/[0.03] border border-white/[0.08] flex-wrap"></div>
+        <button onclick="openNewClassModal()"
+                class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-sky-300 bg-cyan-500/10 hover:bg-cyan-500/20 border border-sky-400/30 transition">
+          + 新建班级
+        </button>
+      </div>
+
+      <!-- 右侧功能工具栏 -->
+      <div class="flex items-center gap-2 flex-wrap">
+        <button onclick="openManageModal()"
+                class="px-3 py-1.5 rounded-lg text-xs font-medium text-slate-200 bg-white/[0.04] hover:bg-white/[0.09] border border-white/[0.09] transition">
+          管理名单
+        </button>
+        <button id="btnSavePortableTop" onclick="exportPortableHtml()"
+                class="relative px-3 py-1.5 rounded-lg text-xs font-semibold text-emerald-200 bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 transition"
+                title="把当前所有班级名单直接打包进网页文件，拷到其他电脑打开不丢失">
+          保存含名单HTML
+          <span id="unsavedRosterDot" class="hidden absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-amber-400 shadow-[0_0_8px_rgba(245,158,11,0.9)]"></span>
+        </button>
+        <button id="btnRandomizeNums" onclick="randomizeAllQuestions()"
+                class="px-3 py-1.5 rounded-lg text-xs font-medium text-teal-300 bg-teal-500/10 hover:bg-teal-500/20 border border-teal-400/30 transition"
+                title="随机生成整套新数值与对应一步解析">
+          一键随机换数
+        </button>
+        <button id="btnRestoreDefaultQ" onclick="restoreDefaultQuestions()"
+                class="hidden px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-300 bg-white/[0.04] hover:bg-white/[0.09] border border-white/[0.09] transition">
+          恢复默认题组
+        </button>
+        <button id="btnRevealAll" onclick="toggleRevealAll()"
+                class="px-3 py-1.5 rounded-lg text-xs font-medium text-sky-300 bg-sky-500/10 hover:bg-sky-500/20 border border-sky-400/30 transition">
+          全部解析
+        </button>
+        <button onclick="toggleFullscreen()"
+                class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-300 bg-white/[0.04] hover:bg-white/[0.09] border border-white/[0.09] transition"
+                title="快捷键 F">
+          全屏
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== 视图一：总览列表模式 ==================== -->
+  <main id="overviewContainer" class="max-w-[1460px] mx-auto px-4 sm:px-6 pt-5 pb-16 grid grid-cols-1 xl:grid-cols-[1fr_320px] gap-6 items-start">
+    <!-- 左侧主内容区 -->
+    <div class="min-w-0 flex flex-col gap-5">
+
+      <!-- 顶部大屏聚焦 HUD 与倒计时控制台 -->
+      <section class="glass-panel rounded-2xl p-4 sm:p-5 flex flex-col gap-4">
+        <!-- 标题 + 当前聚焦铭牌 + 主抽点按钮 -->
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2.5">
+              <h1 class="text-lg sm:text-xl font-bold tracking-tight text-slate-50">
+                匀变速直线运动基本公式及推论专项训练
+              </h1>
+              <span id="questionSetBadge" class="px-2 py-0.5 rounded-md text-[11px] font-mono bg-white/[0.05] text-slate-400 border border-white/[0.08]">
+                默认标准题组
+              </span>
+            </div>
+            <p class="mt-1 text-xs sm:text-sm text-slate-400">
+              <span class="text-sky-300 font-medium">物理规范：规定初速度 $v_0$ 的方向为正方向</span>
+              <span class="mx-1.5 text-slate-600">|</span>
+              位移统一用 $x$ 表示，减速直接取负加速度 $a$
+            </p>
+          </div>
+
+          <div class="flex items-center gap-3 flex-wrap">
+            <!-- 当前聚焦学生与题号 -->
+            <div class="px-3.5 py-2 rounded-xl bg-sky-500/[0.07] border border-sky-400/25 min-w-[190px]">
+              <div class="text-[11px] text-slate-400 leading-none mb-1">当前聚焦作答</div>
+              <div id="hudSpotlightText" class="text-sm sm:text-base font-bold text-sky-300 tracking-wide">
+                等待抽点
+              </div>
+            </div>
+
+            <!-- 主触发按钮 -->
+            <button id="globalRollBtn" onclick="handleGlobalRoll()"
+                    class="px-5 py-2.5 rounded-xl text-sm sm:text-[15px] font-bold text-[#030305] bg-gradient-to-r from-sky-400 to-teal-300 hover:brightness-110 active:scale-[0.98] shadow-[0_0_24px_rgba(56,189,248,0.32)] transition cursor-pointer">
+              随机抽人 + 抽题
+            </button>
+          </div>
+        </div>
+
+        <!-- 专业倒计时与响铃控制条 -->
+        <div class="rounded-xl bg-white/[0.025] border border-white/[0.07] p-3.5 flex flex-col gap-3">
+          <!-- 第一行：时长预设 + 自定义 + 大数字钟表 + 操控 -->
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-xs text-slate-400 mr-1">限时：</span>
+              <button class="timer-preset-btn px-2.5 py-1 rounded-md font-mono text-xs border transition" data-sec="30" onclick="setTimerPreset(30)">30s</button>
+              <button class="timer-preset-btn px-2.5 py-1 rounded-md font-mono text-xs border transition" data-sec="45" onclick="setTimerPreset(45)">45s</button>
+              <button class="timer-preset-btn px-2.5 py-1 rounded-md font-mono text-xs border transition" data-sec="60" onclick="setTimerPreset(60)">60s</button>
+              <button class="timer-preset-btn px-2.5 py-1 rounded-md font-mono text-xs border transition" data-sec="90" onclick="setTimerPreset(90)">90s</button>
+              <button class="timer-preset-btn px-2.5 py-1 rounded-md font-mono text-xs border transition" data-sec="120" onclick="setTimerPreset(120)">120s</button>
+
+              <div class="inline-flex items-center gap-1 ml-1">
+                <input id="customSecInput" type="number" min="3" max="3600" placeholder="自定义秒"
+                       class="w-20 px-2 py-1 rounded-md font-mono text-xs text-slate-100 bg-black/50 border border-white/[0.1] focus:border-sky-400 outline-none text-center" />
+                <button onclick="applyCustomSeconds()"
+                        class="px-2 py-1 rounded-md text-xs text-slate-200 bg-white/[0.05] hover:bg-white/[0.12] border border-white/[0.1] transition">
+                  设定
+                </button>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2.5 flex-wrap">
+              <span id="timerClock" class="font-mono text-2xl font-bold text-teal-400 tracking-wider min-w-[78px] text-center">
+                00:30
+              </span>
+              <button id="timerToggleBtn" onclick="toggleTimer()"
+                      class="px-3 py-1.5 rounded-lg text-xs font-semibold text-sky-200 bg-cyan-500/15 hover:bg-cyan-500/25 border border-sky-400/35 transition">
+                开始计时
+              </button>
+              <button onclick="addTimerSeconds(15)"
+                      class="px-2.5 py-1.5 rounded-lg font-mono text-xs font-medium text-teal-300 bg-teal-500/10 hover:bg-teal-500/20 border border-teal-400/30 transition"
+                      title="当前倒计时加 15 秒">
+                +15s
+              </button>
+              <button onclick="resetTimerOnly()"
+                      class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-300 bg-white/[0.04] hover:bg-white/[0.1] border border-white/[0.09] transition">
+                复位
+              </button>
+            </div>
+          </div>
+
+          <!-- 第二行：铃声选择 + 试听 + 音量控制 + 智能联动开关 -->
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-1 border-t border-white/[0.06] text-xs text-slate-400">
+            <div class="flex flex-wrap items-center gap-2">
+              <span>响铃：</span>
+              <select id="ringtoneSelect" onchange="savePrefs()"
+                      class="px-2.5 py-1 rounded-md bg-[#0b0f17] text-slate-200 border border-white/[0.1] focus:border-sky-400 outline-none cursor-pointer">
+                <option value="digital">电子闹铃（三连响 · 洪亮）</option>
+                <option value="bell">清脆三连钟声</option>
+                <option value="marimba">柔和马林巴琴音</option>
+              </select>
+              <button onclick="previewAlarmRingtone()"
+                      class="px-2.5 py-1 rounded-md text-amber-300 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-400/30 transition">
+                试听铃声
+              </button>
+
+              <div class="inline-flex items-center gap-2 ml-1 pl-2 border-l border-white/[0.08]">
+                <button id="muteBtn" onclick="toggleMute()"
+                        class="px-2 py-0.5 rounded text-slate-300 hover:text-white bg-white/[0.04] border border-white/[0.08] transition">
+                  音量
+                </button>
+                <input id="volumeSlider" type="range" min="0" max="100" value="85" oninput="onVolumeChange(this.value)"
+                       class="vol-slider w-20" />
+                <span id="volumeVal" class="font-mono text-[11px] text-slate-300 w-8">85%</span>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-3.5">
+              <label class="inline-flex items-center gap-1.5 cursor-pointer hover:text-slate-200">
+                <input id="autoStartTimerCheck" type="checkbox" checked onchange="savePrefs()" class="accent-cyan-400 rounded" />
+                <span>抽中自动计时</span>
+              </label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer hover:text-slate-200">
+                <input id="preWarnCheck" type="checkbox" checked onchange="savePrefs()" class="accent-amber-400 rounded" />
+                <span>10秒/3-2-1预警</span>
+              </label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer hover:text-slate-200">
+                <input id="noRepeatCheck" type="checkbox" checked onchange="onNoRepeatChange()" class="accent-teal-400 rounded" />
+                <span>本轮不重复点名</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- 进度条 -->
+          <div class="w-full h-1.5 rounded-full bg-white/[0.07] overflow-hidden">
+            <div id="timerProgressFill" class="h-full w-full rounded-full bg-gradient-to-r from-cyan-400 to-teal-400 transition-all duration-300"></div>
+          </div>
+        </div>
+
+        <!-- 题号直达导航 + 快捷键栏 -->
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-0.5">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-xs text-slate-400">题号直达：</span>
+            <div id="quickJumpDots" class="flex items-center gap-1.5 flex-wrap"></div>
+          </div>
+          <div class="hidden md:flex items-center gap-2.5 text-[11px] text-slate-500">
+            <span><kbd>Space</kbd> 抽人抽题</span>
+            <span><kbd>A</kbd> 解析</span>
+            <span><kbd>T</kbd> 计时</span>
+            <span><kbd>F</kbd> 全屏</span>
+            <span><kbd>Esc</kbd> 停铃</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 核心公式速查区（3列 × 2行，严格无 span 样式污染） -->
+      <section class="glass-panel rounded-2xl p-4 sm:p-5">
+        <div class="flex items-center justify-between mb-3">
+          <div class="flex items-center gap-2">
+            <span class="w-1.5 h-4 rounded-full bg-sky-400"></span>
+            <h2 class="text-sm font-semibold text-sky-300 tracking-wide">核心公式一览（直接代入对应公式一步求解）</h2>
+          </div>
+          <button id="toggleFormulaBtn" onclick="toggleFormulaBox()"
+                  class="px-2.5 py-1 rounded-md text-xs text-slate-300 bg-white/[0.04] hover:bg-white/[0.09] border border-white/[0.08] transition">
+            收起公式
+          </button>
+        </div>
+
+        <div id="formulaGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">
+          <div class="formula-cell">
+            <span class="formula-label">1. 速度公式：</span>
+            <div class="formula-math">$v = v_0 + at$</div>
+          </div>
+          <div class="formula-cell">
+            <span class="formula-label">2. 位移公式：</span>
+            <div class="formula-math">$x = v_0 t + \frac{1}{2}at^2$</div>
+          </div>
+          <div class="formula-cell">
+            <span class="formula-label">3. 速度-位移公式：</span>
+            <div class="formula-math">$v^2 - v_0^2 = 2ax$</div>
+          </div>
+          <div class="formula-cell">
+            <span class="formula-label">4. 平均速度公式：</span>
+            <div class="formula-math">$x = \bar{v}t = \frac{v_0 + v}{2}t$</div>
+          </div>
+          <div class="formula-cell">
+            <span class="formula-label">5. 中间时刻速度：</span>
+            <div class="formula-math">$v_{t/2} = \bar{v} = \frac{v_0 + v}{2}$</div>
+          </div>
+          <div class="formula-cell">
+            <span class="formula-label">6. 中间位移速度：</span>
+            <div class="formula-math">$v_{x/2} = \sqrt{\frac{v_0^2 + v^2}{2}}$</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 10道填空题卡片流 -->
+      <section id="questionsList" class="flex flex-col gap-3.5"></section>
+    </div>
+
+    <!-- 右侧吸顶课堂数据与记录侧边栏 -->
+    <aside class="xl:sticky xl:top-[68px] glass-panel rounded-2xl p-4 flex flex-col gap-4 xl:max-h-[calc(100vh-88px)]">
+      <!-- 统计卡片网格 -->
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="p-3 rounded-xl bg-white/[0.025] border border-white/[0.07]">
+          <div class="text-[11px] text-slate-400">待抽 / 可用人数</div>
+          <div class="mt-1 font-mono text-lg font-bold text-sky-400">
+            <span id="statAvailStudents">0</span><span class="text-xs text-slate-500 font-normal"> / <span id="statTotalStudents">0</span></span>
+          </div>
+        </div>
+        <div class="p-3 rounded-xl bg-white/[0.025] border border-white/[0.07]">
+          <div class="text-[11px] text-slate-400">未分配 / 总题数</div>
+          <div class="mt-1 font-mono text-lg font-bold text-teal-400">
+            <span id="statRemainQuestions">10</span><span class="text-xs text-slate-500 font-normal"> / 10</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 本轮答对率进度 -->
+      <div class="p-3 rounded-xl bg-white/[0.025] border border-white/[0.07] flex flex-col gap-2">
+        <div class="flex items-center justify-between text-xs">
+          <span class="text-slate-400">本轮作答正确率</span>
+          <span id="statAccuracyText" class="font-mono font-semibold text-emerald-400">--% (0/0)</span>
+        </div>
+        <div class="w-full h-1.5 rounded-full bg-white/[0.07] overflow-hidden">
+          <div id="statAccuracyBar" class="h-full w-0 rounded-full bg-gradient-to-r from-emerald-400 to-teal-400 transition-all duration-300"></div>
+        </div>
+        <div class="flex items-center justify-between text-[11px] text-slate-500">
+          <span>答对：<strong id="statCorrectCount" class="text-emerald-400 font-mono">0</strong></span>
+          <span>待巩固：<strong id="statReviewCount" class="text-amber-400 font-mono">0</strong></span>
+        </div>
+      </div>
+
+      <!-- 记录栏标题与操作 -->
+      <div class="flex items-center justify-between pb-2 border-b border-white/[0.08]">
+        <h2 class="text-sm font-semibold text-slate-200">本轮点名作答记录</h2>
+        <div class="flex items-center gap-1.5">
+          <button onclick="exportHistoryCSV()"
+                  class="px-2.5 py-1 rounded-md text-[11px] font-medium text-teal-300 bg-teal-500/10 hover:bg-teal-500/20 border border-teal-400/30 transition"
+                  title="导出本班本轮点名作答记录为 CSV">
+            导出 CSV
+          </button>
+          <button onclick="confirmResetRound()"
+                  class="px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-300 bg-white/[0.04] hover:bg-white/[0.1] border border-white/[0.09] transition">
+            重置
+          </button>
+        </div>
+      </div>
+
+      <!-- 历史列表 -->
+      <div id="historyList" class="thin-scroll flex-1 overflow-y-auto flex flex-col gap-2 min-h-[160px] pr-1"></div>
+    </aside>
+  </main>
+
+  <!-- ==================== 视图二：聚焦大屏讲题模式 (Focus Mode) ==================== -->
+  <main id="focusContainer" class="hidden max-w-5xl mx-auto px-4 sm:px-6 pt-6 pb-16">
+    <div class="glass-panel rounded-3xl p-6 sm:p-10 flex flex-col gap-7 border-sky-400/25 shadow-[0_24px_80px_-20px_rgba(6,182,212,0.18)]">
+      <!-- 顶部栏：题号切换 + 退出聚焦 -->
+      <div class="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-white/[0.08]">
+        <div class="flex items-center gap-3 flex-wrap">
+          <span id="focusQBadge" class="px-3.5 py-1 rounded-lg font-mono text-sm font-bold text-sky-300 bg-sky-500/15 border border-sky-400/35">
+            第 1 题 / 10
+          </span>
+          <span id="focusQTag" class="px-3 py-1 rounded-lg text-xs font-medium text-slate-300 bg-white/[0.04] border border-white/[0.08]">
+            速度公式
+          </span>
+          <span class="text-xs text-slate-400 hidden sm:inline">规定初速度 $v_0$ 方向为正方向</span>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button onclick="navigateFocus(-1)"
+                  class="px-3.5 py-1.5 rounded-lg text-xs font-medium text-slate-200 bg-white/[0.05] hover:bg-white/[0.12] border border-white/[0.1] transition">
+            ← 上一题
+          </button>
+          <button onclick="navigateFocus(1)"
+                  class="px-3.5 py-1.5 rounded-lg text-xs font-medium text-slate-200 bg-white/[0.05] hover:bg-white/[0.12] border border-white/[0.1] transition">
+            下一题 →
+          </button>
+          <button onclick="setViewMode('overview')"
+                  class="px-3.5 py-1.5 rounded-lg text-xs font-medium text-sky-300 bg-sky-500/10 hover:bg-sky-500/20 border border-sky-400/30 transition">
+            返回总览
+          </button>
+        </div>
+      </div>
+
+      <!-- 中部核心舞台：被抽中同学铭牌 + 超大圆环倒计时 -->
+      <div class="grid grid-cols-1 md:grid-cols-[1fr_auto] gap-6 items-center">
+        <!-- 学生作答铭牌区 -->
+        <div class="flex flex-col gap-3">
+          <div class="text-xs uppercase tracking-widest font-mono text-slate-400">SELECTED STUDENT · 当前作答同学</div>
+          <div id="focusStudentSlot" class="inline-flex items-center gap-4 px-6 py-4 rounded-2xl bg-white/[0.03] border border-white/[0.1] w-fit max-w-full">
+            <span class="text-2xl sm:text-3xl font-bold text-slate-400 tracking-wider">点击右侧按钮抽人作答</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2.5 pt-1">
+            <button id="focusRollBtn" onclick="rollForFocusedQuestion()"
+                    class="px-5 py-2.5 rounded-xl text-sm font-bold text-[#030305] bg-gradient-to-r from-sky-400 to-teal-300 hover:brightness-110 shadow-[0_0_22px_rgba(56,189,248,0.3)] transition">
+              抽人作答 (Space)
+            </button>
+            <button id="focusRevealBtn" onclick="toggleFocusSolution()"
+                    class="px-4 py-2.5 rounded-xl text-sm font-medium text-sky-200 bg-sky-500/12 hover:bg-sky-500/22 border border-sky-400/35 transition">
+              显示解析 (A)
+            </button>
+            <button id="focusCorrectBtn" onclick="markFocusedStatus('correct')"
+                    class="px-4 py-2.5 rounded-xl text-sm font-medium text-emerald-300 bg-emerald-500/12 hover:bg-emerald-500/22 border border-emerald-400/35 transition">
+              标记答对 ✓
+            </button>
+            <button id="focusReviewBtn" onclick="markFocusedStatus('review')"
+                    class="px-4 py-2.5 rounded-xl text-sm font-medium text-amber-300 bg-amber-500/12 hover:bg-amber-500/22 border border-amber-400/35 transition">
+              待巩固 ↺
+            </button>
+          </div>
+        </div>
+
+        <!-- 超大 SVG 圆环倒计时 -->
+        <div class="flex flex-col items-center gap-2.5 p-4 rounded-2xl bg-white/[0.025] border border-white/[0.08]">
+          <div class="relative w-32 h-32 flex items-center justify-center">
+            <svg class="w-full h-full -rotate-90" viewBox="0 0 120 120">
+              <circle cx="60" cy="60" r="52" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="6" />
+              <circle id="focusRingCircle" cx="60" cy="60" r="52" fill="none" stroke="#14b8a6" stroke-width="6"
+                      stroke-linecap="round" stroke-dasharray="326.73" stroke-dashoffset="0"
+                      class="transition-all duration-300" />
+            </svg>
+            <div class="absolute inset-0 flex flex-col items-center justify-center">
+              <span id="focusTimerClock" class="font-mono text-2xl font-bold text-teal-400 tracking-wider">00:30</span>
+              <span class="text-[10px] font-mono text-slate-400 mt-0.5">COUNTDOWN</span>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button id="focusTimerToggleBtn" onclick="toggleTimer()"
+                    class="px-3 py-1 rounded-lg text-xs font-medium text-sky-200 bg-cyan-500/15 hover:bg-cyan-500/25 border border-sky-400/35 transition">
+              开始
+            </button>
+            <button onclick="addTimerSeconds(15)"
+                    class="px-2.5 py-1 rounded-lg font-mono text-xs text-teal-300 bg-teal-500/10 hover:bg-teal-500/20 border border-teal-400/30 transition">
+              +15s
+            </button>
+            <button onclick="resetTimerOnly()"
+                    class="px-2.5 py-1 rounded-lg text-xs text-slate-300 bg-white/[0.05] hover:bg-white/[0.12] border border-white/[0.09] transition">
+              复位
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 超大高清题干与解析区域 -->
+      <div id="focusQuestionCard" class="rounded-2xl bg-[#090d14]/90 border border-white/[0.09] p-6 sm:p-8 flex flex-col gap-5">
+        <div id="focusQuestionBody" class="text-xl sm:text-2xl lg:text-[27px] leading-[2.05] text-slate-50 font-normal tracking-wide"></div>
+        <div id="focusSolutionBox" class="solution-box p-4 sm:p-5 rounded-xl bg-teal-500/[0.08] border-l-[3px] border-teal-400 text-base sm:text-lg text-teal-100 leading-relaxed"></div>
+      </div>
+
+      <!-- 底部题号快速点选条 -->
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-white/[0.07]">
+        <div id="focusQuickDots" class="flex items-center gap-1.5 flex-wrap"></div>
+        <div class="text-xs text-slate-500 hidden sm:block">
+          快捷键：<kbd>Space</kbd> 抽人 · <kbd>A</kbd> 解析 · <kbd>T</kbd> 计时 · <kbd>←</kbd><kbd>→</kbd> 切题 · <kbd>Esc</kbd> 退出/停铃
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ==================== 弹窗 1：管理班级名单 ==================== -->
+  <div id="manageModal" class="fixed inset-0 z-[85] hidden items-center justify-center p-4 bg-black/75 backdrop-blur-md">
+    <div class="w-full max-w-2xl rounded-2xl bg-[#0c1018] border border-white/[0.12] shadow-2xl p-6 flex flex-col gap-4 max-h-[90vh]">
+      <div class="flex items-center justify-between pb-3 border-b border-white/[0.08]">
+        <h3 id="manageModalTitle" class="text-base font-semibold text-slate-100">管理班级名单</h3>
+        <button onclick="closeModal('manageModal')" class="px-2.5 py-1 rounded-lg text-xs text-slate-400 hover:text-white bg-white/[0.04] hover:bg-white/[0.1] transition">✕</button>
+      </div>
+
+      <div>
+        <label class="block text-xs text-slate-400 mb-1.5">
+          批量追加学生（直接粘贴 Excel 列、微信接龙，自动按换行/空格/逗号/顿号分词去重）：
+        </label>
+        <textarea id="batchInput" rows="3"
+                  placeholder="例如：&#10;张三 李四 王五&#10;赵六、陈七，周八"
+                  class="w-full rounded-xl bg-white/[0.04] border border-white/[0.1] focus:border-sky-400 px-3.5 py-2.5 text-sm text-slate-100 outline-none resize-y"></textarea>
+        <div class="mt-2 flex items-center justify-between gap-2 flex-wrap">
+          <button onclick="confirmClearCurrentRoster()"
+                  class="px-3 py-1.5 rounded-lg text-xs font-medium text-amber-300 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-400/30 transition">
+            清空本班现有名单
+          </button>
+          <button onclick="batchAddStudents()"
+                  class="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-sky-200 bg-cyan-500/15 hover:bg-cyan-500/25 border border-sky-400/35 transition">
+            批量导入到当前班级
+          </button>
+        </div>
+      </div>
+
+      <div class="flex flex-col min-h-0">
+        <div class="text-xs text-slate-400 mb-1.5">
+          当前名单（<span class="text-sky-300">点击姓名</span>可切换“请假 / 本轮免抽”状态，点击 × 删除）：
+        </div>
+        <div id="rosterPool" class="thin-scroll flex flex-wrap gap-2 p-3 rounded-xl bg-white/[0.02] border border-white/[0.08] max-h-40 overflow-y-auto"></div>
+      </div>
+
+      <!-- 跨电脑防丢失：内置持久化与 JSON 迁移区 -->
+      <div class="rounded-xl bg-emerald-500/[0.06] border border-emerald-400/25 p-3.5 flex flex-col gap-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div class="text-xs font-semibold text-emerald-300">跨电脑防丢失 · 便携保存与迁移</div>
+            <div id="embeddedStatusText" class="text-[11px] text-slate-400 mt-0.5">
+              修改名单后点下方绿色按钮另存为新 HTML，拷到教室任何电脑打开均不遗失。
+            </div>
+          </div>
+          <label class="inline-flex items-center gap-1.5 text-[11px] text-slate-300 cursor-pointer">
+            <input id="exportCleanRoundCheck" type="checkbox" checked class="accent-emerald-400 rounded" />
+            <span>导出时清空本轮点名记录（纯净开课）</span>
+          </label>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="exportPortableHtml()"
+                  class="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-[#030305] bg-gradient-to-r from-emerald-400 to-teal-300 hover:brightness-110 transition">
+            保存为含名单的便携 HTML（推荐）
+          </button>
+          <button onclick="exportRosterJson()"
+                  class="px-3 py-1.5 rounded-lg text-xs font-medium text-sky-200 bg-sky-500/12 hover:bg-sky-500/22 border border-sky-400/35 transition">
+            导出名单 JSON
+          </button>
+          <button onclick="triggerImportRosterJson()"
+                  class="px-3 py-1.5 rounded-lg text-xs font-medium text-teal-200 bg-teal-500/12 hover:bg-teal-500/22 border border-teal-400/35 transition">
+            导入名单 JSON
+          </button>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-white/[0.08]">
+        <button onclick="confirmDeleteClass()"
+                class="px-3 py-1.5 rounded-lg text-xs font-medium text-rose-300 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-400/30 transition">
+          删除整个班级
+        </button>
+        <div class="flex items-center gap-2">
+          <button onclick="confirmRestoreEmbeddedClasses()"
+                  class="px-3 py-1.5 rounded-lg text-xs font-medium text-slate-300 bg-white/[0.04] hover:bg-white/[0.1] border border-white/[0.09] transition">
+            还原文件内置名单
+          </button>
+          <button onclick="closeModal('manageModal')"
+                  class="px-4 py-1.5 rounded-lg text-xs font-semibold text-[#030305] bg-sky-400 hover:bg-sky-300 transition">
+            完成
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 弹窗 2：新建班级 ==================== -->
+  <div id="newClassModal" class="fixed inset-0 z-[85] hidden items-center justify-center p-4 bg-black/75 backdrop-blur-md">
+    <div class="w-full max-w-md rounded-2xl bg-[#0c1018] border border-white/[0.12] shadow-2xl p-6 flex flex-col gap-4">
+      <div class="flex items-center justify-between pb-3 border-b border-white/[0.08]">
+        <h3 class="text-base font-semibold text-slate-100">新建班级与名单</h3>
+        <button onclick="closeModal('newClassModal')" class="px-2.5 py-1 rounded-lg text-xs text-slate-400 hover:text-white bg-white/[0.04] hover:bg-white/[0.1] transition">✕</button>
+      </div>
+
+      <div>
+        <label class="block text-xs text-slate-400 mb-1.5">班级名称</label>
+        <input id="newClassName" type="text" placeholder="例如：高一10班"
+               class="w-full rounded-xl bg-white/[0.04] border border-white/[0.1] focus:border-sky-400 px-3.5 py-2 text-sm text-slate-100 outline-none" />
+      </div>
+
+      <div>
+        <label class="block text-xs text-slate-400 mb-1.5">初始学生名单（支持换行、空格、逗号、顿号分隔）</label>
+        <textarea id="newClassRoster" rows="4" placeholder="粘贴该班学生姓名..."
+                  class="w-full rounded-xl bg-white/[0.04] border border-white/[0.1] focus:border-sky-400 px-3.5 py-2.5 text-sm text-slate-100 outline-none resize-y"></textarea>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-3 border-t border-white/[0.08]">
+        <button onclick="closeModal('newClassModal')"
+                class="px-3.5 py-1.5 rounded-lg text-xs text-slate-300 bg-white/[0.04] hover:bg-white/[0.1] border border-white/[0.09] transition">
+          取消
+        </button>
+        <button onclick="createNewClass()"
+                class="px-4 py-1.5 rounded-lg text-xs font-semibold text-[#030305] bg-gradient-to-r from-sky-400 to-teal-300 hover:brightness-110 transition">
+          创建并切换
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 弹窗 3：自定义确认框（替代原生 confirm） ==================== -->
+  <div id="confirmModal" class="fixed inset-0 z-[90] hidden items-center justify-center p-4 bg-black/75 backdrop-blur-md">
+    <div class="w-full max-w-sm rounded-2xl bg-[#0e131d] border border-white/[0.14] shadow-2xl p-5 flex flex-col gap-4">
+      <h3 id="confirmTitle" class="text-base font-semibold text-slate-100">请确认操作</h3>
+      <p id="confirmMessage" class="text-sm text-slate-300 leading-relaxed"></p>
+      <div class="flex justify-end gap-2 pt-2 border-t border-white/[0.08]">
+        <button onclick="closeConfirmModal()"
+                class="px-3.5 py-1.5 rounded-lg text-xs text-slate-300 bg-white/[0.04] hover:bg-white/[0.1] border border-white/[0.09] transition">
+          取消
+        </button>
+        <button id="confirmOkBtn"
+                class="px-4 py-1.5 rounded-lg text-xs font-semibold text-white bg-cyan-600 hover:bg-cyan-500 transition">
+          确定
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 文件内置持久化班级名单（换电脑打开绝不遗失） ==================== -->
+  <script id="embeddedRosterData" type="application/json">
+{
+  "savedAt": 0,
+  "activeClassId": "c_5",
+  "prefs": {
+    "duration": 30,
+    "ringtone": "digital",
+    "volume": 85,
+    "muted": false,
+    "autoStart": true,
+    "preWarn": true,
+    "noRepeat": true
+  },
+  "classes": [
+    {
+      "id": "c_5",
+      "name": "高一5班",
+      "students": [
+        "李明轩", "王梓涵", "陈思源", "刘宇航", "杨欣怡", "赵子涵", "周雨桐", "吴俊杰",
+        "徐嘉琪", "孙浩然", "胡文博", "朱琳琅", "高明哲", "林语嫣", "何宇轩", "郭子墨",
+        "马若溪", "罗天宇", "梁诗涵", "宋泽宇", "郑欣妍", "谢雨泽", "韩佳怡", "唐子豪"
+      ],
+      "excluded": [],
+      "assignments": {},
+      "history": []
+    },
+    {
+      "id": "c_4",
+      "name": "高一4班",
+      "students": [
+        "张宇辰", "王艺涵", "李泽楷", "陈嘉怡", "刘博文", "杨紫涵", "黄子轩", "周诗雨",
+        "吴佳妮", "徐天佑", "孙梦琪", "胡子豪", "朱雨欣", "高宇航", "林若汐", "何俊熙"
+      ],
+      "excluded": [],
+      "assignments": {},
+      "history": []
+    },
+    {
+      "id": "c_6",
+      "name": "高一6班",
+      "students": [
+        "董浩宇", "袁梓萱", "邓子昂", "许诺言", "傅明轩", "沈思琪", "曾宇航", "彭雨桐",
+        "吕俊杰", "苏婉晴", "卢泽宇", "蒋欣怡", "蔡文博", "贾语嫣", "丁天宇", "魏子墨"
+      ],
+      "excluded": [],
+      "assignments": {},
+      "history": []
+    },
+    {
+      "id": "c_9",
+      "name": "高一9班",
+      "students": [
+        "叶明哲", "阎诗涵", "余泽宇", "潘欣妍", "杜雨泽", "戴佳怡", "夏子豪", "钟明轩",
+        "汪梓涵", "田思源", "任宇航", "姜欣怡", "范子涵", "方雨桐", "石俊杰", "姚嘉琪"
+      ],
+      "excluded": [],
+      "assignments": {},
+      "history": []
+    }
+  ]
+}
+  </script>
+
+  <script>
+    /* =========================================================================
+       〇、在任何动态渲染与 KaTeX 执行前，捕获纯净 DOM 节点用于“另存为含名单HTML”
+       ========================================================================= */
+    const INITIAL_DOC_CLONE = (() => {
+      const clone = document.documentElement.cloneNode(true);
+      clone.querySelectorAll('head style').forEach(st => {
+        if (st.id !== 'app-base-styles') st.remove();
+      });
+      return clone;
+    })();
+
+    /* =========================================================================
+       一、题库参数池与题干生成器（严格遵守物理符号规范：位移 x，减速负加速度 a）
+       ========================================================================= */
+    const PARAM_POOLS = {
+      q1: [
+        { a: 2.5, t: 6 },
+        { a: 3,   t: 5 },
+        { a: 1.5, t: 8 },
+        { a: 2,   t: 9 },
+        { a: 4,   t: 6 },
+        { a: 3.5, t: 4 }
+      ],
+      q2: [
+        { v0: 24, a: -3,   t: 5 },
+        { v0: 30, a: -4,   t: 5 },
+        { v0: 20, a: -2,   t: 6 },
+        { v0: 28, a: -4,   t: 4 },
+        { v0: 36, a: -5,   t: 6 },
+        { v0: 25, a: -2.5, t: 6 }
+      ],
+      q3: [
+        { v0: 4, a: 2, t: 5 },
+        { v0: 6, a: 2, t: 4 },
+        { v0: 3, a: 4, t: 5 },
+        { v0: 5, a: 2, t: 6 },
+        { v0: 2, a: 3, t: 4 },
+        { v0: 8, a: 1, t: 6 }
+      ],
+      q4: [
+        { v0: 18, a: -4, t: 3 },
+        { v0: 20, a: -2, t: 4 },
+        { v0: 16, a: -2, t: 5 },
+        { v0: 24, a: -4, t: 4 },
+        { v0: 15, a: -3, t: 4 },
+        { v0: 22, a: -4, t: 3 }
+      ],
+      q5: [
+        { x: 160, v: 80 },
+        { x: 200, v: 80 },
+        { x: 180, v: 60 },
+        { x: 125, v: 50 },
+        { x: 225, v: 90 },
+        { x: 100, v: 60 }
+      ],
+      q6: [
+        { v0: 6,  v: 14, t: 5 },
+        { v0: 4,  v: 16, t: 6 },
+        { v0: 8,  v: 20, t: 5 },
+        { v0: 5,  v: 19, t: 4 },
+        { v0: 10, v: 22, t: 5 },
+        { v0: 3,  v: 15, t: 6 }
+      ],
+      q7: [
+        { vA: 4, vB: 16 },
+        { vA: 6, vB: 18 },
+        { vA: 3, vB: 15 },
+        { vA: 8, vB: 22 },
+        { vA: 5, vB: 21 },
+        { vA: 2, vB: 14 }
+      ],
+      q8: [
+        { v0: 2, v: 14, ans: 10 },
+        { v0: 1, v: 7,  ans: 5  },
+        { v0: 7, v: 17, ans: 13 },
+        { v0: 7, v: 23, ans: 17 },
+        { v0: 4, v: 28, ans: 20 },
+        { v0: 3, v: 21, ans: 15 }
+      ],
+      q9: [
+        { vM: 17, vN: 7, vt: 12, vx: 13 },
+        { vM: 14, vN: 2, vt: 8,  vx: 10 },
+        { vM: 23, vN: 7, vt: 15, vx: 17 },
+        { vM: 21, vN: 3, vt: 12, vx: 15 },
+        { vM: 28, vN: 4, vt: 16, vx: 20 },
+        { vM: 7,  vN: 1, vt: 4,  vx: 5  }
+      ],
+      q10: [
+        { v: 10 },
+        { v: 12 },
+        { v: 16 },
+        { v: 8  },
+        { v: 14 },
+        { v: 20 }
+      ]
+    };
+
+    function buildQuestionsFromIndices(idxMap) {
+      const p1 = PARAM_POOLS.q1[idxMap.q1];
+      const v1 = p1.a * p1.t;
+
+      const p2 = PARAM_POOLS.q2[idxMap.q2];
+      const tStop2 = Number((-p2.v0 / p2.a).toFixed(2));
+      const v2 = p2.v0 + p2.a * p2.t;
+
+      const p3 = PARAM_POOLS.q3[idxMap.q3];
+      const x3_1 = p3.v0 * p3.t;
+      const x3_2 = 0.5 * p3.a * p3.t * p3.t;
+      const x3 = x3_1 + x3_2;
+
+      const p4 = PARAM_POOLS.q4[idxMap.q4];
+      const tStop4 = Number((-p4.v0 / p4.a).toFixed(2));
+      const x4_1 = p4.v0 * p4.t;
+      const x4_2 = 0.5 * p4.a * p4.t * p4.t;
+      const x4 = x4_1 + x4_2;
+
+      const p5 = PARAM_POOLS.q5[idxMap.q5];
+      const a5 = (p5.v * p5.v) / (2 * p5.x);
+
+      const p6 = PARAM_POOLS.q6[idxMap.q6];
+      const vbar6 = (p6.v0 + p6.v) / 2;
+      const x6 = vbar6 * p6.t;
+
+      const p7 = PARAM_POOLS.q7[idxMap.q7];
+      const vt7 = (p7.vA + p7.vB) / 2;
+
+      const p8 = PARAM_POOLS.q8[idxMap.q8];
+      const sumSq8 = p8.v0 * p8.v0 + p8.v * p8.v;
+
+      const p9 = PARAM_POOLS.q9[idxMap.q9];
+      const sumSq9 = p9.vM * p9.vM + p9.vN * p9.vN;
+
+      const p10 = PARAM_POOLS.q10[idxMap.q10];
+      const half10 = p10.v / 2;
+      const halfSq10 = (p10.v * p10.v) / 2;
+
+      return [
+        {
+          id: 1,
+          tag: '速度公式 · 匀加速',
+          html: `一辆新能源汽车从静止开始做匀加速直线运动，加速度 $a = ${p1.a}\\ \\text{m/s}^2$，经过 $t = ${p1.t}\\ \\text{s}$ 时的瞬时速度 $v =$ <span class="blank-slot"><span class="ans-text">${v1}</span></span> $\\text{m/s}$。`,
+          solution: `由速度公式 $v = v_0 + at$ 得：$v = 0 + ${p1.a} \\times ${p1.t} = ${v1}\\ \\text{m/s}$。`
+        },
+        {
+          id: 2,
+          tag: '速度公式 · 匀减速',
+          html: `一列进站高铁以 $v_0 = ${p2.v0}\\ \\text{m/s}$ 的初速度做匀减速直线运动，加速度 $a = ${p2.a}\\ \\text{m/s}^2$，则减速后 $t = ${p2.t}\\ \\text{s}$ 末的速度 $v =$ <span class="blank-slot"><span class="ans-text">${v2}</span></span> $\\text{m/s}$。`,
+          solution: `高铁停止总时间 $t_{\\text{停}} = \\frac{0 - ${p2.v0}}{${p2.a}} = ${tStop2}\\ \\text{s} > ${p2.t}\\ \\text{s}$，由 $v = v_0 + at$ 得：$v = ${p2.v0} + (${p2.a}) \\times ${p2.t} = ${v2}\\ \\text{m/s}$。`
+        },
+        {
+          id: 3,
+          tag: '位移公式 · 匀加速',
+          html: `某实验小车以 $v_0 = ${p3.v0}\\ \\text{m/s}$ 的初速度沿直线做匀加速运动，加速度 $a = ${p3.a}\\ \\text{m/s}^2$，则小车在前 $t = ${p3.t}\\ \\text{s}$ 内的位移 $x =$ <span class="blank-slot"><span class="ans-text">${x3}</span></span> $\\text{m}$。`,
+          solution: `由位移公式 $x = v_0 t + \\frac{1}{2}at^2$ 得：$x = ${p3.v0} \\times ${p3.t} + \\frac{1}{2} \\times ${p3.a} \\times ${p3.t}^2 = ${x3_1} + ${x3_2} = ${x3}\\ \\text{m}$。`
+        },
+        {
+          id: 4,
+          tag: '位移公式 · 匀减速',
+          html: `一物块以 $v_0 = ${p4.v0}\\ \\text{m/s}$ 的初速度滑上粗糙水平面做匀减速直线运动，加速度 $a = ${p4.a}\\ \\text{m/s}^2$，则物块在前 $t = ${p4.t}\\ \\text{s}$ 内的位移 $x =$ <span class="blank-slot"><span class="ans-text">${x4}</span></span> $\\text{m}$。`,
+          solution: `物块停下总时间 $t_{\\text{停}} = \\frac{0 - ${p4.v0}}{${p4.a}} = ${tStop4}\\ \\text{s} > ${p4.t}\\ \\text{s}$，由 $x = v_0 t + \\frac{1}{2}at^2$ 得：$x = ${p4.v0} \\times ${p4.t} + \\frac{1}{2} \\times (${p4.a}) \\times ${p4.t}^2 = ${x4_1} - ${Math.abs(x4_2)} = ${x4}\\ \\text{m}$。`
+        },
+        {
+          id: 5,
+          tag: '速度-位移公式',
+          html: `某舰载机在甲板上由静止开始做匀加速直线运动，滑行位移 $x = ${p5.x}\\ \\text{m}$ 时达到起飞速度 $v = ${p5.v}\\ \\text{m/s}$，则该舰载机的加速度 $a =$ <span class="blank-slot"><span class="ans-text">${a5}</span></span> $\\text{m/s}^2$。`,
+          solution: `由速度-位移公式 $v^2 - v_0^2 = 2ax$ 得：$a = \\frac{${p5.v}^2 - 0}{2 \\times ${p5.x}} = \\frac{${p5.v * p5.v}}{${2 * p5.x}} = ${a5}\\ \\text{m/s}^2$。`
+        },
+        {
+          id: 6,
+          tag: '平均速度公式',
+          html: `一物体做匀变速直线运动，初速度 $v_0 = ${p6.v0}\\ \\text{m/s}$，经过 $t = ${p6.t}\\ \\text{s}$ 后速度变为 $v = ${p6.v}\\ \\text{m/s}$，则物体在这 $${p6.t}\\ \\text{s}$ 内的平均速度 $\\bar{v} =$ <span class="blank-slot"><span class="ans-text">${vbar6}</span></span> $\\text{m/s}$，发生的位移 $x =$ <span class="blank-slot"><span class="ans-text">${x6}</span></span> $\\text{m}$。`,
+          solution: `由平均速度公式得：$\\bar{v} = \\frac{v_0 + v}{2} = \\frac{${p6.v0} + ${p6.v}}{2} = ${vbar6}\\ \\text{m/s}$；位移 $x = \\bar{v}t = ${vbar6} \\times ${p6.t} = ${x6}\\ \\text{m}$。`
+        },
+        {
+          id: 7,
+          tag: '中间时刻速度',
+          html: `一质点做匀加速直线运动，经过 $A$ 点时的瞬时速度为 $v_A = ${p7.vA}\\ \\text{m/s}$，经过 $B$ 点时的瞬时速度为 $v_B = ${p7.vB}\\ \\text{m/s}$，则质点从 $A$ 到 $B$ 运动过程中，中间时刻的瞬时速度 $v_{t/2} =$ <span class="blank-slot"><span class="ans-text">${vt7}</span></span> $\\text{m/s}$。`,
+          solution: `由中间时刻瞬时速度公式得：$v_{t/2} = \\frac{v_A + v_B}{2} = \\frac{${p7.vA} + ${p7.vB}}{2} = ${vt7}\\ \\text{m/s}$。`
+        },
+        {
+          id: 8,
+          tag: '中间位移速度',
+          html: `一辆汽车做匀加速直线运动通过一段平直隧道，进入隧道时的速度 $v_0 = ${p8.v0}\\ \\text{m/s}$，驶出隧道时的速度 $v = ${p8.v}\\ \\text{m/s}$，则汽车经过隧道中点（中间位移处）时的瞬时速度 $v_{x/2} =$ <span class="blank-slot"><span class="ans-text">${p8.ans}</span></span> $\\text{m/s}$。`,
+          solution: `由中间位移瞬时速度公式得：$v_{x/2} = \\sqrt{\\frac{v_0^2 + v^2}{2}} = \\sqrt{\\frac{${p8.v0}^2 + ${p8.v}^2}{2}} = \\sqrt{\\frac{${sumSq8}}{2}} = ${p8.ans}\\ \\text{m/s}$。`
+        },
+        {
+          id: 9,
+          tag: '推论综合对比 · 匀减速',
+          html: `一冰壶在水平冰面上做匀减速直线运动，先后经过 $M$、$N$ 两点时的速度分别为 $v_M = ${p9.vM}\\ \\text{m/s}$ 和 $v_N = ${p9.vN}\\ \\text{m/s}$，则冰壶从 $M$ 到 $N$ 过程中，中间时刻的瞬时速度 $v_{t/2} =$ <span class="blank-slot"><span class="ans-text">${p9.vt}</span></span> $\\text{m/s}$，中间位移处的瞬时速度 $v_{x/2} =$ <span class="blank-slot"><span class="ans-text">${p9.vx}</span></span> $\\text{m/s}$。`,
+          solution: `$v_{t/2} = \\frac{${p9.vM} + ${p9.vN}}{2} = ${p9.vt}\\ \\text{m/s}$；$v_{x/2} = \\sqrt{\\frac{${p9.vM}^2 + ${p9.vN}^2}{2}} = \\sqrt{\\frac{${sumSq9}}{2}} = \\sqrt{${sumSq9 / 2}} = ${p9.vx}\\ \\text{m/s}$（匀变速直线运动恒有 $v_{x/2} > v_{t/2}$）。`
+        },
+        {
+          id: 10,
+          tag: '初速度为零推论',
+          html: `一小球从静止开始沿光滑斜面做匀加速直线运动，到达斜面底端时的速度为 $v = ${p10.v}\\ \\text{m/s}$，则小球运动到总时间一半（中间时刻）时的瞬时速度 $v_{t/2} =$ <span class="blank-slot"><span class="ans-text">${half10}</span></span> $\\text{m/s}$，运动到斜面中点（中间位移处）时的瞬时速度 $v_{x/2} =$ <span class="blank-slot"><span class="ans-text">$${half10}\\sqrt{2}$</span></span> $\\text{m/s}$。`,
+          solution: `$v_{t/2} = \\frac{0 + ${p10.v}}{2} = ${half10}\\ \\text{m/s}$；$v_{x/2} = \\sqrt{\\frac{0^2 + ${p10.v}^2}{2}} = \\sqrt{${halfSq10}} = ${half10}\\sqrt{2}\\ \\text{m/s}$。`
+        }
+      ];
+    }
+
+    const DEFAULT_Q_INDICES = { q1: 0, q2: 0, q3: 0, q4: 0, q5: 0, q6: 0, q7: 0, q8: 0, q9: 0, q10: 0 };
+
+    /* =========================================================================
+       二、内置名单读取 + 本地缓存智能同步（换电脑绝不遗失）
+       ========================================================================= */
+    const STORAGE_KEY = 'kinematics_rollcall_pro_v3';
+
+    const DEFAULT_PREFS = {
+      duration: 30,
+      ringtone: 'digital',
+      volume: 85,
+      muted: false,
+      autoStart: true,
+      preWarn: true,
+      noRepeat: true
+    };
+
+    function readEmbeddedRosterData() {
+      try {
+        const el = document.getElementById('embeddedRosterData');
+        if (el && el.textContent.trim()) {
+          const parsed = JSON.parse(el.textContent);
+          if (parsed && Array.isArray(parsed.classes) && parsed.classes.length > 0) {
+            return {
+              savedAt: Number(parsed.savedAt || 0),
+              activeClassId: parsed.activeClassId || parsed.classes[0].id,
+              prefs: { ...DEFAULT_PREFS, ...(parsed.prefs || {}) },
+              classes: normalizeClasses(parsed.classes)
+            };
+          }
+        }
+      } catch (e) {}
+      return {
+        savedAt: 0,
+        activeClassId: 'c_5',
+        prefs: { ...DEFAULT_PREFS },
+        classes: [{ id: 'c_5', name: '高一5班', students: [], excluded: [], assignments: {}, history: [] }]
+      };
+    }
+
+    function normalizeClasses(list) {
+      return list.map((c, idx) => ({
+        id: String(c.id || ('c_' + Date.now() + '_' + idx)),
+        name: String(c.name || `班级${idx + 1}`),
+        students: Array.isArray(c.students) ? Array.from(new Set(c.students.map(s => String(s).trim()).filter(Boolean))) : [],
+        excluded: Array.isArray(c.excluded) ? c.excluded.map(s => String(s).trim()).filter(Boolean) : [],
+        assignments: c.assignments && typeof c.assignments === 'object' ? c.assignments : {},
+        history: Array.isArray(c.history) ? c.history : []
+      }));
+    }
+
+    const EMBEDDED_DATA = readEmbeddedRosterData();
+    let syncedFromNewerFile = false;
+    let hasUnsavedRosterChanges = false;
+
+    function createStateFromEmbedded() {
+      return {
+        updatedAt: EMBEDDED_DATA.savedAt || 0,
+        activeClassId: EMBEDDED_DATA.activeClassId,
+        qIndices: { ...DEFAULT_Q_INDICES },
+        isCustomQSet: false,
+        prefs: { ...DEFAULT_PREFS, ...EMBEDDED_DATA.prefs },
+        classes: JSON.parse(JSON.stringify(EMBEDDED_DATA.classes))
+      };
+    }
+
+    function loadState() {
+      const embeddedState = createStateFromEmbedded();
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const local = JSON.parse(raw);
+          if (local && Array.isArray(local.classes) && local.classes.length > 0) {
+            const localUpdatedAt = Number(local.updatedAt || 0);
+            if (EMBEDDED_DATA.savedAt > 0 && EMBEDDED_DATA.savedAt > localUpdatedAt) {
+              syncedFromNewerFile = true;
+              try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(embeddedState));
+              } catch (e) {}
+              return embeddedState;
+            }
+            local.qIndices = { ...DEFAULT_Q_INDICES, ...(local.qIndices || {}) };
+            local.prefs = { ...DEFAULT_PREFS, ...(local.prefs || {}) };
+            local.classes = normalizeClasses(local.classes);
+            return local;
+          }
+        }
+      } catch (e) {}
+      return embeddedState;
+    }
+
+    let state = loadState();
+    let currentQuestions = buildQuestionsFromIndices(state.qIndices);
+    let viewMode = 'overview';
+    let focusedQId = 1;
+    let revealedSet = new Set();
+
+    let isRolling = false;
+    let rollingTargetQId = null;
+    let rollTimeoutId = null;
+    let rollPoolCache = [];
+
+    let timerTotal = state.prefs.duration || 30;
+    let timerLeft = timerTotal;
+    let timerRunning = false;
+    let timerIntervalId = null;
+    let alarmScheduleIds = [];
+
+    let pendingConfirmAction = null;
+
+    function saveState(markRosterDirty = false) {
+      state.updatedAt = Date.now();
+      if (markRosterDirty) {
+        hasUnsavedRosterChanges = true;
+        updateUnsavedBadge();
+      }
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    function updateUnsavedBadge() {
+      const dot = document.getElementById('unsavedRosterDot');
+      if (dot) {
+        dot.classList.toggle('hidden', !hasUnsavedRosterChanges);
+      }
+    }
+
+    function getActiveClass() {
+      const found = state.classes.find(c => c.id === state.activeClassId);
+      if (found) return found;
+      state.activeClassId = state.classes[0].id;
+      return state.classes[0];
+    }
+
+    /* =========================================================================
+       二(续)、便携导出（DOM 直接写入 + UTF-8 BOM 防乱码）与 JSON 名单导入/导出
+       ========================================================================= */
+    function formatDateTime(ts) {
+      if (!ts) return '演示默认名单（未打包自定义名单）';
+      const d = new Date(ts);
+      const pad = n => String(n).padStart(2, '0');
+      return `当前文件已内置名单（打包时间：${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}）`;
+    }
+
+    function exportPortableHtml() {
+      const cleanRoundEl = document.getElementById('exportCleanRoundCheck');
+      const cleanRound = cleanRoundEl ? cleanRoundEl.checked : true;
+      const now = Date.now();
+
+      const embeddedPayload = {
+        savedAt: now,
+        activeClassId: state.activeClassId,
+        prefs: { ...state.prefs },
+        classes: state.classes.map(c => ({
+          id: c.id,
+          name: c.name,
+          students: [...c.students],
+          excluded: [...(c.excluded || [])],
+          assignments: cleanRound ? {} : (c.assignments || {}),
+          history: cleanRound ? [] : (c.history || [])
+        }))
+      };
+
+      const safeJson = JSON.stringify(embeddedPayload, null, 2).replace(/<\/script/gi, '<\\/script');
+
+      // 直接操作纯净 DOM 克隆节点，避免正则匹配属性顺序失败，并强制将 <meta charset="UTF-8"> 置于 <head> 第一位
+      const exportDoc = INITIAL_DOC_CLONE.cloneNode(true);
+      const head = exportDoc.querySelector('head');
+      if (head) {
+        head.querySelectorAll('style').forEach(st => {
+          if (st.id !== 'app-base-styles') st.remove();
+        });
+        let metaCharset = head.querySelector('meta[charset]');
+        if (!metaCharset) {
+          metaCharset = document.createElement('meta');
+          metaCharset.setAttribute('charset', 'UTF-8');
+        }
+        head.insertBefore(metaCharset, head.firstChild);
+      }
+
+      const dataEl = exportDoc.querySelector('#embeddedRosterData');
+      if (dataEl) {
+        dataEl.textContent = '\n' + safeJson + '\n  ';
+      }
+
+      // 显式写入 UTF-8 BOM (\uFEFF)，彻底防止 Windows 下任何编辑器或浏览器误判为 GBK 导致乱码
+      const updatedHtml = '\uFEFF<!DOCTYPE html>\n' + exportDoc.outerHTML;
+
+      state.updatedAt = now;
+      hasUnsavedRosterChanges = false;
+      updateUnsavedBadge();
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+
+      const blob = new Blob([updatedHtml], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = '匀变速基本公式课前测试题_含名单.html';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      showToast('已生成 UTF-8 含名单便携 HTML！拷到任何电脑打开都不会乱码或丢名单', 'success');
+    }
+
+    function exportRosterJson() {
+      const payload = {
+        format: 'physics_class_rosters_v1',
+        exportedAt: new Date().toISOString(),
+        activeClassId: state.activeClassId,
+        classes: state.classes.map(c => ({
+          id: c.id,
+          name: c.name,
+          students: [...c.students],
+          excluded: [...(c.excluded || [])]
+        }))
+      };
+
+      const blob = new Blob(['\uFEFF' + JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const dateStr = new Date().toISOString().slice(0, 10);
+      a.href = url;
+      a.download = `物理课堂班级名单备份_${dateStr}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('已导出所有班级名单 JSON 备份文件', 'success');
+    }
+
+    function triggerImportRosterJson() {
+      const input = document.getElementById('rosterJsonFileInput');
+      input.value = '';
+      input.click();
+    }
+
+    function handleImportRosterJson(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const text = String(reader.result || '').replace(/^\uFEFF/, '');
+          const parsed = JSON.parse(text);
+          const rawClasses = Array.isArray(parsed) ? parsed : parsed.classes;
+          if (!Array.isArray(rawClasses) || rawClasses.length === 0) {
+            showToast('JSON 文件中未找到有效的班级名单数据', 'error');
+            return;
+          }
+          const normalized = normalizeClasses(rawClasses);
+          state.classes = normalized;
+          state.activeClassId = normalized.some(c => c.id === parsed.activeClassId)
+            ? parsed.activeClassId
+            : normalized[0].id;
+          saveState(true);
+          renderRosterPool();
+          renderAll();
+          const totalStudents = normalized.reduce((sum, c) => sum + c.students.length, 0);
+          showToast(`成功导入 ${normalized.length} 个班级（共 ${totalStudents} 人），记得点“保存含名单HTML”`, 'success');
+        } catch (err) {
+          showToast('JSON 文件解析失败，请确认文件格式正确', 'error');
+        }
+      };
+      reader.readAsText(file, 'utf-8');
+    }
+
+    /* =========================================================================
+       三、Web Audio API 专业离线音效引擎
+       ========================================================================= */
+    let audioCtx = null;
+
+    function ensureAudioCtx() {
+      try {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+      } catch (e) {}
+      return audioCtx;
+    }
+
+    function getMasterGain() {
+      if (state.prefs.muted) return 0;
+      return Math.max(0, Math.min(1, (state.prefs.volume ?? 85) / 100));
+    }
+
+    function playSynthTone(freq, dur = 0.06, type = 'sine', baseVol = 0.22, force = false) {
+      const master = force ? Math.max(0.35, getMasterGain()) : getMasterGain();
+      if (master <= 0.001) return;
+      try {
+        const ctx = ensureAudioCtx();
+        if (!ctx) return;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, ctx.currentTime);
+        const peak = Math.min(0.6, baseVol * master);
+        gain.gain.setValueAtTime(peak, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0008, ctx.currentTime + dur);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + dur);
+      } catch (e) {}
+    }
+
+    function playRevealChord() {
+      playSynthTone(523.25, 0.24, 'triangle', 0.22);
+      setTimeout(() => playSynthTone(659.25, 0.24, 'triangle', 0.22), 65);
+      setTimeout(() => playSynthTone(783.99, 0.38, 'triangle', 0.25), 130);
+    }
+
+    function clearAlarmSchedule() {
+      alarmScheduleIds.forEach(id => clearTimeout(id));
+      alarmScheduleIds = [];
+    }
+
+    function playAlarmRingtone(forcePreview = false) {
+      clearAlarmSchedule();
+      const mode = document.getElementById('ringtoneSelect').value;
+      const push = (fn, delay) => {
+        alarmScheduleIds.push(setTimeout(fn, delay));
+      };
+
+      if (mode === 'digital') {
+        for (let g = 0; g < 3; g++) {
+          const t0 = g * 740;
+          push(() => playSynthTone(1040, 0.12, 'square', 0.2, forcePreview), t0);
+          push(() => playSynthTone(1040, 0.12, 'square', 0.2, forcePreview), t0 + 160);
+          push(() => playSynthTone(1040, 0.18, 'square', 0.22, forcePreview), t0 + 320);
+        }
+      } else if (mode === 'bell') {
+        for (let g = 0; g < 3; g++) {
+          const t0 = g * 780;
+          push(() => {
+            playSynthTone(1046.5, 0.62, 'sine', 0.32, forcePreview);
+            playSynthTone(1567.98, 0.5, 'triangle', 0.18, forcePreview);
+            playSynthTone(2093.0, 0.35, 'sine', 0.1, forcePreview);
+          }, t0);
+        }
+      } else {
+        const seq = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
+        seq.forEach((hz, i) => {
+          push(() => playSynthTone(hz, 0.32, 'triangle', 0.28, forcePreview), i * 210);
+        });
+      }
+    }
+
+    function previewAlarmRingtone() {
+      ensureAudioCtx();
+      playAlarmRingtone(true);
+      showToast('正在试听当前响铃音效', 'info');
+    }
+
+    function onVolumeChange(val) {
+      state.prefs.volume = Number(val);
+      if (state.prefs.volume > 0) state.prefs.muted = false;
+      saveState();
+      updateVolumeUI();
+    }
+
+    function toggleMute() {
+      state.prefs.muted = !state.prefs.muted;
+      if (state.prefs.muted) clearAlarmSchedule();
+      saveState();
+      updateVolumeUI();
+    }
+
+    function updateVolumeUI() {
+      const slider = document.getElementById('volumeSlider');
+      const valEl = document.getElementById('volumeVal');
+      const muteBtn = document.getElementById('muteBtn');
+      slider.value = state.prefs.muted ? 0 : state.prefs.volume;
+      valEl.textContent = state.prefs.muted ? '静音' : `${state.prefs.volume}%`;
+      muteBtn.textContent = state.prefs.muted ? '已静音' : '音量';
+      muteBtn.classList.toggle('text-rose-300', state.prefs.muted);
+    }
+
+    /* =========================================================================
+       四、KaTeX 渲染与工具函数
+       ========================================================================= */
+    function renderMathIn(target = document.body) {
+      if (window.renderMathInElement) {
+        try {
+          window.renderMathInElement(target, {
+            delimiters: [
+              { left: '$$', right: '$$', display: true },
+              { left: '$', right: '$', display: false }
+            ],
+            throwOnError: false
+          });
+        } catch (e) {}
+      }
+    }
+
+    function onKatexReady() {
+      renderMathIn(document.body);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function escapeJs(str) {
+      return String(str).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    }
+
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      const colorMap = {
+        info: 'border-sky-400/40 bg-[#0d1624]/95 text-sky-100',
+        success: 'border-emerald-400/45 bg-[#0a1c17]/95 text-emerald-100',
+        warn: 'border-amber-400/45 bg-[#1f1608]/95 text-amber-100',
+        error: 'border-rose-400/45 bg-[#200c12]/95 text-rose-100'
+      };
+      el.className = `pointer-events-auto px-4 py-2.5 rounded-xl border text-xs sm:text-sm font-medium shadow-xl backdrop-blur-xl transition-all duration-300 translate-y-2 opacity-0 ${colorMap[type] || colorMap.info}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      requestAnimationFrame(() => {
+        el.classList.remove('translate-y-2', 'opacity-0');
+      });
+      setTimeout(() => {
+        el.classList.add('translate-y-2', 'opacity-0');
+        setTimeout(() => el.remove(), 300);
+      }, 3200);
+    }
+
+    function openConfirmModal(title, message, onConfirm, isDanger = false) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = message;
+      const okBtn = document.getElementById('confirmOkBtn');
+      okBtn.className = isDanger
+        ? 'px-4 py-1.5 rounded-lg text-xs font-semibold text-white bg-rose-600 hover:bg-rose-500 transition'
+        : 'px-4 py-1.5 rounded-lg text-xs font-semibold text-[#030305] bg-sky-400 hover:bg-sky-300 transition';
+      pendingConfirmAction = onConfirm;
+      const modal = document.getElementById('confirmModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeConfirmModal() {
+      pendingConfirmAction = null;
+      const modal = document.getElementById('confirmModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    document.getElementById('confirmOkBtn').addEventListener('click', () => {
+      const fn = pendingConfirmAction;
+      closeConfirmModal();
+      if (typeof fn === 'function') fn();
+    });
+
+    /* =========================================================================
+       五、随机换数与题库切换
+       ========================================================================= */
+    function randomizeAllQuestions() {
+      if (isRolling) finishRollImmediately();
+      const nextIndices = {};
+      Object.keys(PARAM_POOLS).forEach(key => {
+        const poolLen = PARAM_POOLS[key].length;
+        const prev = state.qIndices[key] ?? 0;
+        let pick = Math.floor(Math.random() * poolLen);
+        if (poolLen > 1 && pick === prev) {
+          pick = (pick + 1 + Math.floor(Math.random() * (poolLen - 1))) % poolLen;
+        }
+        nextIndices[key] = pick;
+      });
+      state.qIndices = nextIndices;
+      state.isCustomQSet = true;
+      currentQuestions = buildQuestionsFromIndices(state.qIndices);
+      revealedSet.clear();
+      document.body.classList.remove('reveal-all');
+      document.getElementById('btnRevealAll').textContent = '全部解析';
+      saveState();
+      renderAll();
+      showToast('已随机更换全部 10 道题目数值并同步更新解析', 'success');
+    }
+
+    function restoreDefaultQuestions() {
+      if (isRolling) finishRollImmediately();
+      state.qIndices = { ...DEFAULT_Q_INDICES };
+      state.isCustomQSet = false;
+      currentQuestions = buildQuestionsFromIndices(state.qIndices);
+      revealedSet.clear();
+      saveState();
+      renderAll();
+      showToast('已恢复默认标准题组', 'info');
+    }
+
+    /* =========================================================================
+       六、视图模式切换
+       ========================================================================= */
+    function setViewMode(mode, targetQId = null) {
+      if (targetQId !== null) focusedQId = targetQId;
+      viewMode = mode;
+
+      const ovEl = document.getElementById('overviewContainer');
+      const fcEl = document.getElementById('focusContainer');
+      const btnOv = document.getElementById('btnViewOverview');
+      const btnFc = document.getElementById('btnViewFocus');
+
+      if (mode === 'focus') {
+        ovEl.classList.add('hidden');
+        fcEl.classList.remove('hidden');
+        btnFc.className = 'px-3 py-1 rounded-md text-xs font-medium transition text-white bg-sky-500/20 border border-sky-400/40';
+        btnOv.className = 'px-3 py-1 rounded-md text-xs font-medium transition text-slate-400 hover:text-slate-100 border border-transparent';
+        renderFocusView();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else {
+        fcEl.classList.add('hidden');
+        ovEl.classList.remove('hidden');
+        btnOv.className = 'px-3 py-1 rounded-md text-xs font-medium transition text-white bg-sky-500/20 border border-sky-400/40';
+        btnFc.className = 'px-3 py-1 rounded-md text-xs font-medium transition text-slate-400 hover:text-slate-100 border border-transparent';
+        renderOverview();
+      }
+      updateTimerUI();
+    }
+
+    function navigateFocus(delta) {
+      if (isRolling) finishRollImmediately();
+      let next = focusedQId + delta;
+      if (next < 1) next = currentQuestions.length;
+      if (next > currentQuestions.length) next = 1;
+      focusedQId = next;
+      renderFocusView();
+    }
+
+    /* =========================================================================
+       七、主渲染逻辑
+       ========================================================================= */
+    function getAvailableStudents(cls) {
+      const noRepeat = state.prefs.noRepeat;
+      const excludedSet = new Set(cls.excluded || []);
+      const calledSet = new Set((cls.history || []).map(h => h.student));
+      return cls.students.filter(name => {
+        if (excludedSet.has(name)) return false;
+        if (noRepeat && calledSet.has(name)) return false;
+        return true;
+      });
+    }
+
+    function renderClassTabs() {
+      const cls = getActiveClass();
+      document.getElementById('classTabs').innerHTML = state.classes.map(c => `
+        <button onclick="switchClass('${escapeJs(c.id)}')"
+                class="px-3 py-1 rounded-md text-xs font-medium transition ${
+                  c.id === cls.id
+                    ? 'text-white bg-sky-500/20 border border-sky-400/40 shadow-[0_0_12px_rgba(6,182,212,0.18)]'
+                    : 'text-slate-400 hover:text-slate-100 border border-transparent hover:bg-white/[0.04]'
+                }">
+          ${escapeHtml(c.name)}
+        </button>
+      `).join('');
+    }
+
+    function renderAll() {
+      renderClassTabs();
+
+      const badge = document.getElementById('questionSetBadge');
+      const restoreBtn = document.getElementById('btnRestoreDefaultQ');
+      if (state.isCustomQSet) {
+        badge.textContent = '已随机换数';
+        badge.className = 'px-2 py-0.5 rounded-md text-[11px] font-mono bg-teal-500/15 text-teal-300 border border-teal-400/35';
+        restoreBtn.classList.remove('hidden');
+      } else {
+        badge.textContent = '默认标准题组';
+        badge.className = 'px-2 py-0.5 rounded-md text-[11px] font-mono bg-white/[0.05] text-slate-400 border border-white/[0.08]';
+        restoreBtn.classList.add('hidden');
+      }
+
+      if (viewMode === 'focus') {
+        renderFocusView();
+      } else {
+        renderOverview();
+      }
+      updateTimerUI();
+      updateUnsavedBadge();
+    }
+
+    function renderOverview() {
+      const cls = getActiveClass();
+      if (!cls.assignments) cls.assignments = {};
+      if (!cls.history) cls.history = [];
+
+      const activeTotal = cls.students.filter(s => !(cls.excluded || []).includes(s)).length;
+      const availStudents = getAvailableStudents(cls);
+      const assignedCount = Object.keys(cls.assignments).length;
+
+      document.getElementById('statAvailStudents').textContent = availStudents.length;
+      document.getElementById('statTotalStudents').textContent = activeTotal;
+      document.getElementById('statRemainQuestions').textContent = Math.max(0, currentQuestions.length - assignedCount);
+
+      const gradedValues = Object.values(cls.assignments).filter(a => a.status === 'correct' || a.status === 'review');
+      const correctCount = gradedValues.filter(a => a.status === 'correct').length;
+      const reviewCount = gradedValues.filter(a => a.status === 'review').length;
+      const accPct = gradedValues.length > 0 ? Math.round((correctCount / gradedValues.length) * 100) : 0;
+
+      document.getElementById('statCorrectCount').textContent = correctCount;
+      document.getElementById('statReviewCount').textContent = reviewCount;
+      document.getElementById('statAccuracyText').textContent = gradedValues.length > 0
+        ? `${accPct}% (${correctCount}/${gradedValues.length})`
+        : '--% (0/0)';
+      document.getElementById('statAccuracyBar').style.width = `${accPct}%`;
+
+      const hudText = document.getElementById('hudSpotlightText');
+      const curAssign = cls.assignments[focusedQId];
+      if (curAssign) {
+        hudText.textContent = `第 ${focusedQId} 题 · ${cls.name} ${curAssign.student}`;
+      } else {
+        hudText.textContent = `${cls.name} · 第 ${focusedQId} 题待抽人`;
+      }
+
+      document.getElementById('quickJumpDots').innerHTML = renderQuickDotsHtml(cls, false);
+
+      const listEl = document.getElementById('questionsList');
+      listEl.innerHTML = currentQuestions.map(q => {
+        const asg = cls.assignments[q.id];
+        const isFocused = focusedQId === q.id;
+        const isRevealed = revealedSet.has(q.id);
+        const status = asg?.status || 'pending';
+
+        let cardExtraClass = 'glass-panel';
+        if (isFocused) cardExtraClass += ' glass-card-focused';
+        if (status === 'correct') cardExtraClass += ' !border-emerald-400/35';
+        else if (status === 'review') cardExtraClass += ' !border-amber-400/35';
+
+        let studentPill = `<span id="ov-pill-${q.id}"></span>`;
+        if (asg) {
+          const pillStyle = status === 'correct'
+            ? 'bg-emerald-500/15 border-emerald-400/45 text-emerald-200'
+            : status === 'review'
+              ? 'bg-amber-500/15 border-amber-400/45 text-amber-200'
+              : 'bg-sky-500/15 border-sky-400/45 text-sky-100 shadow-[0_0_16px_rgba(6,182,212,0.18)]';
+          const statusBadge = status === 'correct'
+            ? '<span class="text-emerald-300 font-semibold">✓ 答对</span>'
+            : status === 'review'
+              ? '<span class="text-amber-300 font-semibold">↺ 待巩固</span>'
+              : '';
+          studentPill = `
+            <span id="ov-pill-${q.id}" class="inline-flex items-center gap-2 px-3 py-1 rounded-lg border text-xs sm:text-sm font-semibold ${pillStyle}">
+              <span>作答：${escapeHtml(cls.name)} · ${escapeHtml(asg.student)}</span>
+              ${statusBadge}
+            </span>
+          `;
+        }
+
+        return `
+          <article id="q-card-${q.id}" class="rounded-2xl p-5 transition-all duration-200 ${cardExtraClass} ${isRevealed ? 'revealed-card' : ''}">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-md font-mono text-xs font-bold text-sky-300 bg-sky-500/15 border border-sky-400/30">
+                  第 ${q.id} 题
+                </span>
+                <span class="px-2 py-0.5 rounded-md text-[11px] text-slate-400 bg-white/[0.03] border border-white/[0.07]">
+                  ${q.tag}
+                </span>
+                ${studentPill}
+              </div>
+
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button onclick="rollForQuestion(${q.id})"
+                        class="px-3 py-1 rounded-lg text-xs font-medium text-sky-200 bg-cyan-500/15 hover:bg-cyan-500/25 border border-sky-400/35 transition">
+                  ${asg ? '重抽作答人' : '抽人作答'}
+                </button>
+                ${asg ? `
+                  <button onclick="markQuestionStatus(${q.id}, 'correct')"
+                          class="px-2.5 py-1 rounded-lg text-xs font-medium transition border ${
+                            status === 'correct'
+                              ? 'text-emerald-200 bg-emerald-500/25 border-emerald-400/50'
+                              : 'text-emerald-300/90 bg-emerald-500/10 hover:bg-emerald-500/20 border-emerald-400/30'
+                          }">
+                    答对 ✓
+                  </button>
+                  <button onclick="markQuestionStatus(${q.id}, 'review')"
+                          class="px-2.5 py-1 rounded-lg text-xs font-medium transition border ${
+                            status === 'review'
+                              ? 'text-amber-200 bg-amber-500/25 border-amber-400/50'
+                              : 'text-amber-300/90 bg-amber-500/10 hover:bg-amber-500/20 border-amber-400/30'
+                          }">
+                    待巩固 ↺
+                  </button>
+                ` : ''}
+                <button onclick="toggleSingleSolution(${q.id})"
+                        class="px-2.5 py-1 rounded-lg text-xs font-medium text-slate-300 bg-white/[0.04] hover:bg-white/[0.1] border border-white/[0.09] transition">
+                  ${isRevealed ? '隐藏解析' : '显示解析'}
+                </button>
+                <button onclick="setViewMode('focus', ${q.id})"
+                        class="px-2.5 py-1 rounded-lg text-xs font-medium text-teal-300 bg-teal-500/10 hover:bg-teal-500/20 border border-teal-400/25 transition"
+                        title="在大屏聚焦模式下单独展示本题">
+                  大屏聚焦
+                </button>
+              </div>
+            </div>
+
+            <div class="text-[17px] sm:text-[18.5px] leading-[1.9] text-slate-100 tracking-wide">
+              ${q.html}
+            </div>
+
+            <div class="solution-box mt-3.5 px-4 py-3 rounded-xl bg-teal-500/[0.08] border-l-[3px] border-teal-400 text-sm sm:text-[15px] text-teal-100 leading-relaxed">
+              <strong class="text-teal-300 mr-1.5">【公式直代解析】</strong>${q.solution}
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      const histEl = document.getElementById('historyList');
+      if (cls.history.length === 0) {
+        histEl.innerHTML = `
+          <div class="py-10 px-3 text-center text-xs text-slate-500 leading-relaxed">
+            暂无抽点记录<br/>点击题目“抽人作答”或按 <kbd>Space</kbd> 开始
+          </div>
+        `;
+      } else {
+        histEl.innerHTML = cls.history.slice().reverse().map(item => {
+          const curAsg = cls.assignments[item.questionId];
+          const isCurrentHolder = curAsg && curAsg.student === item.student;
+          const st = isCurrentHolder ? curAsg.status : (item.status || 'pending');
+          const stBadge = st === 'correct'
+            ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">答对</span>'
+            : st === 'review'
+              ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-400/30">待巩固</span>'
+              : '<span class="text-[10px] px-1.5 py-0.5 rounded bg-white/[0.05] text-slate-400">待评</span>';
+
+          return `
+            <div onclick="jumpToQuestion(${item.questionId})"
+                 class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white/[0.025] hover:bg-white/[0.05] border border-white/[0.07] hover:border-sky-400/35 cursor-pointer transition">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="font-mono text-[11px] px-1.5 py-0.5 rounded bg-teal-500/15 text-teal-300 shrink-0">第${item.questionId}题</span>
+                <span class="text-xs font-semibold text-slate-100 truncate">${escapeHtml(item.student)}</span>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                ${stBadge}
+                <span class="font-mono text-[10px] text-slate-500">${item.time}</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      renderMathIn(listEl);
+    }
+
+    function renderFocusView() {
+      const cls = getActiveClass();
+      if (!cls.assignments) cls.assignments = {};
+      const q = currentQuestions.find(item => item.id === focusedQId) || currentQuestions[0];
+      focusedQId = q.id;
+      const asg = cls.assignments[q.id];
+      const isRevealed = revealedSet.has(q.id) || document.body.classList.contains('reveal-all');
+      const status = asg?.status || 'pending';
+
+      document.getElementById('focusQBadge').textContent = `第 ${q.id} 题 / ${currentQuestions.length}`;
+      document.getElementById('focusQTag').textContent = q.tag;
+
+      const slot = document.getElementById('focusStudentSlot');
+      if (asg) {
+        const styleClass = status === 'correct'
+          ? 'bg-emerald-500/15 border-emerald-400/50 text-emerald-100'
+          : status === 'review'
+            ? 'bg-amber-500/15 border-amber-400/50 text-amber-100'
+            : 'bg-sky-500/15 border-sky-400/50 text-white shadow-[0_0_28px_rgba(6,182,212,0.22)]';
+        const tagHtml = status === 'correct'
+          ? '<span class="px-2.5 py-0.5 rounded-md text-xs font-bold bg-emerald-500/25 text-emerald-200 border border-emerald-400/40">✓ 已答对</span>'
+          : status === 'review'
+            ? '<span class="px-2.5 py-0.5 rounded-md text-xs font-bold bg-amber-500/25 text-amber-200 border border-amber-400/40">↺ 待巩固</span>'
+            : '<span class="px-2.5 py-0.5 rounded-md text-xs font-mono bg-sky-500/20 text-sky-200 border border-sky-400/35">作答中</span>';
+        slot.className = `inline-flex items-center gap-4 px-6 py-3.5 rounded-2xl border transition-all w-fit max-w-full ${styleClass}`;
+        slot.innerHTML = `
+          <span class="text-sm font-mono text-sky-300/90">${escapeHtml(cls.name)}</span>
+          <span class="text-3xl sm:text-4xl font-bold tracking-widest">${escapeHtml(asg.student)}</span>
+          ${tagHtml}
+        `;
+      } else {
+        slot.className = 'inline-flex items-center gap-4 px-6 py-3.5 rounded-2xl bg-white/[0.03] border border-white/[0.1] w-fit max-w-full';
+        slot.innerHTML = `<span class="text-xl sm:text-2xl font-semibold text-slate-400 tracking-wide">${escapeHtml(cls.name)} · 等待抽点作答同学</span>`;
+      }
+
+      document.getElementById('focusRollBtn').textContent = isRolling
+        ? '立即定格 (Space)'
+        : (asg ? '重抽作答人 (Space)' : '抽人作答 (Space)');
+      document.getElementById('focusRevealBtn').textContent = isRevealed ? '隐藏解析 (A)' : '显示解析 (A)';
+
+      const cardEl = document.getElementById('focusQuestionCard');
+      cardEl.classList.toggle('revealed-card', isRevealed);
+      document.getElementById('focusQuestionBody').innerHTML = q.html;
+      document.getElementById('focusSolutionBox').innerHTML = `<strong class="text-teal-300 mr-2">【公式直代解析】</strong>${q.solution}`;
+
+      document.getElementById('focusQuickDots').innerHTML = renderQuickDotsHtml(cls, true);
+      renderMathIn(document.getElementById('focusContainer'));
+    }
+
+    function renderQuickDotsHtml(cls, isFocus) {
+      return currentQuestions.map(q => {
+        const asg = cls.assignments?.[q.id];
+        const st = asg?.status;
+        let clsName = 'bg-white/[0.03] border-white/[0.09] text-slate-400 hover:text-white hover:border-sky-400/50';
+        if (st === 'correct') clsName = 'bg-emerald-500/18 border-emerald-400/45 text-emerald-300';
+        else if (st === 'review') clsName = 'bg-amber-500/18 border-amber-400/45 text-amber-300';
+        else if (asg) clsName = 'bg-sky-500/16 border-sky-400/40 text-sky-300';
+
+        const ring = focusedQId === q.id ? 'ring-2 ring-sky-400 text-white' : '';
+        const fn = isFocus ? `selectFocusQuestion(${q.id})` : `jumpToQuestion(${q.id})`;
+        return `<button onclick="${fn}" class="w-7 h-7 rounded-lg font-mono text-xs font-semibold border transition ${clsName} ${ring}">${q.id}</button>`;
+      }).join('');
+    }
+
+    function selectFocusQuestion(qId) {
+      if (isRolling) finishRollImmediately();
+      focusedQId = qId;
+      renderFocusView();
+    }
+
+    function jumpToQuestion(qId) {
+      focusedQId = qId;
+      if (viewMode === 'focus') {
+        renderFocusView();
+        return;
+      }
+      renderOverview();
+      const card = document.getElementById(`q-card-${qId}`);
+      if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    /* =========================================================================
+       八、丝滑缓动随机抽点引擎
+       ========================================================================= */
+    function handleGlobalRoll() {
+      ensureAudioCtx();
+      dismissAlarm();
+      if (isRolling) {
+        finishRollImmediately();
+        return;
+      }
+      const cls = getActiveClass();
+      const unassigned = currentQuestions.filter(q => !cls.assignments || !cls.assignments[q.id]);
+      const targetPool = unassigned.length > 0 ? unassigned : currentQuestions;
+      const targetQ = targetPool[Math.floor(Math.random() * targetPool.length)];
+      rollForQuestion(targetQ.id);
+    }
+
+    function rollForFocusedQuestion() {
+      ensureAudioCtx();
+      dismissAlarm();
+      if (isRolling) {
+        finishRollImmediately();
+        return;
+      }
+      rollForQuestion(focusedQId);
+    }
+
+    function rollForQuestion(qId) {
+      ensureAudioCtx();
+      dismissAlarm();
+      if (isRolling) {
+        finishRollImmediately();
+        return;
+      }
+
+      const cls = getActiveClass();
+      const pool = getAvailableStudents(cls);
+      const activeTotal = cls.students.filter(s => !(cls.excluded || []).includes(s)).length;
+
+      if (activeTotal === 0) {
+        showToast('当前班级没有可抽点的学生，请先点击“管理名单”添加', 'warn');
+        openManageModal();
+        return;
+      }
+
+      if (pool.length === 0) {
+        openConfirmModal(
+          '本轮名单已全部抽完',
+          `${cls.name} 本轮所有在籍同学均已抽点过一遍。是否自动重置本轮点名池并立即开始新一轮抽点？`,
+          () => {
+            cls.history = [];
+            saveState();
+            renderAll();
+            rollForQuestion(qId);
+          }
+        );
+        return;
+      }
+
+      isRolling = true;
+      rollingTargetQId = qId;
+      focusedQId = qId;
+      rollPoolCache = pool;
+
+      if (viewMode === 'overview') {
+        renderOverview();
+        const card = document.getElementById(`q-card-${qId}`);
+        if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      } else {
+        renderFocusView();
+      }
+
+      const globalBtn = document.getElementById('globalRollBtn');
+      globalBtn.textContent = `立即定格（第 ${qId} 题）`;
+      globalBtn.className = 'px-5 py-2.5 rounded-xl text-sm sm:text-[15px] font-bold text-[#030305] bg-gradient-to-r from-amber-400 to-orange-400 shadow-[0_0_24px_rgba(245,158,11,0.38)] transition cursor-pointer';
+
+      const delays = [40, 42, 46, 50, 56, 62, 70, 78, 88, 100, 114, 130, 150, 175, 200];
+      let step = 0;
+
+      function runTick() {
+        if (!isRolling) return;
+        const previewName = rollPoolCache[Math.floor(Math.random() * rollPoolCache.length)];
+        renderRollingPreview(cls.name, qId, previewName);
+        const pitch = 540 - step * 10 + Math.random() * 45;
+        playSynthTone(pitch, 0.032, 'sine', 0.11);
+
+        if (step < delays.length) {
+          const wait = delays[step];
+          step++;
+          rollTimeoutId = setTimeout(runTick, wait);
+        } else {
+          commitRollResult();
+        }
+      }
+
+      runTick();
+    }
+
+    function renderRollingPreview(className, qId, previewName) {
+      if (viewMode === 'overview') {
+        const pill = document.getElementById(`ov-pill-${qId}`);
+        if (pill) {
+          pill.className = 'inline-flex items-center gap-2 px-3 py-1 rounded-lg border text-xs sm:text-sm font-semibold bg-amber-500/18 border-amber-400/55 text-amber-200';
+          pill.innerHTML = `<span>正在抽取：${escapeHtml(className)} · ${escapeHtml(previewName)}</span>`;
+        }
+        const hud = document.getElementById('hudSpotlightText');
+        if (hud) hud.textContent = `第 ${qId} 题 · 抽取中：${previewName}`;
+      } else {
+        const slot = document.getElementById('focusStudentSlot');
+        if (slot) {
+          slot.className = 'inline-flex items-center gap-4 px-6 py-3.5 rounded-2xl border bg-amber-500/15 border-amber-400/55 text-amber-100 w-fit max-w-full';
+          slot.innerHTML = `
+            <span class="text-sm font-mono text-amber-300">${escapeHtml(className)} · 筛选中</span>
+            <span class="text-3xl sm:text-4xl font-bold tracking-widest">${escapeHtml(previewName)}</span>
+          `;
+        }
+      }
+    }
+
+    function finishRollImmediately() {
+      if (!isRolling) return;
+      clearTimeout(rollTimeoutId);
+      commitRollResult();
+    }
+
+    function commitRollResult() {
+      clearTimeout(rollTimeoutId);
+      const qId = rollingTargetQId;
+      const pool = rollPoolCache;
+      isRolling = false;
+      rollingTargetQId = null;
+
+      const globalBtn = document.getElementById('globalRollBtn');
+      globalBtn.textContent = '随机抽人 + 抽题';
+      globalBtn.className = 'px-5 py-2.5 rounded-xl text-sm sm:text-[15px] font-bold text-[#030305] bg-gradient-to-r from-sky-400 to-teal-300 hover:brightness-110 active:scale-[0.98] shadow-[0_0_24px_rgba(56,189,248,0.32)] transition cursor-pointer';
+
+      if (!pool || pool.length === 0 || qId === null) {
+        renderAll();
+        return;
+      }
+
+      const cls = getActiveClass();
+      const winner = pool[Math.floor(Math.random() * pool.length)];
+      if (!cls.assignments) cls.assignments = {};
+      cls.assignments[qId] = { student: winner, status: 'pending' };
+
+      const now = new Date();
+      const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      cls.history.push({ questionId: qId, student: winner, time: timeStr, status: 'pending' });
+
+      saveState();
+      renderAll();
+      playRevealChord();
+
+      const targetBadge = viewMode === 'focus'
+        ? document.getElementById('focusStudentSlot')
+        : document.getElementById(`ov-pill-${qId}`);
+      if (targetBadge) {
+        targetBadge.classList.add('badge-pop');
+      }
+
+      if (state.prefs.autoStart) {
+        resetAndStartTimer();
+      }
+    }
+
+    /* =========================================================================
+       九、作答评价、解析开关与 CSV 导出
+       ========================================================================= */
+    function markQuestionStatus(qId, newStatus) {
+      dismissAlarm();
+      const cls = getActiveClass();
+      if (!cls.assignments || !cls.assignments[qId]) return;
+      cls.assignments[qId].status = newStatus;
+
+      for (let i = cls.history.length - 1; i >= 0; i--) {
+        if (cls.history[i].questionId === qId && cls.history[i].student === cls.assignments[qId].student) {
+          cls.history[i].status = newStatus;
+          break;
+        }
+      }
+
+      if (newStatus === 'correct') {
+        revealedSet.add(qId);
+        stopTimer();
+        playSynthTone(880, 0.18, 'triangle', 0.2);
+      } else {
+        stopTimer();
+        playSynthTone(440, 0.16, 'triangle', 0.18);
+      }
+
+      saveState();
+      renderAll();
+    }
+
+    function markFocusedStatus(newStatus) {
+      const cls = getActiveClass();
+      if (!cls.assignments || !cls.assignments[focusedQId]) {
+        showToast('请先为本题抽点作答同学', 'warn');
+        return;
+      }
+      markQuestionStatus(focusedQId, newStatus);
+    }
+
+    function toggleSingleSolution(qId) {
+      if (revealedSet.has(qId)) revealedSet.delete(qId);
+      else revealedSet.add(qId);
+      renderAll();
+    }
+
+    function toggleFocusSolution() {
+      toggleSingleSolution(focusedQId);
+    }
+
+    function toggleRevealAll() {
+      const isNowAll = document.body.classList.toggle('reveal-all');
+      document.getElementById('btnRevealAll').textContent = isNowAll ? '隐藏解析' : '全部解析';
+      if (viewMode === 'focus') renderFocusView();
+    }
+
+    function toggleFormulaBox() {
+      const grid = document.getElementById('formulaGrid');
+      const btn = document.getElementById('toggleFormulaBtn');
+      const hidden = grid.classList.toggle('hidden');
+      btn.textContent = hidden ? '展开公式' : '收起公式';
+    }
+
+    function exportHistoryCSV() {
+      const cls = getActiveClass();
+      if (!cls.history || cls.history.length === 0) {
+        showToast('当前班级暂无点名作答记录可导出', 'warn');
+        return;
+      }
+      const statusMap = { correct: '答对', review: '待巩固', pending: '未评价' };
+      const rows = [['序号', '班级', '题号', '考点', '作答学生', '作答评价', '点名时间']];
+      cls.history.forEach((h, idx) => {
+        const q = currentQuestions.find(x => x.id === h.questionId);
+        rows.push([
+          idx + 1,
+          cls.name,
+          `第${h.questionId}题`,
+          q ? q.tag : '',
+          h.student,
+          statusMap[h.status] || '未评价',
+          h.time
+        ]);
+      });
+
+      const csvContent = '\uFEFF' + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const dateStr = new Date().toISOString().slice(0, 10);
+      a.href = url;
+      a.download = `${cls.name}_匀变速直线运动抽点记录_${dateStr}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`已导出 ${cls.name} 本轮作答记录 CSV`, 'success');
+    }
+
+    function confirmResetRound() {
+      const cls = getActiveClass();
+      openConfirmModal(
+        '重置本轮记录',
+        `确定清空“${cls.name}”本轮所有抽点分配与作答评价记录吗？（不会删除班级名单）`,
+        () => {
+          dismissAlarm();
+          cls.assignments = {};
+          cls.history = [];
+          revealedSet.clear();
+          stopTimer();
+          timerLeft = timerTotal;
+          saveState();
+          renderAll();
+          showToast(`已重置 ${cls.name} 本轮记录`, 'info');
+        }
+      );
+    }
+
+    /* =========================================================================
+       十、专业课堂倒计时与到期响铃提醒系统
+       ========================================================================= */
+    function setTimerPreset(sec) {
+      dismissAlarm();
+      stopTimer();
+      timerTotal = sec;
+      timerLeft = sec;
+      state.prefs.duration = sec;
+      document.getElementById('customSecInput').value = '';
+      saveState();
+      updateTimerUI();
+    }
+
+    function applyCustomSeconds() {
+      const raw = parseInt(document.getElementById('customSecInput').value, 10);
+      if (isNaN(raw) || raw < 3 || raw > 3600) {
+        showToast('请输入 3 至 3600 之间的秒数', 'warn');
+        return;
+      }
+      dismissAlarm();
+      stopTimer();
+      timerTotal = raw;
+      timerLeft = raw;
+      state.prefs.duration = raw;
+      saveState();
+      updateTimerUI();
+      showToast(`已设定作答限时为 ${raw} 秒`, 'info');
+    }
+
+    function addTimerSeconds(delta) {
+      dismissAlarm();
+      timerLeft += delta;
+      if (timerLeft > timerTotal) timerTotal = timerLeft;
+      updateTimerUI();
+      playSynthTone(680, 0.06, 'sine', 0.14);
+    }
+
+    function resetTimerOnly() {
+      dismissAlarm();
+      stopTimer();
+      timerLeft = timerTotal;
+      updateTimerUI();
+    }
+
+    function resetAndStartTimer() {
+      dismissAlarm();
+      stopTimer();
+      timerLeft = timerTotal;
+      updateTimerUI();
+      toggleTimer();
+    }
+
+    function toggleTimer() {
+      ensureAudioCtx();
+      dismissAlarm();
+      if (timerRunning) {
+        stopTimer();
+      } else {
+        if (timerLeft <= 0) timerLeft = timerTotal;
+        timerRunning = true;
+        updateTimerUI();
+        timerIntervalId = setInterval(() => {
+          timerLeft--;
+          updateTimerUI();
+
+          if (state.prefs.preWarn) {
+            if (timerLeft === 10 && timerTotal > 12) {
+              playSynthTone(784, 0.16, 'triangle', 0.22);
+            } else if (timerLeft > 0 && timerLeft <= 3) {
+              playSynthTone(640, 0.08, 'sine', 0.18);
+            }
+          }
+
+          if (timerLeft <= 0) {
+            stopTimer();
+            triggerTimeUpAlarm();
+          }
+        }, 1000);
+      }
+    }
+
+    function stopTimer() {
+      timerRunning = false;
+      clearInterval(timerIntervalId);
+      updateTimerUI();
+    }
+
+    function triggerTimeUpAlarm() {
+      playAlarmRingtone(false);
+      document.body.classList.add('alarm-ringing');
+
+      const cls = getActiveClass();
+      const asg = cls.assignments?.[focusedQId];
+      const msg = asg
+        ? `⏰ 时间到！请 ${cls.name} · ${asg.student} 回答第 ${focusedQId} 题`
+        : `⏰ 第 ${focusedQId} 题作答时间到！请同学给出答案`;
+      document.getElementById('alarmBannerText').textContent = msg;
+
+      const banner = document.getElementById('alarmBanner');
+      banner.classList.remove('opacity-0', 'pointer-events-none', '-translate-y-6');
+      banner.classList.add('opacity-100', 'pointer-events-auto', 'translate-y-0');
+    }
+
+    function dismissAlarm() {
+      clearAlarmSchedule();
+      document.body.classList.remove('alarm-ringing');
+      const banner = document.getElementById('alarmBanner');
+      banner.classList.add('opacity-0', 'pointer-events-none', '-translate-y-6');
+      banner.classList.remove('opacity-100', 'pointer-events-auto', 'translate-y-0');
+    }
+
+    function updateTimerUI() {
+      const m = Math.floor(Math.max(0, timerLeft) / 60);
+      const s = Math.max(0, timerLeft) % 60;
+      const formatted = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      const pct = timerTotal > 0 ? Math.max(0, Math.min(100, (timerLeft / timerTotal) * 100)) : 0;
+
+      document.querySelectorAll('.timer-preset-btn').forEach(btn => {
+        const isAct = Number(btn.dataset.sec) === timerTotal;
+        btn.className = isAct
+          ? 'timer-preset-btn px-2.5 py-1 rounded-md font-mono text-xs border transition text-sky-300 bg-sky-500/15 border-sky-400/45'
+          : 'timer-preset-btn px-2.5 py-1 rounded-md font-mono text-xs border transition text-slate-400 bg-white/[0.02] border-white/[0.08] hover:text-slate-100 hover:border-white/[0.2]';
+      });
+
+      const clockEl = document.getElementById('timerClock');
+      const fillEl = document.getElementById('timerProgressFill');
+      const toggleBtn = document.getElementById('timerToggleBtn');
+      clockEl.textContent = formatted;
+      fillEl.style.width = `${pct}%`;
+      toggleBtn.textContent = timerRunning ? '暂停计时' : '开始计时';
+
+      const focusClockEl = document.getElementById('focusTimerClock');
+      const focusRing = document.getElementById('focusRingCircle');
+      const focusToggle = document.getElementById('focusTimerToggleBtn');
+      const circumference = 326.73;
+      focusClockEl.textContent = formatted;
+      focusRing.style.strokeDashoffset = `${circumference * (1 - pct / 100)}`;
+      focusToggle.textContent = timerRunning ? '暂停' : '开始';
+
+      clockEl.classList.remove('text-teal-400', 'text-amber-400', 'text-rose-400', 'clock-warn-pulse');
+      focusClockEl.classList.remove('text-teal-400', 'text-amber-400', 'text-rose-400', 'clock-warn-pulse');
+
+      if (timerLeft <= 0) {
+        clockEl.classList.add('text-rose-400');
+        focusClockEl.classList.add('text-rose-400');
+        fillEl.style.background = '#f43f5e';
+        focusRing.setAttribute('stroke', '#f43f5e');
+      } else if (timerLeft <= 10) {
+        clockEl.classList.add('text-amber-400', 'clock-warn-pulse');
+        focusClockEl.classList.add('text-amber-400', 'clock-warn-pulse');
+        fillEl.style.background = '#f59e0b';
+        focusRing.setAttribute('stroke', '#f59e0b');
+      } else {
+        clockEl.classList.add('text-teal-400');
+        focusClockEl.classList.add('text-teal-400');
+        fillEl.style.background = 'linear-gradient(90deg, #06b6d4, #14b8a6)';
+        focusRing.setAttribute('stroke', '#14b8a6');
+      }
+    }
+
+    function savePrefs() {
+      state.prefs.ringtone = document.getElementById('ringtoneSelect').value;
+      state.prefs.autoStart = document.getElementById('autoStartTimerCheck').checked;
+      state.prefs.preWarn = document.getElementById('preWarnCheck').checked;
+      saveState();
+    }
+
+    function onNoRepeatChange() {
+      state.prefs.noRepeat = document.getElementById('noRepeatCheck').checked;
+      saveState();
+      renderAll();
+    }
+
+    /* =========================================================================
+       十一、多班级与名单管理
+       ========================================================================= */
+    function switchClass(classId) {
+      if (isRolling) finishRollImmediately();
+      dismissAlarm();
+      state.activeClassId = classId;
+      saveState();
+      renderAll();
+      showToast(`已切换至 ${getActiveClass().name}`, 'info');
+    }
+
+    function parseNames(text) {
+      return Array.from(new Set(
+        text.split(/[\s,，、;；\n\r\t]+/)
+          .map(s => s.trim())
+          .filter(Boolean)
+      ));
+    }
+
+    function openManageModal() {
+      document.getElementById('batchInput').value = '';
+      const statusEl = document.getElementById('embeddedStatusText');
+      if (statusEl) {
+        statusEl.textContent = formatDateTime(EMBEDDED_DATA.savedAt);
+      }
+      renderRosterPool();
+      const m = document.getElementById('manageModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function renderRosterPool() {
+      const cls = getActiveClass();
+      const exSet = new Set(cls.excluded || []);
+      document.getElementById('manageModalTitle').textContent = `管理班级名单 · ${cls.name}（共 ${cls.students.length} 人）`;
+      const pool = document.getElementById('rosterPool');
+
+      if (cls.students.length === 0) {
+        pool.innerHTML = `<span class="text-xs text-slate-500">暂无学生，请在上方批量粘贴导入</span>`;
+        return;
+      }
+
+      pool.innerHTML = cls.students.map(name => {
+        const isEx = exSet.has(name);
+        return `
+          <span onclick="toggleExcludeStudent('${escapeJs(name)}')"
+                title="点击切换请假/本轮免抽"
+                class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs cursor-pointer border transition ${
+                  isEx
+                    ? 'bg-white/[0.03] border-white/[0.07] text-slate-500 line-through'
+                    : 'bg-sky-500/12 border-sky-400/30 text-slate-100 hover:border-sky-400/60'
+                }">
+            <span>${escapeHtml(name)}</span>
+            <button onclick="event.stopPropagation(); removeStudent('${escapeJs(name)}')"
+                    class="text-slate-400 hover:text-rose-400 font-bold ml-0.5 leading-none">×</button>
+          </span>
+        `;
+      }).join('');
+    }
+
+    function batchAddStudents() {
+      const names = parseNames(document.getElementById('batchInput').value);
+      if (names.length === 0) {
+        showToast('请先粘贴或输入学生姓名', 'warn');
+        return;
+      }
+      const cls = getActiveClass();
+      const existing = new Set(cls.students);
+      let added = 0;
+      names.forEach(n => {
+        if (!existing.has(n)) {
+          cls.students.push(n);
+          existing.add(n);
+          added++;
+        }
+      });
+      document.getElementById('batchInput').value = '';
+      saveState(true);
+      renderRosterPool();
+      renderAll();
+      showToast(`已导入 ${added} 人（如需带到其他电脑，请点击“保存含名单HTML”）`, 'success');
+    }
+
+    function confirmClearCurrentRoster() {
+      const cls = getActiveClass();
+      if (cls.students.length === 0) {
+        showToast('当前班级名单已经是空的', 'info');
+        return;
+      }
+      openConfirmModal(
+        '清空当前班级名单',
+        `确定清空“${cls.name}”现有的 ${cls.students.length} 名学生以便重新粘贴新名单吗？`,
+        () => {
+          cls.students = [];
+          cls.excluded = [];
+          cls.assignments = {};
+          cls.history = [];
+          saveState(true);
+          renderRosterPool();
+          renderAll();
+          showToast(`已清空 ${cls.name} 名单，现在可以直接粘贴新名单`, 'info');
+        },
+        true
+      );
+    }
+
+    function toggleExcludeStudent(name) {
+      const cls = getActiveClass();
+      if (!cls.excluded) cls.excluded = [];
+      const idx = cls.excluded.indexOf(name);
+      if (idx >= 0) cls.excluded.splice(idx, 1);
+      else cls.excluded.push(name);
+      saveState(true);
+      renderRosterPool();
+      renderAll();
+    }
+
+    function removeStudent(name) {
+      const cls = getActiveClass();
+      cls.students = cls.students.filter(s => s !== name);
+      cls.excluded = (cls.excluded || []).filter(s => s !== name);
+      saveState(true);
+      renderRosterPool();
+      renderAll();
+    }
+
+    function openNewClassModal() {
+      document.getElementById('newClassName').value = '';
+      document.getElementById('newClassRoster').value = '';
+      const m = document.getElementById('newClassModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+      setTimeout(() => document.getElementById('newClassName').focus(), 60);
+    }
+
+    function createNewClass() {
+      const name = document.getElementById('newClassName').value.trim();
+      if (!name) {
+        showToast('请输入班级名称', 'warn');
+        return;
+      }
+      const students = parseNames(document.getElementById('newClassRoster').value);
+      const id = 'c_' + Date.now();
+      state.classes.push({
+        id,
+        name,
+        students,
+        excluded: [],
+        assignments: {},
+        history: []
+      });
+      state.activeClassId = id;
+      saveState(true);
+      closeModal('newClassModal');
+      renderAll();
+      showToast(`已创建 ${name}（${students.length} 人），跨电脑使用请点“保存含名单HTML”`, 'success');
+    }
+
+    function confirmDeleteClass() {
+      if (state.classes.length <= 1) {
+        showToast('至少需要保留一个班级', 'warn');
+        return;
+      }
+      const cls = getActiveClass();
+      openConfirmModal(
+        '删除班级确认',
+        `确定永久删除“${cls.name}”及其全部花名册和作答记录吗？`,
+        () => {
+          state.classes = state.classes.filter(c => c.id !== cls.id);
+          state.activeClassId = state.classes[0].id;
+          saveState(true);
+          closeModal('manageModal');
+          renderAll();
+          showToast(`已删除班级 ${cls.name}`, 'info');
+        },
+        true
+      );
+    }
+
+    function confirmRestoreEmbeddedClasses() {
+      openConfirmModal(
+        '还原文件内置名单',
+        '确定放弃当前浏览器本地缓存的修改，重新加载此 HTML 文件内部打包的班级名单吗？',
+        () => {
+          state.classes = JSON.parse(JSON.stringify(EMBEDDED_DATA.classes));
+          state.activeClassId = EMBEDDED_DATA.activeClassId;
+          hasUnsavedRosterChanges = false;
+          saveState(false);
+          renderRosterPool();
+          renderAll();
+          showToast('已还原为当前 HTML 文件内置名单', 'success');
+        },
+        true
+      );
+    }
+
+    function closeModal(id) {
+      const m = document.getElementById(id);
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      } else {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    /* =========================================================================
+       十二、快捷键与初始化
+       ========================================================================= */
+    function hydratePrefsUI() {
+      document.getElementById('ringtoneSelect').value = state.prefs.ringtone || 'digital';
+      document.getElementById('autoStartTimerCheck').checked = !!state.prefs.autoStart;
+      document.getElementById('preWarnCheck').checked = !!state.prefs.preWarn;
+      document.getElementById('noRepeatCheck').checked = !!state.prefs.noRepeat;
+      updateVolumeUI();
+    }
+
+    document.addEventListener('keydown', (e) => {
+      const openModal = ['confirmModal', 'manageModal', 'newClassModal']
+        .find(id => !document.getElementById(id).classList.contains('hidden'));
+      if (openModal) {
+        if (e.key === 'Escape') {
+          if (openModal === 'confirmModal') closeConfirmModal();
+          else closeModal(openModal);
+        }
+        return;
+      }
+
+      if (document.activeElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) {
+        return;
+      }
+
+      if (e.code === 'Space') {
+        e.preventDefault();
+        if (viewMode === 'focus') rollForFocusedQuestion();
+        else handleGlobalRoll();
+      } else if (e.key === 'a' || e.key === 'A') {
+        e.preventDefault();
+        toggleSingleSolution(focusedQId);
+      } else if (e.key === 't' || e.key === 'T') {
+        e.preventDefault();
+        toggleTimer();
+      } else if (e.key === 'f' || e.key === 'F') {
+        e.preventDefault();
+        toggleFullscreen();
+      } else if (e.key === 'ArrowLeft' && viewMode === 'focus') {
+        e.preventDefault();
+        navigateFocus(-1);
+      } else if (e.key === 'ArrowRight' && viewMode === 'focus') {
+        e.preventDefault();
+        navigateFocus(1);
+      } else if (e.key === 'Escape') {
+        if (document.body.classList.contains('alarm-ringing')) {
+          dismissAlarm();
+        } else if (viewMode === 'focus') {
+          setViewMode('overview');
+        }
+      }
+    });
+
+    // 初始化启动
+    hydratePrefsUI();
+    renderAll();
+    renderMathIn(document.body);
+
+    if (syncedFromNewerFile) {
+      showToast('检测到此 HTML 内置了更新的班级名单，已自动同步', 'success');
+    }
+  </script>
+</body>
+</html>

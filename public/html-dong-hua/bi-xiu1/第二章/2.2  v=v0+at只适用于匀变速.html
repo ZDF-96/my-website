@@ -1,0 +1,1486 @@
+ <!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>为什么 v = v0 + at 只适用于匀变速直线运动？｜高中物理·可视化实验台</title>
+<style>
+    :root {
+        /* ---- 科研风配色：深色实验室 ---- */
+        --bg-page:      #06090c;
+        --card-bg:      #0c1218;
+        --panel-bg:     #101922;
+        --panel-raise:  #16212c;
+
+        --text-main:    #e8eef5;
+        --text-sub:     #a0aebe;
+        --text-muted:   #6b7a89;
+
+        --c-green:      #34d399;
+        --c-green-bg:   rgba(52, 211, 153, 0.09);
+        --c-green-border: rgba(52, 211, 153, 0.42);
+
+        --c-red:        #f87171;
+        --c-red-bg:     rgba(248, 113, 113, 0.09);
+        --c-red-border: rgba(248, 113, 113, 0.42);
+
+        --c-blue:       #38bdf8;
+        --c-blue-bg:    rgba(56, 189, 248, 0.09);
+        --c-blue-border: rgba(56, 189, 248, 0.42);
+
+        --c-amber:      #fbbf24;
+        --c-amber-bg:   rgba(251, 191, 36, 0.09);
+        --c-amber-border: rgba(251, 191, 36, 0.42);
+
+        --border-color:  #1e2b38;
+        --border-strong: #2b3d4f;
+
+        --font-sans: 'Inter', 'PingFang SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, sans-serif;
+        --font-serif: 'Times New Roman', 'Georgia', 'SimSun', serif;
+        --font-mono: 'JetBrains Mono', 'SFMono-Regular', Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+        background:
+            radial-gradient(1200px 620px at 50% -12%, rgba(56, 189, 248, 0.07), transparent 68%),
+            radial-gradient(900px 500px at 100% 100%, rgba(52, 211, 153, 0.045), transparent 70%),
+            var(--bg-page);
+        color: var(--text-main);
+        font-family: var(--font-sans);
+        padding: 14px 20px;
+        min-height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: flex-start;
+        -webkit-font-smoothing: antialiased;
+    }
+
+    .app-container {
+        width: 100%;
+        max-width: 1400px;
+        background: var(--card-bg);
+        border-radius: 8px;
+        border: 1px solid var(--border-color);
+        box-shadow: 0 30px 70px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.035);
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        padding: 18px 24px;
+    }
+
+    /* ============ 1. 顶部：结论区 ============ */
+    .top-banner {
+        display: grid;
+        grid-template-columns: 1fr 1.65fr;
+        gap: 16px;
+        background: var(--panel-bg);
+        border: 1px solid var(--border-color);
+        border-radius: 6px;
+        padding: 12px 18px;
+        align-items: center;
+    }
+
+    .ppt-quote {
+        border-left: 3px solid var(--c-green);
+        padding-left: 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+
+    .ppt-formula {
+        font-family: var(--font-serif);
+        font-size: 2rem;
+        font-weight: bold;
+        font-style: italic;
+        color: var(--c-green);
+        letter-spacing: 1.5px;
+        line-height: 1.1;
+        text-shadow: 0 0 24px rgba(52, 211, 153, 0.28);
+    }
+
+    .ppt-scope {
+        font-size: 0.9rem;
+        font-weight: 700;
+        color: var(--text-sub);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    .plain-translation {
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+        background: #0a1117;
+        padding: 10px 14px;
+        border-radius: 5px;
+        border: 1px dashed var(--border-strong);
+    }
+
+    .trans-equation {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 6px;
+        font-size: 0.95rem;
+        font-weight: 700;
+        color: var(--text-sub);
+    }
+
+    .pill {
+        padding: 3px 9px;
+        border-radius: 4px;
+        font-size: 0.84rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        font-weight: 700;
+    }
+    .pill-blue  { background: var(--c-blue-bg);  color: var(--c-blue);  border: 1px solid var(--c-blue-border); }
+    .pill-amber { background: var(--c-amber-bg); color: var(--c-amber); border: 1px solid var(--c-amber-border); }
+    .pill-green { background: var(--c-green-bg); color: var(--c-green); border: 1px solid var(--c-green-border); }
+    .pill-red   { background: var(--c-red-bg);   color: var(--c-red);   border: 1px solid var(--c-red-border); }
+
+    .two-rules {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        font-size: 0.81rem;
+        color: var(--text-sub);
+        line-height: 1.5;
+    }
+
+    .rule-item {
+        background: var(--panel-raise);
+        padding: 6px 10px;
+        border-radius: 4px;
+        border-left: 2px solid var(--c-amber);
+    }
+    .rule-item.rule-line { border-left-color: var(--c-blue); }
+    .rule-item strong { color: var(--text-main); }
+    .rule-item b { color: var(--c-amber); }
+    .rule-item.rule-line b { color: var(--c-blue); }
+
+    /* ============ 2. 情景选项卡 ============ */
+    .tabs-row {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+    }
+
+    .tab-card {
+        background: var(--panel-bg);
+        border: 1px solid var(--border-color);
+        border-radius: 6px;
+        padding: 11px 14px;
+        cursor: pointer;
+        transition: all 0.18s ease;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        text-align: left;
+        font-family: inherit;
+        color: inherit;
+    }
+    .tab-card:hover {
+        border-color: var(--border-strong);
+        transform: translateY(-1px);
+        background: var(--panel-raise);
+    }
+    .tab-card.active-valid {
+        background: linear-gradient(180deg, rgba(52, 211, 153, 0.11), rgba(52, 211, 153, 0.02));
+        border-color: var(--c-green);
+        box-shadow: 0 0 0 1px rgba(52, 211, 153, 0.2), 0 8px 26px rgba(52, 211, 153, 0.09);
+    }
+    .tab-card.active-invalid {
+        background: linear-gradient(180deg, rgba(248, 113, 113, 0.11), rgba(248, 113, 113, 0.02));
+        border-color: var(--c-red);
+        box-shadow: 0 0 0 1px rgba(248, 113, 113, 0.2), 0 8px 26px rgba(248, 113, 113, 0.09);
+    }
+
+    .tab-title {
+        font-size: 0.95rem;
+        font-weight: 800;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+    }
+    .tab-desc {
+        font-size: 0.78rem;
+        color: var(--text-muted);
+        line-height: 1.5;
+    }
+    .tab-desc b { color: var(--text-sub); }
+
+    /* ============ 3. 主工作区 ============ */
+    .main-workspace {
+        display: grid;
+        grid-template-columns: 1.25fr 1fr;
+        gap: 16px;
+    }
+
+    .panel-box {
+        border: 1px solid var(--border-color);
+        border-radius: 6px;
+        background: var(--card-bg);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+
+    .panel-header {
+        background: var(--panel-bg);
+        padding: 8px 14px;
+        border-bottom: 1px solid var(--border-color);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        font-size: 0.85rem;
+        font-weight: 700;
+        color: var(--text-sub);
+    }
+
+    .sub-toggle-group { display: flex; gap: 6px; }
+
+    .sub-btn {
+        background: transparent;
+        border: 1px solid var(--border-strong);
+        padding: 3px 10px;
+        border-radius: 3px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        cursor: pointer;
+        color: var(--text-muted);
+        font-family: inherit;
+        transition: all 0.15s;
+    }
+    .sub-btn:hover { color: var(--text-sub); border-color: var(--text-muted); }
+    .sub-btn.active {
+        background: var(--c-blue-bg);
+        color: var(--c-blue);
+        border-color: var(--c-blue-border);
+    }
+
+    .canvas-wrap {
+        position: relative;
+        width: 100%;
+    }
+
+    #LegoCanvas {
+        width: 100%;
+        height: 235px;
+        display: block;
+        background: #0b1219;
+    }
+
+    #ArenaCanvas {
+        width: 100%;
+        height: 195px;
+        display: block;
+        background: #0a1118;
+        border-top: 1px solid var(--border-color);
+    }
+
+    #GraphCanvas {
+        width: 100%;
+        height: 295px;
+        display: block;
+        background: #0b1219;
+    }
+
+    /* 算式核对区 */
+    .verdict-card {
+        padding: 12px 16px;
+        border-top: 1px solid var(--border-color);
+        background: var(--panel-bg);
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+        flex: 1;
+    }
+
+    .calc-compare-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+    }
+
+    .calc-box {
+        background: #0a1117;
+        border: 1px solid var(--border-color);
+        border-radius: 5px;
+        padding: 8px 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+    }
+    .calc-box.real-box        { border-left: 3px solid var(--c-green); }
+    .calc-box.formula-box-ok  { border-left: 3px solid var(--c-green); }
+    .calc-box.formula-box-err {
+        border-left: 3px solid var(--c-red);
+        background: rgba(248, 113, 113, 0.055);
+    }
+
+    .calc-label {
+        font-size: 0.73rem;
+        font-weight: 700;
+        color: var(--text-muted);
+        display: flex;
+        justify-content: space-between;
+        gap: 6px;
+    }
+
+    .calc-expr {
+        font-family: var(--font-mono);
+        font-size: 0.8rem;
+        color: var(--text-muted);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .calc-result {
+        font-family: var(--font-mono);
+        font-size: 1.25rem;
+        font-weight: 800;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: -0.3px;
+    }
+
+    .teacher-note {
+        background: rgba(251, 191, 36, 0.06);
+        border: 1px solid rgba(251, 191, 36, 0.26);
+        border-left: 3px solid var(--c-amber);
+        padding: 9px 12px;
+        border-radius: 4px;
+        font-size: 0.83rem;
+        line-height: 1.6;
+        color: #e6d5a8;
+    }
+    .teacher-note strong { color: var(--c-amber); }
+    .teacher-note b { color: #fde68a; }
+
+    /* ============ 4. 控制栏 ============ */
+    .control-footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        background: var(--panel-bg);
+        border: 1px solid var(--border-color);
+        border-radius: 6px;
+        padding: 10px 18px;
+        flex-wrap: wrap;
+        gap: 14px;
+    }
+
+    .btn-group { display: flex; gap: 10px; align-items: center; }
+
+    .ctrl-btn {
+        border-radius: 4px;
+        padding: 8px 16px;
+        font-size: 0.86rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.15s;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-family: inherit;
+        border: 1px solid transparent;
+    }
+    .btn-primary {
+        background: rgba(56, 189, 248, 0.13);
+        color: #7dd3fc;
+        border-color: rgba(56, 189, 248, 0.45);
+    }
+    .btn-primary:hover { background: rgba(56, 189, 248, 0.22); box-shadow: 0 0 18px rgba(56,189,248,0.18); }
+
+    .btn-step {
+        background: rgba(251, 191, 36, 0.13);
+        color: #fcd34d;
+        border-color: rgba(251, 191, 36, 0.45);
+    }
+    .btn-step:hover { background: rgba(251, 191, 36, 0.22); box-shadow: 0 0 18px rgba(251,191,36,0.18); }
+
+    .btn-reset {
+        background: transparent;
+        color: var(--text-muted);
+        border-color: var(--border-strong);
+    }
+    .btn-reset:hover { background: var(--panel-raise); color: var(--text-sub); }
+
+    .time-scrubber {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex: 1;
+        max-width: 420px;
+    }
+
+    .time-scrubber input[type=range] {
+        flex: 1;
+        -webkit-appearance: none;
+        appearance: none;
+        height: 4px;
+        border-radius: 2px;
+        background: var(--border-strong);
+        outline: none;
+        cursor: pointer;
+    }
+    .time-scrubber input[type=range]::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        width: 13px;
+        height: 13px;
+        border-radius: 50%;
+        background: var(--c-blue);
+        box-shadow: 0 0 10px rgba(56, 189, 248, 0.75);
+        cursor: pointer;
+    }
+    .time-scrubber input[type=range]::-moz-range-thumb {
+        width: 13px;
+        height: 13px;
+        border: none;
+        border-radius: 50%;
+        background: var(--c-blue);
+        box-shadow: 0 0 10px rgba(56, 189, 248, 0.75);
+        cursor: pointer;
+    }
+
+    .sec-jump-btns { display: flex; gap: 4px; align-items: center; }
+
+    .sec-btn {
+        background: transparent;
+        border: 1px solid var(--border-strong);
+        border-radius: 3px;
+        padding: 4px 9px;
+        font-family: var(--font-mono);
+        font-size: 0.75rem;
+        font-weight: 700;
+        cursor: pointer;
+        color: var(--text-muted);
+        transition: all 0.15s;
+    }
+    .sec-btn:hover { color: var(--text-sub); border-color: var(--text-muted); }
+    .sec-btn.active {
+        background: rgba(56, 189, 248, 0.14);
+        color: var(--c-blue);
+        border-color: var(--c-blue-border);
+    }
+
+    @media (max-width: 1120px) {
+        .top-banner, .main-workspace, .tabs-row { grid-template-columns: 1fr; }
+    }
+</style>
+</head>
+<body>
+
+<div class="app-container">
+    <!-- 1. 顶部：结论 + 大白话拆解 -->
+    <div class="top-banner">
+        <div class="ppt-quote">
+            <div class="ppt-formula">• v = v<sub>0</sub> + a·t</div>
+            <div class="ppt-scope">
+                <span>适用范围：匀变速直线运动</span>
+                <span class="pill pill-green" style="font-size:0.72rem;">人教版必修一核心规律</span>
+            </div>
+        </div>
+
+        <div class="plain-translation">
+            <div class="trans-equation">
+                <span>大白话拆解：</span>
+                <span class="pill pill-green">末速度 v</span>
+                <span>=</span>
+                <span class="pill pill-blue">原来的底子 v<sub>0</sub></span>
+                <span style="color: var(--c-blue); font-size:1.05rem;">+</span>
+                <span class="pill pill-amber">每秒增加的速度 a</span>
+                <span style="color: var(--c-amber); font-size:1.05rem;">×</span>
+                <span class="pill pill-amber">攒了几秒 t</span>
+            </div>
+            <div class="two-rules">
+                <div class="rule-item">
+                    <strong>① 为什么必须"匀变速"？</strong> 只有每秒增加的速度 <b>a 一模一样</b>，t 秒增加的总速度才能用乘法 <b>a × t</b>！
+                </div>
+                <div class="rule-item rule-line">
+                    <strong>② 为什么必须"直线"？</strong> 只有增加的速度与初速度 <b>在同一直线上</b>，才能直接用代数加减号 <b>+</b> 拼起来！
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. 三大对照实验情景 -->
+    <div class="tabs-row">
+        <button class="tab-card active-valid" id="tab-1" onclick="switchScenario(1)">
+            <div class="tab-title">
+                <span style="color: var(--c-green);">● 情景一：匀变速直线运动（公式完全适用）</span>
+                <span class="pill pill-green">满足两大条件</span>
+            </div>
+            <div class="tab-desc">
+                每秒速度变化量完全相等（+2、+2、+2、+2），且沿同一直线运动，用 <b>v₀ + a × t</b> 算得丝毫不差。
+            </div>
+        </button>
+
+        <button class="tab-card" id="tab-2" onclick="switchScenario(2)">
+            <div class="tab-title">
+                <span style="color: var(--c-red);">● 情景二：加速度逐渐减小的加速运动</span>
+                <span class="pill pill-red">乘法 a₀×t 偏大</span>
+            </div>
+            <div class="tab-desc">
+                司机松油门：第 1 秒加 4、第 2 秒加 3、第 3 秒加 2、第 4 秒加 1。每秒加得越来越少，死套初始 <b>a₀ × t</b> 会严重多算。
+            </div>
+        </button>
+
+        <button class="tab-card" id="tab-3" onclick="switchScenario(3)">
+            <div class="tab-title">
+                <span style="color: var(--c-red);">● 情景三：加速度逐渐增大的加速运动</span>
+                <span class="pill pill-red">乘法 a₀×t 偏小</span>
+            </div>
+            <div class="tab-desc">
+                司机越踩越深：第 1 秒加 1、第 2 秒加 2、第 3 秒加 3、第 4 秒加 4。每秒加得越来越多，死套初始 <b>a₀ × t</b> 会严重少算。
+            </div>
+        </button>
+    </div>
+
+    <!-- 3. 主工作区 -->
+    <div class="main-workspace">
+        <!-- 左侧 -->
+        <div class="panel-box">
+            <div class="panel-header">
+                <span id="left-panel-title">▸ 直观透视：搭速度积木，看每秒速度是怎么攒出来的</span>
+                <div class="sub-toggle-group" id="sub-toggle-box">
+                    <button class="sub-btn active" id="sub-accel" onclick="setSubMode('accel')">匀加速 a = +2</button>
+                    <button class="sub-btn" id="sub-decel" onclick="setSubMode('decel')">匀减速 a = -2</button>
+                </div>
+            </div>
+
+            <div class="canvas-wrap">
+                <canvas id="LegoCanvas"></canvas>
+            </div>
+
+            <div class="canvas-wrap">
+                <canvas id="ArenaCanvas"></canvas>
+            </div>
+        </div>
+
+        <!-- 右侧 -->
+        <div class="panel-box">
+            <div class="panel-header">
+                <span>▸ 物理图像对照：a-t 图 &amp; v-t 图</span>
+                <span style="font-family: var(--font-mono); font-size: 0.78rem; color: var(--c-blue);" id="time-badge">t = 4.0 s</span>
+            </div>
+
+            <div class="canvas-wrap">
+                <canvas id="GraphCanvas"></canvas>
+            </div>
+
+            <div class="verdict-card">
+                <div class="calc-compare-grid">
+                    <div class="calc-box real-box">
+                        <div class="calc-label">
+                            <span>真实物理末速度 v<sub>真实</sub></span>
+                            <span id="real-method-tag">逐秒累加</span>
+                        </div>
+                        <div class="calc-expr" id="real-expr">2 + 2 + 2 + 2 + 2</div>
+                        <div class="calc-result" style="color: var(--c-green);" id="real-val">10.0 m/s</div>
+                    </div>
+
+                    <div class="calc-box formula-box-ok" id="formula-card">
+                        <div class="calc-label">
+                            <span id="formula-title">套用公式 v = v<sub>0</sub> + a·t</span>
+                            <span id="formula-status-tag">完全相等（误差 0）</span>
+                        </div>
+                        <div class="calc-expr" id="formula-expr">2 + 2 × 4.0</div>
+                        <div class="calc-result" id="formula-val" style="color: var(--c-green);">10.0 m/s</div>
+                    </div>
+                </div>
+
+                <div class="teacher-note" id="teacher-note"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. 控制栏 -->
+    <div class="control-footer">
+        <div class="btn-group">
+            <button class="ctrl-btn btn-primary" id="btn-play" onclick="togglePlay()">▶ 自动播放（4 秒过程）</button>
+            <button class="ctrl-btn btn-step" onclick="stepOneSecond()">⏭ 逐秒步进（+1 s）</button>
+            <button class="ctrl-btn btn-reset" onclick="resetSim()">↺ 重置到 0 s</button>
+        </div>
+
+        <div class="time-scrubber">
+            <span style="font-size: 0.8rem; font-weight: 700; color: var(--text-muted); white-space: nowrap;">时刻 t</span>
+            <input type="range" id="time-slider" min="0" max="4" step="0.02" value="4" oninput="onSliderInput(this.value)">
+        </div>
+
+        <div class="sec-jump-btns">
+            <span style="font-size: 0.75rem; color: var(--text-muted); margin-right: 4px;">直达</span>
+            <button class="sec-btn" onclick="jumpToTime(0)">0s</button>
+            <button class="sec-btn" onclick="jumpToTime(1)">1s</button>
+            <button class="sec-btn" onclick="jumpToTime(2)">2s</button>
+            <button class="sec-btn" onclick="jumpToTime(3)">3s</button>
+            <button class="sec-btn active" onclick="jumpToTime(4)">4s</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ================= 0. 科研风统一配色表 =================
+    const FONT_SANS = '"PingFang SC", "Microsoft YaHei", sans-serif';
+    const FONT_MONO = '"JetBrains Mono", Consolas, monospace';
+
+    const C = {
+        grid:      '#1b2836',
+        axis:      '#3d5165',
+        main:      '#e8eef5',
+        sub:       '#a0aebe',
+        muted:     '#6b7a89',
+        blue:      '#38bdf8',
+        blueText:  '#7dd3fc',
+        amber:     '#fbbf24',
+        amberText: '#fcd34d',
+        green:     '#34d399',
+        greenText: '#6ee7b7',
+        red:       '#f87171',
+        redText:   '#fca5a5',
+        slate:     '#64748b',
+        slateText: '#94a3b8'
+    };
+
+    const PAL = {
+        blue:  { s: C.blue,  f: 'rgba(56,189,248,0.16)',  t: C.blueText  },
+        amber: { s: C.amber, f: 'rgba(251,191,36,0.16)',  t: C.amberText },
+        green: { s: C.green, f: 'rgba(52,211,153,0.16)',  t: C.greenText },
+        red:   { s: C.red,   f: 'rgba(248,113,113,0.16)', t: C.redText   },
+        slate: { s: C.slate, f: 'rgba(148,163,184,0.10)', t: C.slateText }
+    };
+
+    // ================= 1. 核心状态与物理模型 =================
+    let scenario = 1;
+    let subMode1 = 'accel';
+    let currentTime = 4.0;
+    const tMax = 4.0;
+    let isPlaying = false;
+    let animId = null;
+    let lastTs = null;
+    let stepTarget = null;
+
+    function getPhysicsState(t) {
+        if (scenario === 1) {
+            if (subMode1 === 'accel') {
+                const v0 = 2, a = 2;
+                const vReal = v0 + a * t;
+                const vFormula = v0 + a * t;
+                const xReal = v0 * t + 0.5 * a * t * t;
+                const xFormula = xReal;
+                return {
+                    v0, aNow: a, a0: a, vReal, vFormula, xReal, xFormula,
+                    deltas: [2, 2, 2, 2],
+                    maxScaleV: 12,
+                    maxScaleX: 24
+                };
+            } else {
+                const v0 = 10, a = -2;
+                const vReal = v0 + a * t;
+                const vFormula = v0 + a * t;
+                const xReal = v0 * t + 0.5 * a * t * t;
+                const xFormula = xReal;
+                return {
+                    v0, aNow: a, a0: a, vReal, vFormula, xReal, xFormula,
+                    deltas: [-2, -2, -2, -2],
+                    maxScaleV: 12,
+                    maxScaleX: 28
+                };
+            }
+        } else if (scenario === 2) {
+            // 情景二：加速度逐渐减小（第1秒a=4, 第2秒a=3, 第3秒a=2, 第4秒a=1）
+            const v0 = 2, a0 = 4;
+            const deltas = [4, 3, 2, 1];
+            let xReal = 0;
+            let curV = v0;
+            for (let i = 0; i < 4; i++) {
+                const dt = Math.max(0, Math.min(1, t - i));
+                const ai = deltas[i];
+                xReal += curV * dt + 0.5 * ai * dt * dt;
+                curV += ai * dt;
+            }
+            const vReal = curV;
+            const curSecIdx = Math.min(3, Math.floor(t));
+            const aNow = deltas[curSecIdx];
+            // 错误死套公式：直接拿初始加速度 a0 = 4 乘以时间 t
+            const vFormula = v0 + a0 * t;
+            const xFormula = v0 * t + 0.5 * a0 * t * t;
+            return {
+                v0, aNow, a0, vReal, vFormula, xReal, xFormula,
+                deltas,
+                maxScaleV: 19,
+                maxScaleX: 40
+            };
+        } else {
+            // 情景三：加速度逐渐增大（第1秒a=1, 第2秒a=2, 第3秒a=3, 第4秒a=4）
+            // 4秒末真实 v = 2 + 1+2+3+4 = 12 m/s；死套初始 a0=1：v = 2 + 1×4 = 6 m/s，严重少算
+            const v0 = 2, a0 = 1;
+            const deltas = [1, 2, 3, 4];
+            let xReal = 0;
+            let curV = v0;
+            for (let i = 0; i < 4; i++) {
+                const dt = Math.max(0, Math.min(1, t - i));
+                const ai = deltas[i];
+                xReal += curV * dt + 0.5 * ai * dt * dt;
+                curV += ai * dt;
+            }
+            const vReal = curV;
+            const curSecIdx = Math.min(3, Math.floor(t));
+            const aNow = deltas[curSecIdx];
+            const vFormula = v0 + a0 * t;
+            const xFormula = v0 * t + 0.5 * a0 * t * t;
+            return {
+                v0, aNow, a0, vReal, vFormula, xReal, xFormula,
+                deltas,
+                maxScaleV: 14,
+                maxScaleX: 30
+            };
+        }
+    }
+
+    // ================= 2. 画布初始化 =================
+    const legoCanvas = document.getElementById('LegoCanvas');
+    const arenaCanvas = document.getElementById('ArenaCanvas');
+    const graphCanvas = document.getElementById('GraphCanvas');
+
+    function setupCanvas(canvas) {
+        const dpr = window.devicePixelRatio || 1;
+        const rect = canvas.getBoundingClientRect();
+        canvas.width = rect.width * dpr;
+        canvas.height = rect.height * dpr;
+        const ctx = canvas.getContext('2d');
+        ctx.scale(dpr, dpr);
+        return { ctx, w: rect.width, h: rect.height };
+    }
+
+    window.addEventListener('resize', renderAll);
+
+    // ================= 3. 绘制 A：搭速度积木 =================
+    function renderLego(state) {
+        const { ctx, w, h } = setupCanvas(legoCanvas);
+        ctx.clearRect(0, 0, w, h);
+
+        const padL = 28, padR = 28;
+        const usableW = w - padL - padR;
+
+        if (scenario === 1 && subMode1 === 'accel') {
+            const scale = usableW / 11.5;
+            const barY = 92, barH = 48;
+
+            ctx.fillStyle = C.main;
+            ctx.font = 'bold 13.5px ' + FONT_SANS;
+            ctx.textAlign = 'left';
+            ctx.fillText('▸ 观察积木长短：每秒增加的速度积木一模一样长，4 秒总增加量可直接用乘法 2 × 4 = 8 m/s', padL, 28);
+
+            const w0 = state.v0 * scale;
+            drawBlock(ctx, padL, barY, w0, barH, PAL.blue, '初速度底子 v₀', '2 m/s');
+
+            let curX = padL + w0;
+            for (let i = 0; i < 4; i++) {
+                const frac = Math.max(0, Math.min(1, currentTime - i));
+                const fullW = 2 * scale;
+
+                ctx.strokeStyle = C.grid;
+                ctx.lineWidth = 1;
+                ctx.setLineDash([4, 3]);
+                ctx.strokeRect(curX + 0.5, barY + 0.5, fullW - 1, barH - 1);
+                ctx.setLineDash([]);
+
+                if (frac < 0.05) {
+                    ctx.fillStyle = C.muted;
+                    ctx.font = '12px ' + FONT_SANS;
+                    ctx.textAlign = 'center';
+                    ctx.fillText('第 ' + (i + 1) + ' 秒槽', curX + fullW / 2, barY + barH / 2 + 4);
+                }
+                if (frac > 0.001) {
+                    drawBlock(ctx, curX, barY, fullW * frac, barH, PAL.amber,
+                        '第 ' + (i + 1) + ' 秒 Δv', '+' + (2 * frac).toFixed(1) + ' m/s');
+                }
+                curX += fullW;
+            }
+
+            const totalW = state.vReal * scale;
+            drawBracket(ctx, padL + w0, curX, barY - 10, -18, C.amber,
+                '4 块完全相同：a × t = 2 × ' + currentTime.toFixed(1) + ' = +' + (2 * currentTime).toFixed(1) + ' m/s');
+            drawBracket(ctx, padL, padL + totalW, barY + barH + 10, 18, C.green,
+                '当前合速度 v = v₀ + a·t = 2 + ' + (2 * currentTime).toFixed(1) + ' = ' + state.vReal.toFixed(1) + ' m/s（分毫不差）');
+
+        } else if (scenario === 1 && subMode1 === 'decel') {
+            const scale = usableW / 11.5;
+            const barY = 85, barH = 48;
+
+            ctx.fillStyle = C.main;
+            ctx.font = 'bold 13.5px ' + FONT_SANS;
+            ctx.textAlign = 'left';
+            ctx.fillText('▸ 匀减速刹车（a = -2 m/s²）：负号表示方向与初速度相反，每秒从 10 m/s 中均匀减去 2 m/s', padL, 28);
+
+            const fullW = 10 * scale;
+            const remainW = Math.max(0, state.vReal) * scale;
+
+            drawBlock(ctx, padL, barY, remainW, barH, PAL.blue, '当前剩余速度 v', state.vReal.toFixed(1) + ' m/s');
+
+            for (let i = 0; i < 4; i++) {
+                const slotRight = padL + fullW - i * (2 * scale);
+                const slotLeft = slotRight - 2 * scale;
+                const frac = Math.max(0, Math.min(1, currentTime - i));
+
+                ctx.strokeStyle = 'rgba(248,113,113,0.35)';
+                ctx.lineWidth = 1;
+                ctx.setLineDash([4, 3]);
+                ctx.strokeRect(slotLeft + 0.5, barY + 0.5, 2 * scale - 1, barH - 1);
+                ctx.setLineDash([]);
+
+                if (frac > 0.001) {
+                    const cutW = 2 * scale * frac;
+                    drawBlock(ctx, slotRight - cutW, barY, cutW, barH, PAL.red,
+                        '第 ' + (i + 1) + ' 秒减去', '-' + (2 * frac).toFixed(1));
+                }
+            }
+
+            drawBracket(ctx, padL, padL + fullW, barY - 8, -16, C.blue, '原来的初速度底子 v₀ = 10 m/s');
+            drawBracket(ctx, padL + remainW, padL + fullW, barY + barH + 10, 18, C.red,
+                '累计减去的速度 a·t = (-2) × ' + currentTime.toFixed(1) + ' = ' + (-2 * currentTime).toFixed(1) + ' m/s');
+
+        } else if (scenario === 2) {
+            // 情景二：加速度递减（+4, +3, +2, +1） vs 死套（+4, +4, +4, +4）
+            const scale = usableW / 19.5;
+            const yWrong = 52, yReal = 132, barH = 42;
+
+            ctx.fillStyle = C.red;
+            ctx.font = 'bold 13.5px ' + FONT_SANS;
+            ctx.textAlign = 'left';
+            ctx.fillText('⚠ 对比上下两排积木：每秒加的速度越来越少（+4、+3、+2、+1），死套 4 × t 会凭空多算一大截', padL, 24);
+
+            // 上排：错误 —— 误以为每秒都加 +4
+            const w0 = state.v0 * scale;
+            drawBlock(ctx, padL, yWrong, w0, barH, PAL.slate, 'v₀', '2');
+
+            ctx.fillStyle = C.redText;
+            ctx.font = 'bold 11px ' + FONT_SANS;
+            ctx.textAlign = 'left';
+            ctx.fillText('死套 a₀ = 4 恒定', padL, yWrong - 8);
+
+            let cxWrong = padL + w0;
+            for (let i = 0; i < 4; i++) {
+                const frac = Math.max(0, Math.min(1, currentTime - i));
+                const bw = 4 * scale * frac;
+                if (bw > 0.5) {
+                    drawBlock(ctx, cxWrong, yWrong, bw, barH, PAL.red, '', '+' + (4 * frac).toFixed(1));
+                }
+                cxWrong += bw;
+            }
+            ctx.fillStyle = C.red;
+            ctx.font = 'bold 12.5px ' + FONT_SANS;
+            ctx.textAlign = 'left';
+            ctx.fillText('✕ 死套 v₀ + a₀t = ' + state.vFormula.toFixed(1) + ' m/s', cxWrong + 8, yWrong + barH / 2 + 5);
+
+            // 下排：真实变加速
+            drawBlock(ctx, padL, yReal, w0, barH, PAL.blue, 'v₀', '2');
+
+            ctx.fillStyle = C.greenText;
+            ctx.font = 'bold 11px ' + FONT_SANS;
+            ctx.textAlign = 'left';
+            ctx.fillText('真实：a 逐秒衰减', padL, yReal - 8);
+
+            let cxReal = padL + w0;
+            const deltas = [4, 3, 2, 1];
+            for (let i = 0; i < 4; i++) {
+                const frac = Math.max(0, Math.min(1, currentTime - i));
+                const dv = deltas[i];
+                const bw = dv * scale * frac;
+                if (bw > 0.5) {
+                    drawBlock(ctx, cxReal, yReal, bw, barH, PAL.amber, '第 ' + (i + 1) + ' 秒', '+' + (dv * frac).toFixed(1));
+                }
+                cxReal += bw;
+            }
+            ctx.fillStyle = C.green;
+            ctx.font = 'bold 12.5px ' + FONT_SANS;
+            ctx.textAlign = 'left';
+            ctx.fillText('✓ 真实速度 = ' + state.vReal.toFixed(1) + ' m/s', cxReal + 8, yReal + barH / 2 + 5);
+
+            // 多算的误差阴影
+            if (cxWrong - cxReal > 4) {
+                ctx.fillStyle = 'rgba(248,113,113,0.13)';
+                ctx.fillRect(cxReal, yWrong + barH, cxWrong - cxReal, yReal - (yWrong + barH));
+                ctx.strokeStyle = C.red;
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(cxReal, yReal);
+                ctx.lineTo(cxReal, yWrong + barH);
+                ctx.moveTo(cxWrong, yWrong + barH);
+                ctx.lineTo(cxWrong, yReal);
+                ctx.stroke();
+
+                ctx.fillStyle = C.red;
+                ctx.font = 'bold 12px ' + FONT_SANS;
+                ctx.textAlign = 'center';
+                ctx.fillText('多算了 +' + (state.vFormula - state.vReal).toFixed(1) + ' m/s',
+                    (cxReal + cxWrong) / 2, (yWrong + barH + yReal) / 2 + 4);
+            }
+
+        } else {
+            // 情景三：加速度递增（+1, +2, +3, +4） vs 死套（+1, +1, +1, +1）
+            const scale = usableW / 13.5;
+            const yWrong = 52, yReal = 132, barH = 42;
+
+            ctx.fillStyle = C.red;
+            ctx.font = 'bold 13.5px ' + FONT_SANS;
+            ctx.textAlign = 'left';
+            ctx.fillText('⚠ 对比上下两排积木：每秒加的速度越来越多（+1、+2、+3、+4），死套 1 × t 会严重少算', padL, 24);
+
+            // 上排：错误 —— 误以为每秒都只加 +1
+            const w0 = state.v0 * scale;
+            drawBlock(ctx, padL, yWrong, w0, barH, PAL.slate, 'v₀', '2');
+
+            ctx.fillStyle = C.redText;
+            ctx.font = 'bold 11px ' + FONT_SANS;
+            ctx.textAlign = 'left';
+            ctx.fillText('死套 a₀ = 1 恒定', padL, yWrong - 8);
+
+            let cxWrong = padL + w0;
+            for (let i = 0; i < 4; i++) {
+                const frac = Math.max(0, Math.min(1, currentTime - i));
+                const bw = 1 * scale * frac;
+                if (bw > 0.5) {
+                    drawBlock(ctx, cxWrong, yWrong, bw, barH, PAL.red, '', '+' + frac.toFixed(1));
+                }
+                cxWrong += bw;
+            }
+            ctx.fillStyle = C.red;
+            ctx.font = 'bold 12.5px ' + FONT_SANS;
+            ctx.textAlign = 'left';
+            ctx.fillText('✕ 死套 v₀ + a₀t = ' + state.vFormula.toFixed(1) + ' m/s', cxWrong + 8, yWrong + barH / 2 + 5);
+
+            // 下排：真实加速度递增
+            drawBlock(ctx, padL, yReal, w0, barH, PAL.blue, 'v₀', '2');
+
+            ctx.fillStyle = C.greenText;
+            ctx.font = 'bold 11px ' + FONT_SANS;
+            ctx.textAlign = 'left';
+            ctx.fillText('真实：a 逐秒增大', padL, yReal - 8);
+
+            let cxReal = padL + w0;
+            const deltas = [1, 2, 3, 4];
+            for (let i = 0; i < 4; i++) {
+                const frac = Math.max(0, Math.min(1, currentTime - i));
+                const dv = deltas[i];
+                const bw = dv * scale * frac;
+                if (bw > 0.5) {
+                    drawBlock(ctx, cxReal, yReal, bw, barH, PAL.amber, '第 ' + (i + 1) + ' 秒', '+' + (dv * frac).toFixed(1));
+                }
+                cxReal += bw;
+            }
+            ctx.fillStyle = C.green;
+            ctx.font = 'bold 12.5px ' + FONT_SANS;
+            ctx.textAlign = 'left';
+            ctx.fillText('✓ 真实速度 = ' + state.vReal.toFixed(1) + ' m/s', cxReal + 8, yReal + barH / 2 + 5);
+
+            // 少算的误差阴影（真实更长，阴影位于错误末端到真实末端之间）
+            if (cxReal - cxWrong > 4) {
+                ctx.fillStyle = 'rgba(248,113,113,0.13)';
+                ctx.fillRect(cxWrong, yWrong + barH, cxReal - cxWrong, yReal - (yWrong + barH));
+                ctx.strokeStyle = C.red;
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(cxWrong, yWrong + barH);
+                ctx.lineTo(cxWrong, yReal);
+                ctx.moveTo(cxReal, yWrong + barH);
+                ctx.lineTo(cxReal, yReal);
+                ctx.stroke();
+
+                ctx.fillStyle = C.red;
+                ctx.font = 'bold 12px ' + FONT_SANS;
+                ctx.textAlign = 'center';
+                ctx.fillText('少算了 +' + (state.vReal - state.vFormula).toFixed(1) + ' m/s',
+                    (cxWrong + cxReal) / 2, (yWrong + barH + yReal) / 2 + 4);
+            }
+        }
+    }
+
+    function drawBlock(ctx, x, y, w, h, pal, topText, mainText) {
+        if (w <= 1) return;
+        ctx.fillStyle = pal.f;
+        ctx.fillRect(x, y, w, h);
+        ctx.strokeStyle = pal.s;
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(x + 0.75, y + 0.75, w - 1.5, h - 1.5);
+
+        if (w > 30) {
+            ctx.fillStyle = pal.t;
+            ctx.textAlign = 'center';
+            if (w > 56 && topText) {
+                ctx.font = '11px ' + FONT_SANS;
+                ctx.fillText(topText, x + w / 2, y + 17);
+                ctx.font = 'bold 13px ' + FONT_MONO;
+                ctx.fillText(mainText, x + w / 2, y + 36);
+            } else {
+                ctx.font = 'bold 12px ' + FONT_MONO;
+                ctx.fillText(mainText, x + w / 2, y + h / 2 + 4);
+            }
+        }
+    }
+
+    function drawBracket(ctx, x1, x2, y, dirH, color, label) {
+        if (x2 - x1 < 20) return;
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(x1, y);
+        ctx.lineTo(x1, y + dirH * 0.55);
+        ctx.lineTo(x2, y + dirH * 0.55);
+        ctx.lineTo(x2, y);
+        ctx.stroke();
+
+        ctx.fillStyle = color;
+        ctx.font = 'bold 12.5px ' + FONT_SANS;
+        ctx.textAlign = 'center';
+        const textY = dirH > 0 ? y + dirH + 6 : y + dirH - 2;
+        ctx.fillText(label, (x1 + x2) / 2, textY);
+    }
+
+    // ================= 4. 绘制 B：运动赛场 =================
+    function renderArena(state) {
+        const { ctx, w, h } = setupCanvas(arenaCanvas);
+        ctx.clearRect(0, 0, w, h);
+
+        const padL = 36, padR = 50;
+        const trackW = w - padL - padR;
+
+        const trackY1 = 72;
+        const trackY2 = 148;
+
+        ctx.fillStyle = C.sub;
+        ctx.font = 'bold 12px ' + FONT_SANS;
+        ctx.textAlign = 'left';
+        let pedalText;
+        if (scenario === 1) {
+            pedalText = subMode1 === 'accel'
+                ? '▸ 油门恒定：每秒稳定加速 +2 m/s²'
+                : '▸ 刹车恒定：每秒稳定减速 -2 m/s²';
+        } else if (scenario === 2) {
+            pedalText = '▸ 司机正在松油门：当前这一秒的加速度 a = +' + state.aNow + ' m/s²（不再是初始的 +4 m/s²）';
+        } else {
+            pedalText = '▸ 司机越踩越深：当前这一秒的加速度 a = +' + state.aNow + ' m/s²（不再是初始的 +1 m/s²）';
+        }
+        ctx.fillText(pedalText, padL, 22);
+
+        [trackY1, trackY2].forEach(function (ty) {
+            ctx.strokeStyle = C.grid;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(padL, ty);
+            ctx.lineTo(padL + trackW, ty);
+            ctx.stroke();
+
+            for (let m = 0; m <= state.maxScaleX; m += 4) {
+                const mx = padL + (m / state.maxScaleX) * trackW;
+                ctx.strokeStyle = C.axis;
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(mx, ty);
+                ctx.lineTo(mx, ty + 5);
+                ctx.stroke();
+
+                ctx.fillStyle = C.muted;
+                ctx.font = '10px ' + FONT_MONO;
+                ctx.textAlign = 'center';
+                ctx.fillText(m + 'm', mx, ty + 17);
+            }
+        });
+
+        const realCarX = padL + (state.xReal / state.maxScaleX) * trackW;
+        const formCarX = padL + (state.xFormula / state.maxScaleX) * trackW;
+        const isError = (scenario === 2 || scenario === 3) && currentTime > 1.01;
+
+        drawCar(ctx, realCarX, trackY1 - 16, C.green,
+            '真实小车  v = ' + state.vReal.toFixed(1) + ' m/s', false);
+
+        drawCar(ctx, formCarX, trackY2 - 16, isError ? C.red : C.blue,
+            isError
+                ? '死套 v₀+a₀t 假想车  v = ' + state.vFormula.toFixed(1) + ' m/s'
+                : '公式计算小车  v = ' + state.vFormula.toFixed(1) + ' m/s（完全同步）',
+            isError);
+
+        ctx.strokeStyle = isError ? C.red : C.green;
+        ctx.lineWidth = 1;
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.moveTo(realCarX, trackY1);
+        ctx.lineTo(formCarX, trackY2 - 20);
+        ctx.stroke();
+        ctx.setLineDash([]);
+    }
+
+    function drawCar(ctx, x, y, color, label, isGhost) {
+        ctx.save();
+        if (isGhost) ctx.globalAlpha = 0.85;
+
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.roundRect(x - 22, y - 8, 44, 18, 4);
+        ctx.fill();
+
+        ctx.fillStyle = '#16212c';
+        ctx.beginPath();
+        ctx.arc(x - 12, y + 11, 5, 0, Math.PI * 2);
+        ctx.arc(x + 12, y + 11, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(x - 12, y + 11, 5, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(x + 12, y + 11, 5, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.fillStyle = color;
+        ctx.font = 'bold 12px ' + FONT_SANS;
+        ctx.textAlign = 'center';
+        ctx.fillText(label, x, y - 14);
+        ctx.restore();
+    }
+
+    // ================= 5. 绘制 C：a-t 与 v-t 图 =================
+    function renderGraphs(state) {
+        const { ctx, w, h } = setupCanvas(graphCanvas);
+        ctx.clearRect(0, 0, w, h);
+
+        const padT = 34, padB = 36;
+        const chartH = h - padT - padB;
+        const leftX0 = 46, leftW = w * 0.42 - 54;
+        const rightX0 = w * 0.52 + 24, rightW = w * 0.48 - 44;
+
+        // ---------- 左：a-t 图 ----------
+        ctx.fillStyle = C.main;
+        ctx.font = 'bold 13px ' + FONT_SANS;
+        ctx.textAlign = 'left';
+        ctx.fillText('① a-t 图（每秒增加多少速度）', leftX0 - 10, 20);
+
+        const aMin = (scenario === 1 && subMode1 === 'decel') ? -3 : 0;
+        const aMax = 5;
+        const mapTX1 = (t) => leftX0 + (t / tMax) * leftW;
+        const mapAY = (aVal) => padT + chartH - ((aVal - aMin) / (aMax - aMin)) * chartH;
+        const zeroAY = mapAY(0);
+
+        ctx.strokeStyle = C.grid;
+        ctx.lineWidth = 1;
+        for (let s = 0; s <= 4; s++) {
+            const sx = mapTX1(s);
+            ctx.beginPath(); ctx.moveTo(sx, padT); ctx.lineTo(sx, padT + chartH); ctx.stroke();
+            ctx.fillStyle = C.muted;
+            ctx.font = '11px ' + FONT_MONO;
+            ctx.textAlign = 'center';
+            ctx.fillText(s + 's', sx, padT + chartH + 16);
+        }
+
+        ctx.strokeStyle = C.axis;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(leftX0, padT);
+        ctx.lineTo(leftX0, padT + chartH);
+        ctx.moveTo(leftX0, zeroAY);
+        ctx.lineTo(leftX0 + leftW, zeroAY);
+        ctx.stroke();
+
+        for (let i = 0; i < 4; i++) {
+            const ai = state.deltas[i];
+            const frac = Math.max(0, Math.min(1, currentTime - i));
+            const xL = mapTX1(i), xR = mapTX1(i + frac);
+            const yTop = mapAY(ai);
+
+            if (frac > 0) {
+                ctx.fillStyle = ai >= 0 ? 'rgba(251,191,36,0.16)' : 'rgba(248,113,113,0.16)';
+                ctx.fillRect(xL, Math.min(yTop, zeroAY), xR - xL, Math.abs(zeroAY - yTop));
+            }
+            ctx.strokeStyle = C.amber;
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(mapTX1(i), yTop);
+            ctx.lineTo(mapTX1(i + 1), yTop);
+            ctx.stroke();
+
+            ctx.fillStyle = C.amberText;
+            ctx.font = 'bold 11px ' + FONT_MONO;
+            ctx.textAlign = 'center';
+            ctx.fillText((ai > 0 ? '+' : '') + ai, mapTX1(i + 0.5), yTop - 7);
+        }
+
+        // 变加速情景：画出"死套恒定 a₀"的红色虚线框
+        if (scenario === 2 || scenario === 3) {
+            const yA0 = mapAY(state.a0);
+            ctx.strokeStyle = C.red;
+            ctx.lineWidth = 1.5;
+            ctx.setLineDash([4, 3]);
+            ctx.strokeRect(leftX0, yA0, mapTX1(currentTime) - leftX0, zeroAY - yA0);
+            ctx.setLineDash([]);
+        }
+
+        // ---------- 右：v-t 图 ----------
+        ctx.fillStyle = C.main;
+        ctx.font = 'bold 13px ' + FONT_SANS;
+        ctx.textAlign = 'left';
+        ctx.fillText('② v-t 图（真实速度 vs 套公式结果）', rightX0 - 10, 20);
+
+        const vMaxPlot = scenario === 2 ? 19 : (scenario === 3 ? 14 : 12);
+        const mapTX2 = (t) => rightX0 + (t / tMax) * rightW;
+        const mapVY = (vVal) => padT + chartH - (vVal / vMaxPlot) * chartH;
+
+        for (let s = 0; s <= 4; s++) {
+            const sx = mapTX2(s);
+            ctx.strokeStyle = C.grid;
+            ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.moveTo(sx, padT); ctx.lineTo(sx, padT + chartH); ctx.stroke();
+            ctx.fillStyle = C.muted;
+            ctx.font = '11px ' + FONT_MONO;
+            ctx.textAlign = 'center';
+            ctx.fillText(s + 's', sx, padT + chartH + 16);
+        }
+
+        ctx.strokeStyle = C.axis;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(rightX0, padT);
+        ctx.lineTo(rightX0, padT + chartH);
+        ctx.lineTo(rightX0 + rightW, padT + chartH);
+        ctx.stroke();
+
+        if (scenario === 2 || scenario === 3) {
+            ctx.strokeStyle = C.red;
+            ctx.lineWidth = 1.8;
+            ctx.setLineDash([5, 4]);
+            ctx.beginPath();
+            for (let tau = 0; tau <= tMax; tau += 0.1) {
+                const st = getPhysicsState(tau);
+                const px = mapTX2(tau), py = mapVY(st.vFormula);
+                if (tau === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+            }
+            ctx.stroke();
+            ctx.setLineDash([]);
+        }
+
+        ctx.strokeStyle = C.green;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        for (let tau = 0; tau <= tMax; tau += 0.05) {
+            const st = getPhysicsState(tau);
+            const px = mapTX2(tau), py = mapVY(st.vReal);
+            if (tau === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+
+        const curX2 = mapTX2(currentTime);
+        const curYReal = mapVY(state.vReal);
+        const curYForm = mapVY(state.vFormula);
+
+        if (scenario !== 1 && currentTime > 0.2) {
+            ctx.save();
+            ctx.shadowColor = C.red;
+            ctx.shadowBlur = 10;
+            ctx.fillStyle = C.red;
+            ctx.beginPath(); ctx.arc(curX2, curYForm, 4.5, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+            ctx.fillStyle = C.redText;
+            ctx.font = 'bold 11px ' + FONT_MONO;
+            ctx.textAlign = 'right';
+            ctx.fillText('套公式 ' + state.vFormula.toFixed(1), curX2 - 7, curYForm - 8);
+        }
+
+        ctx.save();
+        ctx.shadowColor = C.green;
+        ctx.shadowBlur = 14;
+        ctx.fillStyle = C.green;
+        ctx.beginPath(); ctx.arc(curX2, curYReal, 5, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+
+        ctx.fillStyle = C.greenText;
+        ctx.font = 'bold 11px ' + FONT_MONO;
+        ctx.textAlign = 'left';
+        ctx.fillText('真实 ' + state.vReal.toFixed(1),
+            Math.min(rightX0 + rightW - 56, curX2 + 7), curYReal + 15);
+    }
+
+    // ================= 6. 右侧算式与总结 =================
+    function updateVerdictPanel(state) {
+        document.getElementById('time-badge').innerText = 't = ' + currentTime.toFixed(1) + ' s';
+
+        const realExprEl = document.getElementById('real-expr');
+        const realValEl = document.getElementById('real-val');
+        const formCardEl = document.getElementById('formula-card');
+        const formTitleEl = document.getElementById('formula-title');
+        const formStatusEl = document.getElementById('formula-status-tag');
+        const formExprEl = document.getElementById('formula-expr');
+        const formValEl = document.getElementById('formula-val');
+        const noteEl = document.getElementById('teacher-note');
+
+        realValEl.innerText = state.vReal.toFixed(1) + ' m/s';
+        formValEl.innerText = state.vFormula.toFixed(1) + ' m/s';
+
+        if (scenario === 1) {
+            formCardEl.className = 'calc-box formula-box-ok';
+            formTitleEl.innerHTML = '套用公式 v = v<sub>0</sub> + a·t';
+            formStatusEl.innerText = '完全准确（误差 0）';
+            formStatusEl.style.color = 'var(--c-green)';
+            formValEl.style.color = 'var(--c-green)';
+
+            if (subMode1 === 'accel') {
+                realExprEl.innerText = 'v₀(2) + 累计增加(' + (2 * currentTime).toFixed(1) + ')';
+                formExprEl.innerText = '2 + 2 × ' + currentTime.toFixed(1);
+                noteEl.innerHTML = '<strong>课堂一句话总结：</strong>因为是<b>匀加速直线运动</b>，每一秒增加的速度都是 <b>+2 m/s</b>，方向也和初速度完全一致，所以直接用乘法 <b>v = 2 + 2×' + currentTime.toFixed(1) + ' = ' + state.vReal.toFixed(1) + ' m/s</b> 算得又快又准。';
+            } else {
+                realExprEl.innerText = 'v₀(10) − 累计减少(' + (2 * currentTime).toFixed(1) + ')';
+                formExprEl.innerText = '10 + (−2) × ' + currentTime.toFixed(1);
+                noteEl.innerHTML = '<strong>课堂一句话总结：</strong>在同一直线上做<b>匀减速运动</b>时，只要规定初速度方向为正，把减速的加速度写成负数 <b>a = −2 m/s²</b>，代入 <b>v = v₀ + at</b> 依然 100% 成立。';
+            }
+        } else if (scenario === 2) {
+            formCardEl.className = 'calc-box formula-box-err';
+            formTitleEl.innerHTML = '盲目死套 v = v<sub>0</sub> + a<sub>0</sub>·t';
+            const diff = state.vFormula - state.vReal;
+            formStatusEl.innerText = '多算了 +' + diff.toFixed(1) + ' m/s';
+            formStatusEl.style.color = 'var(--c-red)';
+            formValEl.style.color = 'var(--c-red)';
+
+            realExprEl.innerText = '2 + 逐秒真实累加 (+4+3+2+1)';
+            formExprEl.innerText = '2 + 4 × ' + currentTime.toFixed(1) + '（误以为每秒都加 4）';
+            noteEl.innerHTML = '<strong>为什么加速度逐渐减小不能用 v = v₀ + at？</strong>因为加速度 <b>a</b> 一秒比一秒小（第 1 秒加 4、第 2 秒加 3、第 3 秒加 2、第 4 秒加 1），根本不存在一个固定不变的 <b>a</b> 能让你直接用乘法 <b>a × t</b>。若强行用初始加速度 <b>a₀ = 4 m/s²</b> 去乘总时间 t，就会严重<b>多算</b>速度增量！';
+        } else {
+            formCardEl.className = 'calc-box formula-box-err';
+            formTitleEl.innerHTML = '盲目死套 v = v<sub>0</sub> + a<sub>0</sub>·t';
+            const diff = state.vReal - state.vFormula;
+            formStatusEl.innerText = '少算了 +' + diff.toFixed(1) + ' m/s';
+            formStatusEl.style.color = 'var(--c-red)';
+            formValEl.style.color = 'var(--c-red)';
+
+            realExprEl.innerText = '2 + 逐秒真实累加 (+1+2+3+4)';
+            formExprEl.innerText = '2 + 1 × ' + currentTime.toFixed(1) + '（误以为每秒都加 1）';
+            noteEl.innerHTML = '<strong>为什么加速度逐渐增大也不能用 v = v₀ + at？</strong>加速度 <b>a</b> 一秒比一秒大（第 1 秒加 1、第 2 秒加 2、第 3 秒加 3、第 4 秒加 4），同样不存在一个固定不变的 <b>a</b>。若强行用初始加速度 <b>a₀ = 1 m/s²</b> 去乘总时间 t，就会严重<b>少算</b>速度增量！';
+        }
+    }
+
+    // ================= 7. 交互控制 =================
+    function renderAll() {
+        const state = getPhysicsState(currentTime);
+        renderLego(state);
+        renderArena(state);
+        renderGraphs(state);
+        updateVerdictPanel(state);
+
+        document.getElementById('time-slider').value = currentTime;
+        document.querySelectorAll('.sec-btn').forEach(function (btn, idx) {
+            btn.classList.toggle('active', Math.abs(currentTime - idx) < 0.08);
+        });
+    }
+
+    function switchScenario(num) {
+        pauseSim();
+        scenario = num;
+        currentTime = 4.0;
+
+        document.getElementById('tab-1').className = num === 1 ? 'tab-card active-valid' : 'tab-card';
+        document.getElementById('tab-2').className = num === 2 ? 'tab-card active-invalid' : 'tab-card';
+        document.getElementById('tab-3').className = num === 3 ? 'tab-card active-invalid' : 'tab-card';
+
+        document.getElementById('sub-toggle-box').style.display = num === 1 ? 'flex' : 'none';
+        renderAll();
+    }
+
+    function setSubMode(mode) {
+        pauseSim();
+        subMode1 = mode;
+        currentTime = 4.0;
+        document.getElementById('sub-accel').classList.toggle('active', mode === 'accel');
+        document.getElementById('sub-decel').classList.toggle('active', mode === 'decel');
+        renderAll();
+    }
+
+    function loop(ts) {
+        if (!isPlaying) return;
+        if (!lastTs) lastTs = ts;
+        const dt = (ts - lastTs) / 1000;
+        lastTs = ts;
+
+        currentTime += dt;
+
+        if (stepTarget !== null && currentTime >= stepTarget) {
+            currentTime = stepTarget;
+            stepTarget = null;
+            pauseSim();
+            renderAll();
+            return;
+        }
+
+        if (currentTime >= tMax) {
+            currentTime = tMax;
+            pauseSim();
+            renderAll();
+            return;
+        }
+
+        renderAll();
+        animId = requestAnimationFrame(loop);
+    }
+
+    function togglePlay() {
+        stepTarget = null;
+        if (isPlaying) {
+            pauseSim();
+        } else {
+            if (currentTime >= tMax - 0.02) currentTime = 0;
+            isPlaying = true;
+            lastTs = null;
+            document.getElementById('btn-play').innerText = '⏸ 暂停演示';
+            animId = requestAnimationFrame(loop);
+        }
+    }
+
+    function pauseSim() {
+        isPlaying = false;
+        if (animId) cancelAnimationFrame(animId);
+        document.getElementById('btn-play').innerText =
+            currentTime >= tMax - 0.02 ? '↻ 重新播放（4 秒过程）' : '▶ 继续播放';
+    }
+
+    function stepOneSecond() {
+        pauseSim();
+        if (currentTime >= tMax - 0.02) currentTime = 0;
+        stepTarget = Math.min(tMax, Math.floor(currentTime + 0.05) + 1);
+        isPlaying = true;
+        lastTs = null;
+        document.getElementById('btn-play').innerText = '⏸ 暂停演示';
+        animId = requestAnimationFrame(loop);
+    }
+
+    function resetSim() {
+        pauseSim();
+        stepTarget = null;
+        currentTime = 0;
+        document.getElementById('btn-play').innerText = '▶ 自动播放（4 秒过程）';
+        renderAll();
+    }
+
+    function jumpToTime(sec) {
+        pauseSim();
+        stepTarget = null;
+        currentTime = sec;
+        renderAll();
+    }
+
+    function onSliderInput(val) {
+        pauseSim();
+        stepTarget = null;
+        currentTime = parseFloat(val);
+        renderAll();
+    }
+
+    window.addEventListener('DOMContentLoaded', renderAll);
+</script>
+</body>
+</html>

@@ -1,0 +1,1605 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>微积分思想：v-t 图像与 a-t 微元误差收敛</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class'
+        };
+    </script>
+    <style>
+        /* ============================================================================
+           顶刊学术出版风格配色系统 (Nature / APS Physical Review)
+           ============================================================================ */
+        :root {
+            --bg-page: #f4f4f5;
+            --bg-header: rgba(255, 255, 255, 0.92);
+            --bg-card: #ffffff;
+            --bg-subcard: #fafafa;
+            --bg-canvas: #ffffff;
+            --bg-track: #fcfcfc;
+
+            --border-primary: #e4e4e7;
+            --border-subtle: #f4f4f5;
+
+            --text-primary: #18181b;
+            --text-secondary: #3f3f46;
+            --text-muted: #71717a;
+
+            --crimson: #be123c;        /* v-t 曲线：学术深红 */
+            --viridian: #0f766e;       /* a-t 曲线：学术绿 */
+            --prussian: #1e3a8a;       /* 微元与阶梯：普鲁士蓝 */
+            --vermilion: #c2410c;      /* 误差三角形：朱砂橙 */
+            --ochre: #b45309;          /* 切线/速度增量：暗金 */
+            --secant: #0284c7;         /* 割线蓝 */
+
+            --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.08);
+        }
+
+        html.dark {
+            --bg-page: #030712;
+            --bg-header: rgba(3, 7, 18, 0.95);
+            --bg-card: #0f172a;
+            --bg-subcard: #020617;
+            --bg-canvas: #020617;
+            --bg-track: #020617;
+
+            --border-primary: #1e293b;
+            --border-subtle: #0f172a;
+
+            --text-primary: #f8fafc;
+            --text-secondary: #cbd5e1;
+            --text-muted: #94a3b8;
+
+            --crimson: #f87171;
+            --viridian: #2dd4bf;
+            --prussian: #60a5fa;
+            --vermilion: #fb923c;
+            --ochre: #fbbf24;
+            --secant: #38bdf8;
+        }
+
+        body {
+            background-color: var(--bg-page);
+            color: var(--text-primary);
+            font-family: 'Inter', -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            transition: background-color 0.25s ease, color 0.25s ease;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .academic-header { background-color: var(--bg-header); border-bottom: 1px solid var(--border-primary); backdrop-filter: blur(12px); }
+        .academic-card { background-color: var(--bg-card); border: 1px solid var(--border-primary); box-shadow: var(--shadow-sm); border-radius: 10px; transition: background-color 0.25s ease, border-color 0.25s ease; }
+        .academic-subcard { background-color: var(--bg-subcard); border: 1px solid var(--border-primary); border-radius: 8px; }
+        .academic-canvas-wrap { position: relative; width: 100%; background-color: var(--bg-canvas); border: 1px solid var(--border-primary); border-radius: 6px; user-select: none; overflow: hidden; cursor: crosshair; }
+
+        .math-serif { font-family: 'Cambria Math', 'Latin Modern Roman', 'Times New Roman', serif; }
+        .math-var { font-family: 'Cambria Math', 'Latin Modern Roman', 'Times New Roman', serif; font-style: italic; }
+        .math-mono { font-family: 'JetBrains Mono', 'Fira Code', monospace; font-variant-numeric: tabular-nums; }
+
+        .fraction { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; margin: 0 3px; line-height: 1.1; }
+        .fraction-top { border-bottom: 1.2px solid currentColor; padding: 0 4px 1px 4px; }
+        .fraction-bottom { padding: 1.5px 4px 0 4px; }
+
+        input[type=range] { -webkit-appearance: none; appearance: none; background: transparent; cursor: pointer; }
+        input[type=range]::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--border-primary); }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none; appearance: none; height: 14px; width: 14px; border-radius: 50%;
+            background: var(--bg-card); border: 2px solid currentColor; margin-top: -5px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.2); transition: transform 0.1s, box-shadow 0.1s;
+        }
+        input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.25); box-shadow: 0 0 8px currentColor; }
+
+        .text-crimson { color: var(--crimson); }
+        .text-viridian { color: var(--viridian); }
+        .text-prussian { color: var(--prussian); }
+        .text-ochre { color: var(--ochre); }
+        .text-vermilion { color: var(--vermilion); }
+        .text-sec { color: var(--text-secondary); }
+        .text-mut { color: var(--text-muted); }
+
+        .badge-crimson { background: rgba(190, 18, 60, 0.08); color: var(--crimson); border: 1px solid var(--crimson); }
+        .badge-viridian { background: rgba(15, 118, 110, 0.08); color: var(--viridian); border: 1px solid var(--viridian); }
+        .badge-prussian { background: rgba(30, 58, 138, 0.08); color: var(--prussian); border: 1px solid var(--prussian); }
+        .badge-vermilion { background: rgba(194, 65, 12, 0.08); color: var(--vermilion); border: 1px solid var(--vermilion); }
+    </style>
+</head>
+<body class="min-h-screen selection:bg-blue-600 selection:text-white">
+
+    <!-- 顶部导航 -->
+    <header class="academic-header sticky top-0 z-30">
+        <div class="max-w-[1620px] mx-auto px-4 py-2.5 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
+            <div class="space-y-1">
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <span class="px-2 py-0.5 text-[11px] font-bold tracking-wider uppercase rounded badge-crimson">
+                        专题探究 · 变加速直线运动与微元积分
+                    </span>
+                    <h1 class="text-base sm:text-[17px] font-bold tracking-tight flex flex-wrap items-center gap-1.5">
+                        <span>教材设问：下图是一个物体运动的 <span class="math-var text-crimson font-bold">v–t</span> 图像，它的速度怎样变化？物体在做匀变速运动吗？</span>
+                    </h1>
+                </div>
+                <div class="flex flex-wrap items-center gap-2.5 text-xs">
+                    <span class="inline-flex items-center gap-1.5 font-semibold px-2.5 py-0.5 rounded badge-viridian">
+                        <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M5 13l4 4L19 7"></path></svg>
+                        <span>定性结论：加速度越来越小的加速运动（非匀变速运动）</span>
+                    </span>
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded badge-prussian font-medium">
+                        <span>定量微元法：从 <span class="math-var">a–t</span> 曲线<strong>正下方</strong>取内接矩形，少算的<strong>直角三角形误差面积</strong>随 <span class="math-var">N→∞</span> 严格收敛为 0</span>
+                    </span>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+                <div class="inline-flex rounded-md p-0.5 border text-xs" style="background: var(--bg-subcard); border-color: var(--border-primary);">
+                    <button id="modeBtnAll" onclick="setTeachingMode('all')" class="px-3 py-1.5 rounded font-semibold transition-all bg-blue-600 text-white shadow-sm">
+                        双图联动总览
+                    </button>
+                    <button id="modeBtnStep1" onclick="setTeachingMode('step1')" class="px-3 py-1.5 rounded font-medium text-sec hover:opacity-80 transition-all">
+                        ① v–t 割线探究
+                    </button>
+                    <button id="modeBtnStep2" onclick="setTeachingMode('step2')" class="px-3 py-1.5 rounded font-medium text-sec hover:opacity-80 transition-all">
+                        ② a–t 误差收敛
+                    </button>
+                </div>
+                <button id="themeToggleBtn" onclick="toggleCanvasTheme()" class="px-3 py-1.5 rounded-md border text-xs font-semibold flex items-center gap-1.5 transition hover:opacity-85" style="background: var(--bg-subcard); border-color: var(--border-primary); color: var(--text-primary);">
+                    <svg class="w-4 h-4 text-ochre" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
+                    <span id="themeToggleText">切换深邃暗色</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主体 -->
+    <main class="max-w-[1620px] mx-auto px-4 py-3.5 space-y-3.5">
+
+        <!-- Fig 1 -->
+        <section class="academic-card p-3.5">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 mb-2.5">
+                <div class="flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full" style="background: var(--crimson); box-shadow: 0 0 6px var(--crimson);"></span>
+                    <h2 class="text-sm sm:text-[15px] font-bold tracking-tight">
+                        Fig 1. 一维运动学仿真：速度 <span class="math-var text-crimson">v(t)</span> 持续增大，加速度 <span class="math-var text-viridian">a(t)</span> 同向衰减
+                    </h2>
+                    <span class="hidden sm:inline-block text-xs text-mut math-serif ml-2">
+                        [ 模型：<span class="math-var">v(t) = v</span><sub>max</sub>(1 − e<sup>−<span class="math-var">kt</span></sup>), <span class="math-var">a(t) = a</span><sub>0</sub>e<sup>−<span class="math-var">kt</span></sup> ]
+                    </span>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 text-xs">
+                    <button id="playPauseBtn" onclick="togglePlay()" class="px-3.5 py-1.5 rounded font-semibold text-white flex items-center gap-1.5 shadow-sm transition active:scale-95" style="background: var(--viridian);">
+                        <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20"><path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z"></path></svg>
+                        <span id="playBtnText">播放演示</span>
+                    </button>
+                    <button onclick="resetSimulation()" class="px-2.5 py-1.5 rounded border font-medium text-sec hover:opacity-80 transition" style="background: var(--bg-subcard); border-color: var(--border-primary);">重置</button>
+                    <button id="speedBtn" onclick="toggleSpeed()" class="px-2.5 py-1.5 rounded border math-mono font-semibold text-prussian hover:opacity-80 transition" style="background: var(--bg-subcard); border-color: var(--border-primary);">1.0x</button>
+                    <label class="flex items-center gap-1.5 px-2.5 py-1.5 rounded border cursor-pointer text-sec" style="background: var(--bg-subcard); border-color: var(--border-primary);">
+                        <input type="checkbox" id="strobeToggle" checked onchange="drawAll()" class="rounded accent-blue-600">
+                        <span>频闪 (Δ<span class="math-var">T</span>=0.4s)</span>
+                    </label>
+                    <div class="flex items-center gap-2 px-3 py-1 rounded border" style="background: var(--bg-subcard); border-color: var(--border-primary);">
+                        <span class="text-mut font-medium">时刻 <span class="math-var">t</span>:</span>
+                        <input type="range" id="timeSlider" min="0" max="6" step="0.02" value="2.20" oninput="onTimeSliderInput(this.value)" class="w-24 sm:w-32 text-prussian">
+                        <span id="timeDisplay" class="math-mono font-bold text-prussian w-14 text-right">2.20 s</span>
+                    </div>
+                </div>
+            </div>
+            <div class="academic-canvas-wrap h-28 sm:h-32">
+                <canvas id="trackCanvas" class="w-full h-full block"></canvas>
+            </div>
+        </section>
+
+        <!-- 核心双图 -->
+        <section class="grid grid-cols-1 xl:grid-cols-12 gap-3.5 items-stretch">
+            <!-- Fig 2a -->
+            <div id="vtModuleCard" class="academic-card xl:col-span-5 p-4 flex flex-col justify-between space-y-3.5">
+                <div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                        <div class="flex items-center gap-2">
+                            <span class="text-[11px] font-bold px-2 py-0.5 rounded badge-crimson">Fig 2a · 教材原图复刻</span>
+                            <h3 class="text-sm sm:text-base font-bold">
+                                <span class="math-var text-crimson">v–t</span> 图像：竖直线段表示微元面积累加
+                            </h3>
+                        </div>
+                        <label class="flex items-center gap-1.5 text-xs px-2.5 py-1 rounded border cursor-pointer text-prussian font-medium" style="background: var(--bg-subcard); border-color: var(--border-primary);">
+                            <input type="checkbox" id="showStaircaseOnVt" onchange="drawAll()" class="rounded accent-blue-600">
+                            <span>叠加面积微元与跳跃增量</span>
+                        </label>
+                    </div>
+                    <div class="academic-canvas-wrap h-[360px] sm:h-[395px]">
+                        <canvas id="vtCanvas" class="w-full h-full block"></canvas>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 transition-all duration-300">
+                    <!-- 带显示开关的左侧推导卡片 -->
+                    <div id="derivationLeftCol" class="sm:col-span-7 academic-subcard p-3 flex flex-col justify-between space-y-2">
+                        <div class="text-[11px] text-mut flex items-center justify-between border-b pb-1.5" style="border-color: var(--border-primary);">
+                            <span class="font-semibold">代数推导</span>
+                            <div class="flex items-center gap-2">
+                                <span class="math-serif italic text-sec">Slope = Δv / Δt</span>
+                                <label class="flex items-center gap-1 cursor-pointer bg-blue-50 dark:bg-blue-900/30 px-2 py-0.5 rounded border border-blue-200 dark:border-blue-700 hover:bg-blue-100 dark:hover:bg-blue-800 transition">
+                                    <input type="checkbox" id="toggleDerivation" checked onchange="toggleDerivation()" class="rounded accent-blue-600 w-3 h-3">
+                                    <span class="text-[10px] font-medium text-blue-600 dark:text-blue-400">显示</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- 被控制显示/隐藏的内容区 -->
+                        <div id="derivationContent" class="flex flex-col justify-between space-y-2">
+                            <div class="flex items-center justify-between text-[15px] math-serif px-1">
+                                <span class="font-bold">Δ<span class="math-var">t</span> = Δ<span class="math-var">t'</span></span>
+                                <span class="text-xs math-mono px-2 py-0.5 rounded border" style="background: var(--bg-card); border-color: var(--border-primary);">Δt = Δt' = <span id="valDt1" class="text-prussian font-bold">0.80</span> s</span>
+                            </div>
+                            <div class="flex items-center justify-between text-[15px] math-serif px-1">
+                                <span class="font-bold text-ochre">Δ<span class="math-var">v</span> &gt; Δ<span class="math-var">v'</span></span>
+                                <span class="text-xs math-mono px-2 py-0.5 rounded border" style="background: var(--bg-card); border-color: var(--border-primary);"><span id="valDv1" class="text-ochre font-bold">2.46</span> &gt; <span id="valDv2" class="text-ochre font-bold">0.82</span> m/s</span>
+                            </div>
+                            <div class="flex flex-wrap items-center justify-between gap-1.5 pt-1.5 border-t px-1" style="border-color: var(--border-primary);">
+                                <div class="text-[15px] math-serif font-bold text-crimson flex items-center">
+                                    <span class="math-var">a</span> = <span class="fraction"><span class="fraction-top">Δ<span class="math-var">v</span></span><span class="fraction-bottom">Δ<span class="math-var">t</span></span></span>
+                                    <span class="mx-1">&gt;</span>
+                                    <span class="fraction"><span class="fraction-top">Δ<span class="math-var">v'</span></span><span class="fraction-bottom">Δ<span class="math-var">t'</span></span></span> = <span class="math-var">a'</span>
+                                </div>
+                                <div class="text-xs math-mono badge-crimson px-2 py-0.5 rounded font-semibold"><span id="valA1">3.08</span> &gt; <span id="valA2">1.03</span> m/s²</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 右侧滑块卡片 -->
+                    <div id="derivationRightCol" class="sm:col-span-5 academic-subcard p-3 flex flex-col justify-between space-y-2 text-xs">
+                        <div class="font-semibold flex items-center justify-between border-b pb-1" style="border-color: var(--border-primary);">
+                            <span>调节采样区间</span>
+                            <button onclick="resetTextbookIntervals()" class="text-prussian hover:underline font-medium">复位</button>
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-sec mb-0.5"><span>起点 <span class="math-var">t</span><sub>1</sub>:</span><span id="labelT1" class="math-mono font-semibold">0.50 s</span></div>
+                            <input type="range" id="sliderT1" min="0.2" max="1.8" step="0.05" value="0.50" oninput="onTextbookSliderChange()" class="w-full text-prussian">
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-sec mb-0.5"><span>起点 <span class="math-var">t</span><sub>3</sub>:</span><span id="labelT3" class="math-mono font-semibold">2.70 s</span></div>
+                            <input type="range" id="sliderT3" min="2.2" max="4.3" step="0.05" value="2.70" oninput="onTextbookSliderChange()" class="w-full text-prussian">
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-sec mb-0.5"><span>间隔 Δ<span class="math-var">t</span>:</span><span id="labelDt" class="math-mono text-crimson font-bold">0.80 s</span></div>
+                            <input type="range" id="sliderDt" min="0.10" max="1.25" step="0.05" value="0.80" oninput="onTextbookSliderChange()" class="w-full text-crimson">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Fig 2b -->
+            <div id="atModuleCard" class="academic-card xl:col-span-7 p-4 flex flex-col justify-between space-y-3.5">
+                <div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="text-[11px] font-bold px-2 py-0.5 rounded badge-viridian">Fig 2b · 达布下和 (Lower Darboux Sum)</span>
+                            <h3 class="text-sm sm:text-base font-bold">
+                                <span class="math-var text-viridian">a–t</span> 图：下方矩形面积对应左图竖直线段的高度
+                            </h3>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <label class="flex items-center gap-1.5 text-xs px-2.5 py-1 rounded border cursor-pointer text-vermilion font-medium" style="background: var(--bg-subcard); border-color: var(--border-primary);">
+                                <input type="checkbox" id="showErrorTriangles" checked onchange="drawAll()" class="rounded accent-orange-600">
+                                <span>显示误差三角形</span>
+                            </label>
+                            <label class="flex items-center gap-1.5 text-xs px-2.5 py-1 rounded border cursor-pointer text-sec font-medium" style="background: var(--bg-subcard); border-color: var(--border-primary);">
+                                <input type="checkbox" id="showMagnifier" checked onchange="drawAll()" class="rounded accent-teal-600">
+                                <span>放大与叠合</span>
+                            </label>
+                            <button id="autoInfinitesimalBtn" onclick="toggleAutoSubdivision()" class="px-3 py-1 rounded text-white font-semibold text-xs flex items-center gap-1.5 shadow-sm transition active:scale-95" style="background: var(--prussian);">
+                                <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd"></path></svg>
+                                <span id="autoSubBtnText">自动演示收敛</span>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="academic-canvas-wrap h-[360px] sm:h-[395px]">
+                        <canvas id="atCanvas" class="w-full h-full block"></canvas>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+                    <!-- 分割控制区 -->
+                    <div class="md:col-span-6 academic-subcard p-3 space-y-2.5 text-xs flex flex-col justify-between">
+                        <div class="flex items-center justify-between border-b pb-1.5" style="border-color: var(--border-primary);">
+                            <span class="font-semibold text-prussian">微元分割份数 <span class="math-var">N</span> (右端点下确界采样)</span>
+                            <span id="subdivisionBadge" class="text-[10.5px] math-mono px-2 py-0.5 rounded badge-prussian font-semibold">N = 4 (Δt = 1.000s)</span>
+                        </div>
+
+                        <div class="flex items-center gap-2 bg-white dark:bg-slate-900/60 p-2 rounded border border-dashed border-gray-300 dark:border-slate-700">
+                            <div class="flex-1 text-center">
+                                <div class="text-[10px] text-mut uppercase tracking-wider">分割份数 N</div>
+                                <div id="subdivisionNVal" class="math-mono text-lg font-bold text-prussian leading-none mt-1">4</div>
+                            </div>
+                            <div class="text-mut font-serif text-lg">→</div>
+                            <div class="flex-1 text-center">
+                                <div class="text-[10px] text-mut uppercase tracking-wider">时间间隔 Δt</div>
+                                <div id="subdivisionDtVal" class="math-mono text-lg font-bold text-ochre leading-none mt-1">1.00 s</div>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-7 gap-1.5">
+                            <button onclick="setSubdivisionN(2)" id="nBtn2" class="n-btn py-1 rounded math-mono border transition">2</button>
+                            <button onclick="setSubdivisionN(4)" id="nBtn4" class="n-btn py-1 rounded math-mono border font-bold transition">4</button>
+                            <button onclick="setSubdivisionN(8)" id="nBtn8" class="n-btn py-1 rounded math-mono border transition">8</button>
+                            <button onclick="setSubdivisionN(16)" id="nBtn16" class="n-btn py-1 rounded math-mono border transition">16</button>
+                            <button onclick="setSubdivisionN(32)" id="nBtn32" class="n-btn py-1 rounded math-mono border transition">32</button>
+                            <button onclick="setSubdivisionN(64)" id="nBtn64" class="n-btn py-1 rounded math-mono border transition">64</button>
+                            <button onclick="setSubdivisionN(500)" id="nBtn500" class="n-btn py-1 rounded math-mono border font-bold transition">∞</button>
+                        </div>
+                        <div class="flex items-center gap-2.5 pt-0.5">
+                            <span class="text-sec shrink-0">精细调节:</span>
+                            <input type="range" id="sliderN" min="0" max="100" step="0.5" value="15.8" oninput="onContinuousNSlider(this.value)" class="w-full text-prussian">
+                        </div>
+                        <div class="grid grid-cols-2 gap-3 pt-1.5 border-t" style="border-color: var(--border-primary);">
+                            <div>
+                                <div class="flex justify-between text-sec mb-0.5"><span>下限 <span class="math-var">t</span><sub>A</sub>:</span><span id="labelTa" class="math-mono font-semibold">0.00 s</span></div>
+                                <input type="range" id="sliderTa" min="0.0" max="2.2" step="0.1" value="0.0" oninput="onIntegralRangeChange()" class="w-full text-viridian">
+                            </div>
+                            <div>
+                                <div class="flex justify-between text-sec mb-0.5"><span>上限 <span class="math-var">t</span><sub>B</sub>:</span><span id="labelTb" class="math-mono font-semibold">4.00 s</span></div>
+                                <input type="range" id="sliderTb" min="2.0" max="5.4" step="0.1" value="4.0" oninput="onIntegralRangeChange()" class="w-full text-viridian">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 核算面板 -->
+                    <div class="md:col-span-6 academic-subcard p-3 flex flex-col justify-between space-y-2">
+                        <div id="subdivisionStepExplain" class="text-[11.5px] rounded px-2.5 py-1.5 leading-relaxed badge-vermilion">
+                            <strong>伸缩求和定理：</strong>第 <span class="math-var">i</span> 个少算直角三角形高为 <span class="math-mono">Δaᵢ = a(tᵢ₋₁) − a(tᵢ)</span>。平移叠合后总高恒为 <span class="math-mono">ΣΔaᵢ = a(tA) − a(tB)</span>，总误差面积 <span class="math-mono">S_err ≈ ½[a(tA)−a(tB)]·Δt ∝ 1/N</span>。
+                        </div>
+                        <div class="space-y-1.5 text-xs">
+                            <div class="flex items-center justify-between px-2.5 py-1.5 rounded border" style="background: var(--bg-card); border-color: var(--border-primary);">
+                                <span class="font-medium flex items-center gap-2">
+                                    <span class="w-2.5 h-2.5 rounded-sm inline-block" style="background: var(--prussian);"></span>
+                                    <span>① 内接矩形累加 <span class="math-serif">Σ<span class="math-var">a</span>(<span class="math-var">t<sub>i</sub></span>)Δ<span class="math-var">t</span></span>:</span>
+                                </span>
+                                <span id="valLowerSum" class="math-mono font-bold text-prussian text-[13px]">3.628 m/s</span>
+                            </div>
+                            <div class="flex items-center justify-between px-2.5 py-1.5 rounded border" style="background: var(--bg-card); border-color: var(--border-primary);">
+                                <span class="font-medium flex items-center gap-2">
+                                    <span class="w-2.5 h-2.5 rounded-sm inline-block" style="background: var(--vermilion);"></span>
+                                    <span>② 少算三角形误差 <span class="math-serif">Σ<span class="math-var">S</span><sub>Δ,<span class="math-var">i</span></sub></span>:</span>
+                                </span>
+                                <span id="valErrorArea" class="math-mono font-bold text-vermilion text-[13px]">+1.206 m/s</span>
+                            </div>
+                            <div class="flex items-center justify-between px-2.5 py-1.5 rounded border" style="background: var(--bg-card); border-color: var(--border-primary);">
+                                <span class="font-medium flex items-center gap-2">
+                                    <span class="w-2.5 h-2.5 rounded-sm inline-block" style="background: var(--viridian);"></span>
+                                    <span>③ 真实速度变化量 <span class="math-serif">Δ<span class="math-var">v</span></span>:</span>
+                                </span>
+                                <span id="valTrueDv" class="math-mono font-bold text-viridian text-[13px]">4.834 m/s</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 底部总结 -->
+        <section class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+            <div class="academic-card p-3.5 border-l-4" style="border-left-color: var(--crimson);">
+                <div class="flex items-center gap-2 font-bold text-xs sm:text-sm text-crimson mb-1">
+                    <span class="px-1.5 py-0.2 rounded badge-crimson math-mono text-xs">命题 I</span>
+                    <span>由 v–t 图切线斜率判读变加速特征</span>
+                </div>
+                <p class="text-xs text-sec leading-relaxed">
+                    在 <span class="math-var">v–t</span> 图像中取相等间隔 <span class="math-serif">Δ<span class="math-var">t</span> = Δ<span class="math-var">t'</span></span>，因斜率渐缓，<strong class="text-ochre math-serif">Δv &gt; Δv' &gt; 0</strong>。由 <span class="math-serif"><span class="math-var">a</span> &gt; <span class="math-var">a'</span> &gt; 0</span> 知，物体做<strong class="text-crimson">加速度减小的加速直线运动</strong>。
+                </p>
+            </div>
+            <div class="academic-card p-3.5 border-l-4" style="border-left-color: var(--prussian);">
+                <div class="flex items-center gap-2 font-bold text-xs sm:text-sm text-prussian mb-1">
+                    <span class="px-1.5 py-0.2 rounded badge-prussian math-mono text-xs">命题 II</span>
+                    <span>从 a–t 下方取微元与三角形误差界定</span>
+                </div>
+                <p class="text-xs text-sec leading-relaxed">
+                    在子区间取右端点最低值构造<strong class="text-prussian">内接矩形</strong> <span class="math-serif"><span class="math-var">a</span>(<span class="math-var">t<sub>i</sub></span>)Δ<span class="math-var">t</span></span>。矩形顶部与曲线间恰好少算底为 <span class="math-var">Δt</span>、高为 <span class="math-serif">Δ<span class="math-var">a<sub>i</sub></span></span> 的<strong class="text-vermilion">近似直角三角形误差</strong>。
+                </p>
+            </div>
+            <div class="academic-card p-3.5 border-l-4" style="border-left-color: var(--viridian);">
+                <div class="flex items-center gap-2 font-bold text-xs sm:text-sm text-viridian mb-1">
+                    <span class="px-1.5 py-0.2 rounded badge-viridian math-mono text-xs">命题 III</span>
+                    <span>无限分割极限下的面积严格一致性</span>
+                </div>
+                <p class="text-xs text-sec leading-relaxed">
+                    将所有误差三角形平移叠合，纵向高首尾相接：<span class="math-serif">ΣΔ<span class="math-var">a<sub>i</sub></span> = <span class="math-var">a</span>(<span class="math-var">t<sub>A</sub></span>) − <span class="math-var">a</span>(<span class="math-var">t<sub>B</sub></span>)</span>。当 <span class="math-serif"><span class="math-var">N</span> → ∞ (Δ<span class="math-var">t</span> → 0)</span> 时，<strong class="text-vermilion">误差趋于 0</strong>，面积与 <span class="math-var">Δv</span> <strong class="text-viridian">严格一致</strong>。
+                </p>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        // ============================================================================
+        // 物理引擎与非线性映射
+        // ============================================================================
+        const V_MAX = 10.0;
+        const K = 0.5;
+        const A0 = V_MAX * K;
+        const T_MAX = 6.0;
+
+        const getV = (t) => V_MAX * (1 - Math.exp(-K * t));
+        const getA = (t) => A0 * Math.exp(-K * t);
+        const getX = (t) => V_MAX * (t + (Math.exp(-K * t) - 1) / K);
+
+        function sliderToN(val) {
+            return Math.max(2, Math.round(2 + 498 * Math.pow(val / 100, 3)));
+        }
+        function nToSlider(n) {
+            return 100 * Math.cbrt((n - 2) / 498);
+        }
+
+        const state = {
+            currentTime: 2.20,
+            isPlaying: false,
+            playbackSpeed: 1.0,
+            lastFrameTime: 0,
+            canvasTheme: 'light',
+
+            t1: 0.50, t3: 2.70, dt: 0.80,
+            tA: 0.0, tB: 4.00, subdivisionN: 4,
+            hoveredSliceIndex: -1,
+
+            autoSubStepIndex: 0,
+            autoSubActive: false,
+            autoSubTimeout: null,
+
+            mouseVtT: -1, mouseVtV: -1,
+            mouseAtT: -1, mouseAtA: -1
+        };
+
+        function getPalette() {
+            const isLight = state.canvasTheme === 'light';
+            return {
+                isLight,
+                canvasBg: isLight ? '#ffffff' : '#09090b',
+                trackBg: isLight ? '#fcfcfc' : '#09090b',
+                gridLine: isLight ? 'rgba(0,0,0,0.04)' : 'rgba(255,255,255,0.06)',
+                axisLine: isLight ? '#18181b' : '#fafafa',
+                textMain: isLight ? '#18181b' : '#fafafa',
+                textSub: isLight ? '#3f3f46' : '#d4d4d8',
+                textMuted: isLight ? '#71717a' : '#a1a1aa',
+                pillBg: isLight ? 'rgba(255,255,255,0.95)' : 'rgba(24,24,27,0.95)',
+                pillBorder: isLight ? 'rgba(161,161,170,0.5)' : 'rgba(63,63,70,0.6)',
+
+                crimson: isLight ? '#be123c' : '#fb7185',
+                viridian: isLight ? '#0f766e' : '#2dd4bf',
+                prussian: isLight ? '#1e3a8a' : '#60a5fa',
+                vermilion: isLight ? '#c2410c' : '#fb923c',
+                secant: isLight ? '#0284c7' : '#38bdf8',
+                arrowBlue: isLight ? '#1e3a8a' : '#60a5fa',
+                ochre: isLight ? '#b45309' : '#fbbf24'
+            };
+        }
+
+        let hatchPatternCache = null;
+        let hatchPatternTheme = null;
+        function getErrorHatchPattern(ctx, isLight) {
+            if (hatchPatternCache && hatchPatternTheme === isLight) return hatchPatternCache;
+            const pCanvas = document.createElement('canvas');
+            pCanvas.width = 10; pCanvas.height = 10;
+            const pCtx = pCanvas.getContext('2d');
+            pCtx.fillStyle = isLight ? 'rgba(234, 88, 12, 0.12)' : 'rgba(249, 115, 22, 0.22)';
+            pCtx.fillRect(0, 0, 10, 10);
+            pCtx.strokeStyle = isLight ? 'rgba(194, 65, 12, 0.65)' : 'rgba(251, 146, 60, 0.75)';
+            pCtx.lineWidth = 1.2;
+            pCtx.beginPath();
+            pCtx.moveTo(-2, 8); pCtx.lineTo(8, -2);
+            pCtx.moveTo(2, 12); pCtx.lineTo(12, 2);
+            pCtx.stroke();
+            hatchPatternCache = ctx.createPattern(pCanvas, 'repeat');
+            hatchPatternTheme = isLight;
+            return hatchPatternCache;
+        }
+
+        function setupHiDPICanvas(canvas) {
+            const dpr = window.devicePixelRatio || 1;
+            const rect = canvas.getBoundingClientRect();
+            const width = Math.max(120, rect.width);
+            const height = Math.max(60, rect.height);
+            if (canvas.width !== Math.round(width * dpr) || canvas.height !== Math.round(height * dpr)) {
+                canvas.width = Math.round(width * dpr);
+                canvas.height = Math.round(height * dpr);
+            }
+            const ctx = canvas.getContext('2d');
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            return { ctx, width, height };
+        }
+
+        function drawArrow(ctx, x1, y1, x2, y2, color, lineWidth = 1.8, bothEnds = false, headLen = 7.5) {
+            const dx = x2 - x1, dy = y2 - y1;
+            const angle = Math.atan2(dy, dx);
+            ctx.save();
+            ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = lineWidth;
+            ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(x2, y2);
+            ctx.lineTo(x2 - headLen * Math.cos(angle - Math.PI / 6.5), y2 - headLen * Math.sin(angle - Math.PI / 6.5));
+            ctx.lineTo(x2 - headLen * Math.cos(angle + Math.PI / 6.5), y2 - headLen * Math.sin(angle + Math.PI / 6.5));
+            ctx.closePath(); ctx.fill();
+
+            if (bothEnds) {
+                ctx.beginPath();
+                ctx.moveTo(x1, y1);
+                ctx.lineTo(x1 + headLen * Math.cos(angle - Math.PI / 6.5), y1 + headLen * Math.sin(angle - Math.PI / 6.5));
+                ctx.lineTo(x1 + headLen * Math.cos(angle + Math.PI / 6.5), y1 + headLen * Math.sin(angle + Math.PI / 6.5));
+                ctx.closePath(); ctx.fill();
+            }
+            ctx.restore();
+        }
+
+        function drawPillLabel(ctx, text, x, y, options = {}) {
+            const pal = getPalette();
+            const {
+                font = 'italic 14px "Cambria Math", "Times New Roman", serif',
+                textColor = pal.textMain,
+                bgColor = pal.pillBg,
+                borderColor = pal.pillBorder,
+                align = 'center',
+                baseline = 'middle',
+                paddingX = 5,
+                paddingY = 2.5
+            } = options;
+
+            ctx.save();
+            ctx.font = font;
+            const metrics = ctx.measureText(text);
+            const textW = metrics.width;
+            const textH = 13;
+
+            let boxX = x - textW / 2 - paddingX;
+            if (align === 'left') boxX = x - paddingX;
+            if (align === 'right') boxX = x - textW - paddingX;
+
+            let boxY = y - textH / 2 - paddingY;
+            if (baseline === 'top') boxY = y - paddingY;
+            if (baseline === 'bottom') boxY = y - textH - paddingY;
+
+            const boxW = textW + paddingX * 2;
+            const boxH = textH + paddingY * 2;
+
+            const cw = ctx.canvas.width / (window.devicePixelRatio || 1);
+            const ch = ctx.canvas.height / (window.devicePixelRatio || 1);
+            if (boxX + boxW > cw - 2) boxX = cw - boxW - 2;
+            if (boxX < 2) boxX = 2;
+            if (boxY + boxH > ch - 2) boxY = ch - boxH - 2;
+            if (boxY < 2) boxY = 2;
+
+            if (bgColor) { ctx.fillStyle = bgColor; ctx.beginPath(); ctx.roundRect(boxX, boxY, boxW, boxH, 3.5); ctx.fill(); }
+            if (borderColor) { ctx.strokeStyle = borderColor; ctx.lineWidth = 1; ctx.beginPath(); ctx.roundRect(boxX, boxY, boxW, boxH, 3.5); ctx.stroke(); }
+
+            ctx.fillStyle = textColor;
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText(text, boxX + boxW / 2, boxY + boxH / 2 + 1);
+            ctx.restore();
+        }
+
+        function drawSubscriptLabel(ctx, baseChar, subChar, x, y, color, bgColor = null) {
+            ctx.save();
+            if (bgColor) { ctx.fillStyle = bgColor; ctx.fillRect(x - 10, y - 9, 20, 18); }
+            ctx.fillStyle = color;
+            ctx.textBaseline = 'middle';
+
+            ctx.font = 'italic bold 15px "Cambria Math", "Times New Roman", serif';
+            ctx.textAlign = 'right';
+            ctx.fillText(baseChar, x + 2, y - 1);
+
+            ctx.font = 'normal 11px "Times New Roman", serif';
+            ctx.textAlign = 'left';
+            ctx.fillText(subChar, x + 2.5, y + 4);
+            ctx.restore();
+        }
+
+        // ============================================================================
+        // 模块一：运动轨道
+        // ============================================================================
+        function drawTrackCanvas() {
+            const canvas = document.getElementById('trackCanvas');
+            const { ctx, width, height } = setupHiDPICanvas(canvas);
+            const pal = getPalette();
+
+            ctx.fillStyle = pal.trackBg;
+            ctx.fillRect(0, 0, width, height);
+
+            const padLeft = 42;
+            const padRight = 250;
+            const trackY = height * 0.68;
+            const maxX = getX(T_MAX);
+            const usableW = Math.max(160, width - padLeft - padRight);
+            const xToPx = (x) => padLeft + (x / maxX) * usableW;
+
+            ctx.strokeStyle = pal.axisLine;
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(padLeft - 8, trackY + 0.5);
+            ctx.lineTo(width - 18, trackY + 0.5);
+            ctx.stroke();
+
+            ctx.font = '11px "JetBrains Mono", monospace';
+            ctx.fillStyle = pal.textMuted;
+            ctx.textAlign = 'center';
+            for (let m = 0; m <= 40; m += 5) {
+                const px = xToPx(m);
+                ctx.beginPath();
+                ctx.moveTo(px + 0.5, trackY);
+                ctx.lineTo(px + 0.5, trackY + 5);
+                ctx.stroke();
+                ctx.fillText(`${m}m`, px, trackY + 17);
+            }
+
+            if (document.getElementById('strobeToggle').checked) {
+                const dtStrobe = 0.4;
+                for (let tDot = 0; tDot <= state.currentTime - 0.08; tDot += dtStrobe) {
+                    const px = xToPx(getX(tDot));
+                    ctx.save();
+                    ctx.fillStyle = pal.isLight ? 'rgba(30, 58, 138, 0.08)' : 'rgba(96, 165, 250, 0.12)';
+                    ctx.strokeStyle = pal.isLight ? 'rgba(30, 58, 138, 0.25)' : 'rgba(96, 165, 250, 0.35)';
+                    ctx.lineWidth = 1;
+                    ctx.beginPath();
+                    ctx.arc(px, trackY - 13, 6.5, 0, Math.PI * 2);
+                    ctx.fill(); ctx.stroke();
+                    ctx.restore();
+                }
+            }
+
+            const curX = getX(state.currentTime);
+            const curV = getV(state.currentTime);
+            const curA = getA(state.currentTime);
+            const ballPx = xToPx(curX);
+            const ballPy = trackY - 13;
+            const ballR = 11;
+
+            ctx.save();
+            ctx.shadowColor = pal.isLight ? 'rgba(30, 58, 138, 0.4)' : 'rgba(96, 165, 250, 0.6)';
+            ctx.shadowBlur = 12;
+            ctx.shadowOffsetY = 2;
+            const grad = ctx.createRadialGradient(ballPx - 3, ballPy - 3, 1, ballPx, ballPy, ballR);
+            grad.addColorStop(0, pal.isLight ? '#60a5fa' : '#93c5fd');
+            grad.addColorStop(0.6, pal.isLight ? '#1e3a8a' : '#3b82f6');
+            grad.addColorStop(1, pal.isLight ? '#0f172a' : '#1e3a8a');
+            ctx.fillStyle = grad;
+            ctx.beginPath(); ctx.arc(ballPx, ballPy, ballR, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+
+            ctx.strokeStyle = pal.isLight ? '#0f172a' : '#f8fafc';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath(); ctx.arc(ballPx, ballPy, ballR, 0, Math.PI * 2); ctx.stroke();
+
+            const vLen = Math.max(14, curV * 8.5);
+            const vY = ballPy - 7;
+            const vTipX = ballPx + ballR + 2 + vLen;
+            drawArrow(ctx, ballPx + ballR + 2, vY, vTipX, vY, pal.crimson, 2.5, false, 7);
+
+            const aLen = Math.max(7, curA * 17.5);
+            const aY = ballPy + 7;
+            const aTipX = ballPx + ballR + 2 + aLen;
+            drawArrow(ctx, ballPx + ballR + 2, aY, aTipX, aY, pal.viridian, 2.5, false, 7);
+
+            const vLabelText = `v = ${curV.toFixed(2)} m/s`;
+            const aLabelText = `a = ${curA.toFixed(2)} m/s²`;
+
+            if (vTipX + 130 < width) {
+                drawPillLabel(ctx, vLabelText, vTipX + 6, vY, { font: 'bold 11px "JetBrains Mono", monospace', textColor: pal.crimson, align: 'left' });
+            } else {
+                drawPillLabel(ctx, vLabelText, ballPx - ballR - 6, vY, { font: 'bold 11px "JetBrains Mono", monospace', textColor: pal.crimson, align: 'right' });
+            }
+
+            if (aTipX + 130 < width) {
+                drawPillLabel(ctx, aLabelText, aTipX + 6, aY, { font: 'bold 11px "JetBrains Mono", monospace', textColor: pal.viridian, align: 'left' });
+            } else {
+                drawPillLabel(ctx, aLabelText, ballPx - ballR - 6, aY, { font: 'bold 11px "JetBrains Mono", monospace', textColor: pal.viridian, align: 'right' });
+            }
+        }
+
+        // ============================================================================
+        // 模块二：v-t 图
+        // ============================================================================
+        function drawVtCanvas() {
+            const canvas = document.getElementById('vtCanvas');
+            const { ctx, width, height } = setupHiDPICanvas(canvas);
+            const pal = getPalette();
+
+            ctx.fillStyle = pal.canvasBg;
+            ctx.fillRect(0, 0, width, height);
+
+            const padLeft = 52, padRight = 32, padTop = 28, padBottom = 42;
+            const plotW = width - padLeft - padRight;
+            const plotH = height - padTop - padBottom;
+            const yAxis0 = padTop + plotH;
+
+            const tToX = (t) => padLeft + (t / T_MAX) * plotW;
+            const vToY = (v) => padTop + plotH - (v / 10.8) * plotH;
+
+            ctx.strokeStyle = pal.gridLine;
+            ctx.lineWidth = 1;
+            for (let t = 1; t <= 6; t++) {
+                const x = tToX(t) + 0.5;
+                ctx.beginPath(); ctx.moveTo(x, padTop); ctx.lineTo(x, yAxis0); ctx.stroke();
+            }
+            for (let v = 2; v <= 10; v += 2) {
+                const y = vToY(v) + 0.5;
+                ctx.beginPath(); ctx.moveTo(padLeft, y); ctx.lineTo(padLeft + plotW, y); ctx.stroke();
+            }
+
+            // 只有勾选后才绘制微元阶梯
+            if (document.getElementById('showStaircaseOnVt').checked) {
+                const N = state.subdivisionN;
+                const dtSlice = (state.tB - state.tA) / N;
+                let lowerAccumV = getV(state.tA);
+
+                if (N >= 500) {
+                    ctx.save();
+                    ctx.fillStyle = pal.isLight ? 'rgba(30, 58, 138, 0.15)' : 'rgba(96, 165, 250, 0.2)';
+                    ctx.beginPath();
+                    ctx.moveTo(tToX(state.tA), vToY(getV(state.tA)));
+                    for (let px = tToX(state.tA); px <= tToX(state.tB); px += 2) {
+                        const t = ((px - padLeft) / plotW) * T_MAX;
+                        ctx.lineTo(px, vToY(getV(t)));
+                    }
+                    ctx.lineTo(tToX(state.tB), vToY(getV(state.tA)));
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.restore();
+                } else {
+                    for (let i = 0; i < N; i++) {
+                        const tiStart = state.tA + i * dtSlice;
+                        const tiEnd = tiStart + dtSlice;
+
+                        const aiLower = getA(tiEnd);
+                        const dviLower = aiLower * dtSlice;
+
+                        const xStart = tToX(tiStart);
+                        const xEnd = tToX(tiEnd);
+
+                        const yBase = vToY(lowerAccumV);
+                        const yStepTop = vToY(lowerAccumV + dviLower);
+
+                        const isHovered = (state.hoveredSliceIndex === i);
+
+                        ctx.fillStyle = isHovered
+                            ? (pal.isLight ? 'rgba(30, 58, 138, 0.18)' : 'rgba(96, 165, 250, 0.25)')
+                            : (pal.isLight ? 'rgba(30, 58, 138, 0.03)' : 'rgba(96, 165, 250, 0.05)');
+                        ctx.fillRect(xStart, yStepTop, xEnd - xStart, yBase - yStepTop);
+
+                        if (N <= 64 || isHovered) {
+                            ctx.beginPath();
+                            ctx.moveTo(xStart, yBase);
+                            ctx.lineTo(xEnd, yBase);
+                            ctx.strokeStyle = isHovered ? pal.prussian : (pal.isLight ? 'rgba(30, 58, 138, 0.4)' : 'rgba(96, 165, 250, 0.4)');
+                            ctx.lineWidth = isHovered ? 2 : 1;
+                            ctx.stroke();
+
+                            ctx.beginPath();
+                            ctx.moveTo(xEnd, yBase);
+                            ctx.lineTo(xEnd, yStepTop);
+                            ctx.strokeStyle = isHovered ? pal.ochre : (pal.isLight ? 'rgba(180, 83, 9, 0.7)' : 'rgba(251, 191, 36, 0.7)');
+                            ctx.lineWidth = isHovered ? 3 : 1;
+                            ctx.stroke();
+                        }
+
+                        if (isHovered) {
+                            drawPillLabel(ctx, `微元增量 = ${dviLower.toFixed(3)} m/s`, xEnd + 6, (yBase + yStepTop) / 2, {
+                                font: 'bold 11px "JetBrains Mono"', textColor: pal.ochre, bgColor: pal.pillBg, borderColor: pal.ochre, align: 'left'
+                            });
+                        }
+
+                        lowerAccumV += dviLower;
+                    }
+                }
+            }
+
+            // 教材核心推导区间 (割线与投影)
+            const { t1, t3, dt } = state;
+            const t2 = t1 + dt, t4 = t3 + dt;
+            const v1 = getV(t1), v2 = getV(t2), v3 = getV(t3), v4 = getV(t4);
+            const x1 = tToX(t1), x2 = tToX(t2), x3 = tToX(t3), x4 = tToX(t4);
+            const y1 = vToY(v1), y2 = vToY(v2), y3 = vToY(v3), y4 = vToY(v4);
+
+            const drawSecantLine = (ta, va, tb, vb, extL, extR) => {
+                const slope = (vb - va) / (tb - ta);
+                const tS = Math.max(0.05, ta - extL), tE = Math.min(T_MAX - 0.1, tb + extR);
+                const vS = va + slope * (tS - ta), vE = va + slope * (tE - ta);
+                ctx.save(); ctx.strokeStyle = pal.secant; ctx.lineWidth = 1.5; ctx.setLineDash([4, 3]);
+                ctx.beginPath(); ctx.moveTo(tToX(tS), vToY(vS)); ctx.lineTo(tToX(tE), vToY(vE)); ctx.stroke();
+                ctx.restore();
+            };
+            drawSecantLine(t1, v1, t2, v2, 0.14, 0.52);
+            drawSecantLine(t3, v3, t4, v4, 0.52, 0.88);
+
+            // 虚线投影
+            ctx.save();
+            ctx.strokeStyle = pal.isLight ? 'rgba(63, 63, 70, 0.6)' : 'rgba(212, 212, 216, 0.6)';
+            ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
+            [{ x: x1, y: y1 }, { x: x2, y: y2 }, { x: x3, y: y3 }, { x: x4, y: y4 }].forEach(p => {
+                ctx.beginPath(); ctx.moveTo(p.x + 0.5, p.y); ctx.lineTo(p.x + 0.5, yAxis0); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(padLeft, p.y + 0.5); ctx.lineTo(p.x, p.y + 0.5); ctx.stroke();
+            });
+            ctx.restore();
+
+            // 主曲线
+            ctx.save();
+            ctx.strokeStyle = pal.crimson; ctx.lineWidth = 2.8;
+            ctx.beginPath();
+            for (let px = 0; px <= plotW; px += 2) {
+                const t = (px / plotW) * T_MAX;
+                const x = padLeft + px, y = vToY(getV(t));
+                if (px === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            }
+            ctx.stroke(); ctx.restore();
+
+            // 双箭头 (Δt 蓝色，Δv 金色)
+            drawArrow(ctx, x1, y1, x2, y1, pal.arrowBlue, 2.5, true, 6);
+            drawArrow(ctx, x2, y1, x2, y2, pal.ochre, 2.5, true, 6);
+
+            drawArrow(ctx, x3, y3, x4, y3, pal.arrowBlue, 2.5, true, 6);
+            drawArrow(ctx, x4, y3, x4, y4, pal.ochre, 2.5, true, 6);
+
+            // 采样点绘制
+            [{ x: x1, y: y1 }, { x: x2, y: y2 }, { x: x3, y: y3 }, { x: x4, y: y4 }].forEach(p => {
+                ctx.fillStyle = pal.axisLine;
+                ctx.beginPath(); ctx.arc(p.x, p.y, 4, 0, Math.PI * 2); ctx.fill();
+                ctx.strokeStyle = pal.canvasBg; ctx.lineWidth = 1.5; ctx.stroke();
+            });
+
+            // 防遮挡标签
+            const fontMath = 'italic bold 15px "Cambria Math", "Times New Roman", serif';
+            drawPillLabel(ctx, 'Δt', (x1 + x2) / 2, y1 + 14, { font: fontMath, borderColor: null, bgColor: pal.canvasBg, textColor: pal.arrowBlue });
+            drawPillLabel(ctx, 'Δv', x2 + 18, (y1 + y2) / 2, { font: fontMath, borderColor: null, bgColor: pal.canvasBg, textColor: pal.ochre });
+            drawPillLabel(ctx, "Δt'", (x3 + x4) / 2, y3 + 14, { font: fontMath, borderColor: null, bgColor: pal.canvasBg, textColor: pal.arrowBlue });
+            drawPillLabel(ctx, "Δv'", x4 + 20, (y3 + y4) / 2, { font: fontMath, borderColor: null, bgColor: pal.canvasBg, textColor: pal.ochre });
+
+            // 坐标轴
+            drawArrow(ctx, padLeft + 0.5, yAxis0, padLeft + 0.5, padTop - 10, pal.axisLine, 2, false, 8);
+            drawArrow(ctx, padLeft, yAxis0 + 0.5, padLeft + plotW + 12, yAxis0 + 0.5, pal.axisLine, 2, false, 8);
+
+            // 坐标刻度防碰撞
+            const gapX = 20;
+            let tx1 = x1, tx2 = x2, tx3 = x3, tx4 = x4;
+            if (tx2 - tx1 < gapX) { const mid = (tx1 + tx2) / 2; tx1 = mid - gapX / 2; tx2 = mid + gapX / 2; }
+            if (tx4 - tx3 < gapX) { const mid = (tx3 + tx4) / 2; tx3 = mid - gapX / 2; tx4 = mid + gapX / 2; }
+
+            drawSubscriptLabel(ctx, 't', '1', tx1, yAxis0 + 16, pal.textMain);
+            drawSubscriptLabel(ctx, 't', '2', tx2, yAxis0 + 16, pal.textMain);
+            drawSubscriptLabel(ctx, 't', '3', tx3, yAxis0 + 16, pal.textMain);
+            drawSubscriptLabel(ctx, 't', '4', tx4, yAxis0 + 16, pal.textMain);
+
+            const gapY = 16;
+            let vy1 = y1, vy2 = y2, vy3 = y3, vy4 = y4;
+            if (vy1 - vy2 < gapY) { const mid = (vy1 + vy2) / 2; vy1 = mid + gapY / 2; vy2 = mid - gapY / 2; }
+            if (vy3 - vy4 < gapY) { const mid = (vy3 + vy4) / 2; vy3 = mid + gapY / 2; vy4 = mid - gapY / 2; }
+
+            drawSubscriptLabel(ctx, 'v', '1', padLeft - 18, vy1, pal.textMain);
+            drawSubscriptLabel(ctx, 'v', '2', padLeft - 18, vy2, pal.textMain);
+            drawSubscriptLabel(ctx, 'v', '3', padLeft - 18, vy3, pal.textMain);
+            drawSubscriptLabel(ctx, 'v', '4', padLeft - 18, vy4, pal.textMain);
+
+            drawPillLabel(ctx, 'O', padLeft - 14, yAxis0 + 14, { font: 'italic bold 15px "Times New Roman"', bgColor: null, borderColor: null });
+            drawPillLabel(ctx, 'v', padLeft - 16, padTop - 10, { font: 'italic bold 17px "Times New Roman"', bgColor: null, borderColor: null });
+            drawPillLabel(ctx, 't', padLeft + plotW + 16, yAxis0 + 14, { font: 'italic bold 17px "Times New Roman"', bgColor: null, borderColor: null });
+
+            // 实时切线探针
+            const curT = state.currentTime, curV = getV(curT), curA = getA(curT);
+            const curX = tToX(curT), curY = vToY(curV);
+            const tanSpan = 0.52;
+            const tL = Math.max(0, curT - tanSpan), tR = Math.min(T_MAX, curT + tanSpan);
+
+            ctx.save();
+            ctx.strokeStyle = pal.ochre; ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.moveTo(tToX(tL), vToY(curV + curA * (tL - curT)));
+            ctx.lineTo(tToX(tR), vToY(curV + curA * (tR - curT)));
+            ctx.stroke();
+
+            ctx.shadowColor = pal.ochre; ctx.shadowBlur = 8;
+            ctx.fillStyle = pal.ochre;
+            ctx.beginPath(); ctx.arc(curX, curY, 4, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+
+            // 鼠标准星
+            if (state.mouseVtT !== -1 && state.mouseVtV !== -1) {
+                const mx = tToX(state.mouseVtT);
+                const my = vToY(state.mouseVtV);
+                ctx.save();
+                ctx.strokeStyle = pal.isLight ? 'rgba(0,0,0,0.15)' : 'rgba(255,255,255,0.15)';
+                ctx.lineWidth = 1; ctx.setLineDash([4, 4]);
+                ctx.beginPath(); ctx.moveTo(mx, padTop); ctx.lineTo(mx, yAxis0); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(padLeft, my); ctx.lineTo(padLeft + plotW, my); ctx.stroke();
+                ctx.restore();
+
+                drawPillLabel(ctx, `(${state.mouseVtT.toFixed(2)}s, ${state.mouseVtV.toFixed(2)}m/s)`, mx + 8, my - 15, {
+                    font: 'bold 11px "JetBrains Mono"', textColor: pal.textMain, bgColor: pal.pillBg, borderColor: pal.pillBorder, align: 'left'
+                });
+            }
+        }
+
+        // ============================================================================
+        // 模块三：a-t 图
+        // ============================================================================
+        function drawAtCanvas() {
+            const canvas = document.getElementById('atCanvas');
+            const { ctx, width, height } = setupHiDPICanvas(canvas);
+            const pal = getPalette();
+
+            ctx.fillStyle = pal.canvasBg;
+            ctx.fillRect(0, 0, width, height);
+
+            const padLeft = 48, padRight = 132, padTop = 28, padBottom = 42;
+            const plotW = width - padLeft - padRight;
+            const plotH = height - padTop - padBottom;
+            const yAxis0 = padTop + plotH;
+
+            const tToX = (t) => padLeft + (t / T_MAX) * plotW;
+            const aToY = (a) => padTop + plotH - (a / 5.5) * plotH;
+
+            ctx.strokeStyle = pal.gridLine;
+            ctx.lineWidth = 1;
+            for (let t = 1; t <= 6; t++) {
+                const x = tToX(t) + 0.5;
+                ctx.beginPath(); ctx.moveTo(x, padTop); ctx.lineTo(x, yAxis0); ctx.stroke();
+            }
+            for (let a = 1; a <= 5; a++) {
+                const y = aToY(a) + 0.5;
+                ctx.beginPath(); ctx.moveTo(padLeft, y); ctx.lineTo(padLeft + plotW, y); ctx.stroke();
+            }
+
+            const N = state.subdivisionN;
+            const dtSlice = (state.tB - state.tA) / N;
+            const showErrors = document.getElementById('showErrorTriangles').checked;
+            const hatchPattern = getErrorHatchPattern(ctx, pal.isLight);
+
+            let lowerRectSum = 0;
+            const sliceList = [];
+            const focusIdx = (state.hoveredSliceIndex >= 0 && state.hoveredSliceIndex < N) ? state.hoveredSliceIndex : 0;
+
+            if (N >= 500) {
+                ctx.save();
+                const grad = ctx.createLinearGradient(tToX(state.tA), 0, tToX(state.tB), 0);
+                grad.addColorStop(0, pal.isLight ? 'rgba(30, 58, 138, 0.28)' : 'rgba(96, 165, 250, 0.35)');
+                grad.addColorStop(1, pal.isLight ? 'rgba(15, 118, 110, 0.28)' : 'rgba(45, 212, 191, 0.35)');
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.moveTo(tToX(state.tA), yAxis0);
+                for (let px = tToX(state.tA); px <= tToX(state.tB); px += 2) {
+                    const t = ((px - padLeft) / plotW) * T_MAX;
+                    ctx.lineTo(px, aToY(getA(t)));
+                }
+                ctx.lineTo(tToX(state.tB), yAxis0);
+                ctx.closePath(); ctx.fill();
+                ctx.restore();
+            }
+
+            for (let i = 0; i < N; i++) {
+                const tiLeft = state.tA + i * dtSlice;
+                const tiRight = tiLeft + dtSlice;
+                const aLeft = getA(tiLeft), aRight = getA(tiRight);
+                const deltaAi = aLeft - aRight;
+                const rectArea = aRight * dtSlice;
+                const triArea = 0.5 * deltaAi * dtSlice;
+
+                lowerRectSum += rectArea;
+
+                const xL = tToX(tiLeft), xR = tToX(tiRight);
+                const yTopLeft = aToY(aLeft), yTopRight = aToY(aRight);
+                const rectW = Math.max(1, xR - xL);
+                const rectH = yAxis0 - yTopRight;
+
+                sliceList.push({ i, tiLeft, tiRight, aLeft, aRight, deltaAi, rectArea, triArea, exactSliceArea: getV(tiRight) - getV(tiLeft), xL, xR, yTopLeft, yTopRight, rectW, rectH });
+
+                if (N < 500) {
+                    const isFocused = (i === focusIdx);
+                    ctx.save();
+                    ctx.fillStyle = isFocused
+                        ? (pal.isLight ? 'rgba(30, 58, 138, 0.38)' : 'rgba(96, 165, 250, 0.45)')
+                        : (pal.isLight ? 'rgba(30, 58, 138, 0.12)' : 'rgba(96, 165, 250, 0.18)');
+
+                    if (N <= 60 || isFocused) {
+                        ctx.strokeStyle = isFocused ? pal.prussian : (pal.isLight ? 'rgba(30, 58, 138, 0.4)' : 'rgba(96, 165, 250, 0.4)');
+                        ctx.lineWidth = isFocused ? 1.5 : (N <= 16 ? 1 : 0.5);
+                    } else {
+                        ctx.strokeStyle = 'transparent';
+                    }
+
+                    ctx.fillRect(xL, yTopRight, rectW, rectH);
+                    ctx.strokeRect(xL, yTopRight, rectW, rectH);
+                    ctx.restore();
+
+                    if (showErrors) {
+                        ctx.save();
+                        ctx.fillStyle = hatchPattern;
+                        ctx.beginPath();
+                        ctx.moveTo(xL, yTopRight);
+                        ctx.lineTo(xR, yTopRight);
+                        const steps = Math.max(2, Math.ceil(rectW / 4));
+                        for (let s = steps; s >= 0; s--) {
+                            const tSub = tiLeft + (s / steps) * dtSlice;
+                            ctx.lineTo(tToX(tSub), aToY(getA(tSub)));
+                        }
+                        ctx.closePath(); ctx.fill();
+
+                        if (N <= 60 || isFocused) {
+                            ctx.strokeStyle = isFocused ? pal.vermilion : (pal.isLight ? 'rgba(194, 65, 12, 0.5)' : 'rgba(251, 146, 60, 0.5)');
+                            ctx.lineWidth = isFocused ? 1.5 : (N <= 16 ? 0.8 : 0.4);
+                            ctx.beginPath();
+                            ctx.moveTo(xL, yTopLeft); ctx.lineTo(xL, yTopRight);
+                            ctx.lineTo(xR, yTopRight); ctx.lineTo(xL, yTopLeft);
+                            ctx.stroke();
+                        }
+                        ctx.restore();
+                    }
+                }
+            }
+
+            ctx.save();
+            ctx.strokeStyle = pal.viridian; ctx.lineWidth = 1.2; ctx.setLineDash([3, 3]);
+            ctx.beginPath();
+            ctx.moveTo(tToX(state.tA) + 0.5, aToY(getA(state.tA))); ctx.lineTo(tToX(state.tA) + 0.5, yAxis0);
+            ctx.moveTo(tToX(state.tB) + 0.5, aToY(getA(state.tB))); ctx.lineTo(tToX(state.tB) + 0.5, yAxis0);
+            ctx.stroke();
+            ctx.restore();
+
+            ctx.save();
+            ctx.strokeStyle = pal.viridian; ctx.lineWidth = 2.8;
+            ctx.beginPath();
+            for (let px = 0; px <= plotW; px += 2) {
+                const t = (px / plotW) * T_MAX;
+                const x = padLeft + px, y = aToY(getA(t));
+                if (px === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            }
+            ctx.stroke(); ctx.restore();
+
+            drawArrow(ctx, padLeft + 0.5, yAxis0, padLeft + 0.5, padTop - 10, pal.axisLine, 2, false, 8);
+            drawArrow(ctx, padLeft, yAxis0 + 0.5, padLeft + plotW + 12, yAxis0 + 0.5, pal.axisLine, 2, false, 8);
+            drawPillLabel(ctx, 'O', padLeft - 14, yAxis0 + 14, { font: 'italic bold 15px "Times New Roman"', bgColor: null, borderColor: null });
+            drawPillLabel(ctx, 'a', padLeft - 16, padTop - 10, { font: 'italic bold 17px "Times New Roman"', bgColor: null, borderColor: null });
+            drawPillLabel(ctx, 't', padLeft + plotW + 16, yAxis0 + 14, { font: 'italic bold 17px "Times New Roman"', bgColor: null, borderColor: null });
+
+            drawSubscriptLabel(ctx, 't', 'A', tToX(state.tA), yAxis0 + 15, pal.viridian);
+            drawSubscriptLabel(ctx, 't', 'B', tToX(state.tB), yAxis0 + 15, pal.viridian);
+
+            const curT = state.currentTime, curA = getA(curT);
+            ctx.save();
+            ctx.shadowColor = pal.ochre; ctx.shadowBlur = 8;
+            ctx.fillStyle = pal.ochre;
+            ctx.beginPath(); ctx.arc(tToX(curT), aToY(curA), 4, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+
+            if (state.hoveredSliceIndex !== -1 && sliceList[state.hoveredSliceIndex]) {
+                const h = sliceList[state.hoveredSliceIndex];
+                const mouseX = (h.xL + h.xR) / 2;
+                ctx.save();
+                ctx.strokeStyle = pal.isLight ? 'rgba(0,0,0,0.2)' : 'rgba(255,255,255,0.2)';
+                ctx.lineWidth = 1; ctx.setLineDash([2, 2]);
+                ctx.beginPath(); ctx.moveTo(mouseX, padTop); ctx.lineTo(mouseX, yAxis0); ctx.stroke();
+                ctx.restore();
+            }
+
+            if (document.getElementById('showMagnifier').checked && sliceList.length > 0) {
+                const target = sliceList[Math.min(focusIdx, sliceList.length - 1)];
+                const magW = Math.min(285, Math.max(252, plotW * 0.68));
+                const magH = 152;
+                const magX = padLeft + plotW - magW - 4;
+                const magY = padTop + 4;
+
+                if (N < 500) {
+                    ctx.save(); ctx.strokeStyle = pal.isLight ? 'rgba(180, 83, 9, 0.4)' : 'rgba(251, 191, 36, 0.4)';
+                    ctx.lineWidth = 1; ctx.setLineDash([4, 3]);
+                    ctx.beginPath(); ctx.moveTo((target.xL + target.xR) / 2, target.yTopLeft); ctx.lineTo(magX, magY + magH * 0.45); ctx.stroke();
+                    ctx.restore();
+                }
+
+                ctx.save();
+                ctx.fillStyle = pal.pillBg; ctx.strokeStyle = pal.pillBorder; ctx.lineWidth = 1.2;
+                ctx.beginPath(); ctx.roundRect(magX, magY, magW, magH, 6); ctx.fill(); ctx.stroke();
+
+                ctx.fillStyle = pal.textMain; ctx.font = 'bold 11px Inter, sans-serif'; ctx.textAlign = 'left';
+                ctx.fillText(N >= 500 ? `Inset: 极限状态 (N→∞, Δt→0)` : `Inset: 第 ${target.i + 1} 个微元与误差叠合`, magX + 10, magY + 16);
+
+                const geoX = magX + 18, geoTopY = magY + 30, geoW = 42;
+                const triH = (N >= 500) ? 1.5 : 36, rectDemoH = 52;
+                const geoMidY = geoTopY + triH, geoBotY = geoMidY + rectDemoH;
+
+                ctx.fillStyle = pal.isLight ? 'rgba(30, 58, 138, 0.2)' : 'rgba(96, 165, 250, 0.3)'; ctx.strokeStyle = pal.prussian; ctx.lineWidth = 1.2;
+                ctx.fillRect(geoX, geoMidY, geoW, rectDemoH); ctx.strokeRect(geoX, geoMidY, geoW, rectDemoH);
+
+                if (N < 500) {
+                    ctx.fillStyle = hatchPattern; ctx.beginPath(); ctx.moveTo(geoX, geoTopY); ctx.lineTo(geoX, geoMidY); ctx.lineTo(geoX + geoW, geoMidY); ctx.closePath(); ctx.fill();
+                    ctx.strokeStyle = pal.vermilion; ctx.lineWidth = 1.2; ctx.stroke();
+                    ctx.fillStyle = pal.vermilion; ctx.font = 'italic bold 11px "Cambria Math"'; ctx.textAlign = 'right'; ctx.fillText('Δaᵢ', geoX - 3, geoTopY + triH / 2 + 3);
+                }
+
+                ctx.strokeStyle = pal.viridian; ctx.lineWidth = 2;
+                ctx.beginPath(); ctx.moveTo(geoX, geoTopY); ctx.quadraticCurveTo(geoX + geoW * 0.45, geoTopY + triH * 0.62, geoX + geoW, geoMidY); ctx.stroke();
+                ctx.fillStyle = pal.textSub; ctx.font = 'italic bold 11px "Times New Roman"'; ctx.textAlign = 'center'; ctx.fillText('Δt', geoX + geoW / 2, geoBotY + 12);
+
+                const teleX = geoX + geoW + 18, teleH = 88, teleTopY = geoTopY, teleW = (N >= 500) ? 1.5 : Math.max(6, Math.min(26, 80 / N));
+                ctx.strokeStyle = pal.pillBorder; ctx.lineWidth = 1; ctx.strokeRect(teleX, teleTopY, 26, teleH);
+
+                if (N < 500 && showErrors) {
+                    let curTeleY = teleTopY;
+                    const drawCount = Math.min(N, 24);
+                    for (let k = 0; k < drawCount; k++) {
+                        const segH = teleH / drawCount;
+                        ctx.fillStyle = hatchPattern; ctx.beginPath();
+                        ctx.moveTo(teleX, curTeleY); ctx.lineTo(teleX, curTeleY + segH); ctx.lineTo(teleX + teleW, curTeleY + segH); ctx.closePath(); ctx.fill();
+                        ctx.strokeStyle = pal.vermilion; ctx.lineWidth = 0.8; ctx.stroke();
+                        curTeleY += segH;
+                    }
+                }
+                ctx.fillStyle = pal.vermilion; ctx.font = '10px Inter'; ctx.textAlign = 'center'; ctx.fillText('叠合', teleX + 13, geoBotY + 12);
+
+                const infoX = teleX + 34;
+                ctx.textAlign = 'left';
+                if (N >= 500) {
+                    ctx.fillStyle = pal.viridian; ctx.font = 'bold 11px Inter'; ctx.fillText('Δt → 0 极限：', infoX, magY + 48);
+                    ctx.fillStyle = pal.textSub; ctx.font = '10.5px Inter';
+                    ctx.fillText('叠合柱宽 Δt → 0', infoX, magY + 68); ctx.fillText('总误差 S_err = 0', infoX, magY + 86);
+                    ctx.fillStyle = pal.prussian; ctx.font = 'bold 10.5px Inter'; ctx.fillText('微元和 = 真实 Δv', infoX, magY + 106);
+                } else {
+                    ctx.fillStyle = pal.vermilion; ctx.font = 'bold 10.5px Inter'; ctx.fillText(`▲ 误差:`, infoX, magY + 42);
+                    ctx.font = '10px "JetBrains Mono"'; ctx.fillText(`½ΔaᵢΔt ≈ ${target.triArea.toFixed(3)}`, infoX, magY + 57);
+                    ctx.fillStyle = pal.prussian; ctx.font = 'bold 10.5px Inter'; ctx.fillText(`■ 矩形:`, infoX, magY + 78);
+                    ctx.font = '10px "JetBrains Mono"'; ctx.fillText(`a(tᵢ)Δt = ${target.rectArea.toFixed(3)}`, infoX, magY + 93);
+                    ctx.fillStyle = pal.textSub; ctx.font = '10px "JetBrains Mono"'; ctx.fillText(`ΣΔaᵢ = aA−aB`, infoX, magY + 114);
+                }
+                ctx.restore();
+            }
+
+            const trueDv = getV(state.tB) - getV(state.tA);
+            const displayLowerSum = (N >= 500) ? trueDv : lowerRectSum;
+            const displayMissingSum = (N >= 500) ? 0 : (trueDv - lowerRectSum);
+
+            const colAreaX = padLeft + plotW + 22, barW = 28, barGap = 18;
+            const bar1X = colAreaX, bar2X = colAreaX + barW + barGap;
+            const dvToH = (dv) => Math.min(plotH, (dv / 8.8) * plotH);
+
+            drawPillLabel(ctx, 'Δv 对比', colAreaX + barW + barGap / 2, padTop - 13, { font: 'bold 11px Inter', bgColor: null, borderColor: null });
+
+            const trueH = dvToH(trueDv), trueTopY = yAxis0 - trueH;
+            ctx.save();
+            ctx.strokeStyle = pal.pillBorder; ctx.strokeRect(bar1X + 0.5, padTop, barW, plotH);
+            ctx.fillStyle = pal.isLight ? 'rgba(15, 118, 110, 0.8)' : 'rgba(45, 212, 191, 0.75)';
+            ctx.fillRect(bar1X, trueTopY, barW, trueH);
+            ctx.strokeStyle = pal.viridian; ctx.lineWidth = 1.2; ctx.strokeRect(bar1X, trueTopY, barW, trueH);
+            ctx.restore();
+
+            const missingH = dvToH(displayMissingSum);
+            ctx.save();
+            ctx.strokeStyle = pal.pillBorder; ctx.strokeRect(bar2X + 0.5, padTop, barW, plotH);
+
+            if (N < 500) {
+                let curY = yAxis0;
+                sliceList.forEach((s, idx) => {
+                    const segH = dvToH(s.rectArea);
+                    const nextY = curY - segH;
+                    ctx.fillStyle = (idx === focusIdx) ? pal.prussian : (pal.isLight ? 'rgba(30, 58, 138, 0.6)' : 'rgba(96, 165, 250, 0.6)');
+                    ctx.fillRect(bar2X, nextY, barW, segH);
+
+                    if (N <= 30) {
+                        ctx.strokeStyle = pal.canvasBg;
+                        ctx.lineWidth = 0.5;
+                        ctx.strokeRect(bar2X, nextY, barW, segH);
+                    }
+                    curY = nextY;
+                });
+            } else {
+                ctx.fillStyle = pal.isLight ? 'rgba(30, 58, 138, 0.8)' : 'rgba(96, 165, 250, 0.75)';
+                ctx.fillRect(bar2X, trueTopY, barW, trueH);
+            }
+
+            if (N < 500 && showErrors && missingH > 0.5) {
+                ctx.fillStyle = hatchPattern; ctx.fillRect(bar2X, trueTopY, barW, missingH);
+                ctx.strokeStyle = pal.vermilion; ctx.lineWidth = 1.2; ctx.strokeRect(bar2X, trueTopY, barW, missingH);
+            }
+
+            ctx.strokeStyle = pal.viridian; ctx.lineWidth = 1.2; ctx.setLineDash([3, 3]);
+            ctx.beginPath(); ctx.moveTo(bar1X - 4, trueTopY + 0.5); ctx.lineTo(bar2X + barW + 4, trueTopY + 0.5); ctx.stroke();
+            ctx.restore();
+
+            ctx.save(); ctx.font = 'bold 10px Inter'; ctx.textAlign = 'center';
+            ctx.fillStyle = pal.viridian; ctx.fillText('真实Δv', bar1X + barW / 2, yAxis0 + 15);
+            ctx.font = 'bold 10px "JetBrains Mono"'; ctx.fillText(`${trueDv.toFixed(2)}`, bar1X + barW / 2, trueTopY - 6);
+            ctx.font = 'bold 10px Inter'; ctx.fillStyle = pal.prussian; ctx.fillText('微元和', bar2X + barW / 2, yAxis0 + 15);
+
+            if (N < 500 && missingH > 6) {
+                ctx.fillStyle = pal.vermilion; ctx.fillText(`-${displayMissingSum.toFixed(2)}`, bar2X + barW / 2, trueTopY - 6);
+            } else if (N >= 500) {
+                ctx.fillStyle = pal.prussian; ctx.fillText(`严格相等`, bar2X + barW / 2, trueTopY - 6);
+            }
+            ctx.restore();
+
+            document.getElementById('valLowerSum').textContent = `${displayLowerSum.toFixed(3)} m/s`;
+            document.getElementById('valTrueDv').textContent = `${trueDv.toFixed(3)} m/s`;
+
+            const errAreaEl = document.getElementById('valErrorArea');
+            if (N >= 500) {
+                errAreaEl.textContent = `0.000 m/s (严格收敛)`;
+                errAreaEl.className = 'math-mono font-bold text-viridian text-[13px]';
+            } else {
+                const errPct = (displayMissingSum / trueDv) * 100;
+                errAreaEl.textContent = `+${displayMissingSum.toFixed(3)} m/s (少算 ${errPct.toFixed(1)}%)`;
+                errAreaEl.className = 'math-mono font-bold text-vermilion text-[13px]';
+            }
+
+            if (state.mouseAtT !== -1 && state.mouseAtA !== -1) {
+                const mx = tToX(state.mouseAtT);
+                const my = aToY(state.mouseAtA);
+                ctx.save();
+                ctx.strokeStyle = pal.isLight ? 'rgba(0,0,0,0.15)' : 'rgba(255,255,255,0.15)';
+                ctx.lineWidth = 1; ctx.setLineDash([4, 4]);
+                ctx.beginPath(); ctx.moveTo(mx, padTop); ctx.lineTo(mx, yAxis0); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(padLeft, my); ctx.lineTo(padLeft + plotW, my); ctx.stroke();
+                ctx.restore();
+
+                drawPillLabel(ctx, `(${state.mouseAtT.toFixed(2)}s, ${state.mouseAtA.toFixed(2)}m/s²)`, mx + 8, my - 15, {
+                    font: 'bold 11px "JetBrains Mono"', textColor: pal.textMain, bgColor: pal.pillBg, borderColor: pal.pillBorder, align: 'left'
+                });
+            }
+        }
+
+        // ============================================================================
+        // 核心控制逻辑
+        // ============================================================================
+        function toggleDerivation() {
+            const isChecked = document.getElementById('toggleDerivation').checked;
+            const content = document.getElementById('derivationContent');
+            const leftCol = document.getElementById('derivationLeftCol');
+            const rightCol = document.getElementById('derivationRightCol');
+
+            if (isChecked) {
+                content.style.display = 'flex';
+                leftCol.className = 'sm:col-span-7 academic-subcard p-3 flex flex-col justify-between space-y-2 transition-all duration-300';
+                rightCol.className = 'sm:col-span-5 academic-subcard p-3 flex flex-col justify-between space-y-2 text-xs transition-all duration-300';
+            } else {
+                content.style.display = 'none';
+                leftCol.className = 'sm:col-span-12 academic-subcard p-3 flex flex-col justify-between transition-all duration-300';
+                rightCol.className = 'sm:col-span-12 academic-subcard p-3 flex flex-col justify-between space-y-3 text-xs transition-all duration-300 mt-2';
+            }
+            setTimeout(drawAll, 30);
+        }
+
+        function updateFormulaBoard() {
+            const { t1, t3, dt } = state;
+            const dv1 = getV(t1 + dt) - getV(t1);
+            const dv2 = getV(t3 + dt) - getV(t3);
+
+            document.getElementById('valDt1').textContent = dt.toFixed(2);
+            document.getElementById('valDv1').textContent = dv1.toFixed(2);
+            document.getElementById('valDv2').textContent = dv2.toFixed(2);
+            document.getElementById('valA1').textContent = (dv1 / dt).toFixed(2);
+            document.getElementById('valA2').textContent = (dv2 / dt).toFixed(2);
+
+            document.getElementById('labelT1').textContent = `${t1.toFixed(2)} s`;
+            document.getElementById('labelT3').textContent = `${t3.toFixed(2)} s`;
+            document.getElementById('labelDt').textContent = `${dt.toFixed(2)} s`;
+        }
+
+        function styleSubdivisionButtons() {
+            const presets = [2, 4, 8, 16, 32, 64, 500];
+            presets.forEach(val => {
+                const el = document.getElementById(`nBtn${val}`);
+                if (!el) return;
+                if (val === state.subdivisionN || (val === 500 && state.subdivisionN >= 500)) {
+                    el.style.background = 'var(--prussian)';
+                    el.style.color = '#ffffff';
+                    el.style.borderColor = 'var(--prussian)';
+                } else {
+                    el.style.background = 'var(--bg-card)';
+                    el.style.color = 'var(--text-secondary)';
+                    el.style.borderColor = 'var(--border-primary)';
+                }
+            });
+        }
+
+        function drawAll() {
+            updateFormulaBoard();
+            styleSubdivisionButtons();
+            drawTrackCanvas();
+            drawVtCanvas();
+            drawAtCanvas();
+        }
+
+        function onTimeSliderInput(val) {
+            state.currentTime = parseFloat(val);
+            document.getElementById('timeDisplay').textContent = `${state.currentTime.toFixed(2)} s`;
+            drawAll();
+        }
+
+        function togglePlay() {
+            state.isPlaying = !state.isPlaying;
+            const text = document.getElementById('playBtnText');
+            const btn = document.getElementById('playPauseBtn');
+
+            if (state.isPlaying) {
+                if (state.currentTime >= T_MAX - 0.05) state.currentTime = 0;
+                text.textContent = '暂停演示';
+                btn.style.background = 'var(--vermilion)';
+                state.lastFrameTime = performance.now();
+                requestAnimationFrame(animationLoop);
+            } else {
+                text.textContent = '播放演示';
+                btn.style.background = 'var(--viridian)';
+            }
+        }
+
+        function resetSimulation() {
+            state.isPlaying = false;
+            state.currentTime = 0;
+            document.getElementById('timeSlider').value = 0;
+            document.getElementById('timeDisplay').textContent = '0.00 s';
+            document.getElementById('playBtnText').textContent = '播放演示';
+            document.getElementById('playPauseBtn').style.background = 'var(--viridian)';
+            drawAll();
+        }
+
+        function toggleSpeed() {
+            state.playbackSpeed = state.playbackSpeed === 1.0 ? 0.5 : 1.0;
+            document.getElementById('speedBtn').textContent = `${state.playbackSpeed.toFixed(1)}x`;
+        }
+
+        function animationLoop(now) {
+            if (!state.isPlaying) return;
+            const dt = ((now - state.lastFrameTime) / 1000) * state.playbackSpeed;
+            state.lastFrameTime = now;
+
+            state.currentTime += dt;
+            if (state.currentTime >= T_MAX) {
+                state.currentTime = T_MAX;
+                togglePlay();
+            }
+
+            document.getElementById('timeSlider').value = state.currentTime;
+            document.getElementById('timeDisplay').textContent = `${state.currentTime.toFixed(2)} s`;
+            drawAll();
+
+            if (state.isPlaying) requestAnimationFrame(animationLoop);
+        }
+
+        function onTextbookSliderChange() {
+            state.t1 = parseFloat(document.getElementById('sliderT1').value);
+            state.t3 = parseFloat(document.getElementById('sliderT3').value);
+            state.dt = parseFloat(document.getElementById('sliderDt').value);
+
+            if (state.t1 + state.dt > state.t3 - 0.1) {
+                state.t3 = Math.min(4.3, state.t1 + state.dt + 0.15);
+                document.getElementById('sliderT3').value = state.t3;
+            }
+            drawAll();
+        }
+
+        function resetTextbookIntervals() {
+            state.t1 = 0.50; state.t3 = 2.70; state.dt = 0.80;
+            document.getElementById('sliderT1').value = 0.50;
+            document.getElementById('sliderT3').value = 2.70;
+            document.getElementById('sliderDt').value = 0.80;
+            drawAll();
+        }
+
+        function onContinuousNSlider(val) {
+            if (state.autoSubActive) {
+                stopAutoSubdivision();
+            }
+            const n = sliderToN(parseFloat(val));
+            setSubdivisionN(n, false, true);
+        }
+
+        function setSubdivisionN(n, fromAuto = false, fromSlider = false) {
+            if (!fromAuto && state.autoSubActive) {
+                stopAutoSubdivision();
+            }
+
+            state.subdivisionN = Math.min(500, Math.max(2, Math.round(n)));
+            state.hoveredSliceIndex = -1;
+
+            if (!fromSlider) {
+                const sliderVal = nToSlider(state.subdivisionN);
+                document.getElementById('sliderN').value = sliderVal;
+            }
+
+            const dtSlice = (state.tB - state.tA) / state.subdivisionN;
+            const badge = document.getElementById('subdivisionBadge');
+            const explain = document.getElementById('subdivisionStepExplain');
+
+            document.getElementById('subdivisionNVal').textContent = state.subdivisionN >= 500 ? '∞' : state.subdivisionN;
+            document.getElementById('subdivisionDtVal').textContent = state.subdivisionN >= 500 ? '0.00 s' : `${dtSlice.toFixed(2)} s`;
+
+            if (state.subdivisionN >= 500) {
+                if (badge) badge.textContent = `N → ∞ (Δt → 0)`;
+                explain.className = 'text-[11.5px] rounded px-2.5 py-1.5 leading-relaxed badge-viridian';
+                explain.innerHTML = `<strong>极限严格收敛 (N→∞)：</strong>当分割无限加密（<span class="math-mono">Δt→0</span>）时，少算的三角形误差总面积 <span class="math-mono">½[a(tA)−a(tB)]·Δt → 0</span>，下方矩形之和与真实 <span class="math-var">Δv</span> <strong>严格一致</strong>！`;
+            } else {
+                if (badge) badge.textContent = `N = ${state.subdivisionN} (Δt = ${dtSlice.toFixed(3)}s)`;
+                const totalTriApprox = 0.5 * (getA(state.tA) - getA(state.tB)) * dtSlice;
+                explain.className = 'text-[11.5px] rounded px-2.5 py-1.5 leading-relaxed badge-vermilion';
+                explain.innerHTML = `<strong>伸缩求和定理 (N=${state.subdivisionN})：</strong>下方取 <span class="math-mono">${state.subdivisionN}</span> 个矩形，顶部少算 <span class="math-mono">${state.subdivisionN}</span> 个直角三角形。平移叠合后总高为 <span class="math-mono">a(tA)−a(tB)</span>，总误差 <span class="math-mono">≈ ½(aA−aB)·Δt = ${totalTriApprox.toFixed(3)}</span>。`;
+            }
+            drawAll();
+        }
+
+        function onIntegralRangeChange() {
+            let ta = parseFloat(document.getElementById('sliderTa').value);
+            let tb = parseFloat(document.getElementById('sliderTb').value);
+            if (tb <= ta + 0.5) {
+                tb = ta + 0.5;
+                document.getElementById('sliderTb').value = tb;
+            }
+            state.tA = ta; state.tB = tb;
+            document.getElementById('labelTa').textContent = `${ta.toFixed(2)} s`;
+            document.getElementById('labelTb').textContent = `${tb.toFixed(2)} s`;
+            setSubdivisionN(state.subdivisionN, true);
+        }
+
+        function toggleAutoSubdivision() {
+            if (state.autoSubActive) {
+                stopAutoSubdivision();
+            } else {
+                startAutoSubdivision();
+            }
+        }
+
+        function startAutoSubdivision() {
+            state.autoSubActive = true;
+            state.autoSubStepIndex = 0;
+            document.getElementById('autoSubBtnText').textContent = '停止演示';
+
+            const steps = [2, 4, 8, 16, 32, 64, 128, 256, 500];
+
+            function nextStep() {
+                if (!state.autoSubActive) return;
+
+                if (state.autoSubStepIndex >= steps.length) {
+                    stopAutoSubdivision();
+                    return;
+                }
+
+                setSubdivisionN(steps[state.autoSubStepIndex], true);
+                state.autoSubStepIndex++;
+
+                state.autoSubTimeout = setTimeout(nextStep, 1100);
+            }
+
+            nextStep();
+        }
+
+        function stopAutoSubdivision() {
+            state.autoSubActive = false;
+            if (state.autoSubTimeout) {
+                clearTimeout(state.autoSubTimeout);
+                state.autoSubTimeout = null;
+            }
+            document.getElementById('autoSubBtnText').textContent = '自动演示收敛';
+        }
+
+        function toggleCanvasTheme() {
+            const htmlEl = document.documentElement;
+            if (state.canvasTheme === 'light') {
+                state.canvasTheme = 'dark';
+                htmlEl.classList.add('dark');
+                document.getElementById('themeToggleText').textContent = '切换学术白底';
+            } else {
+                state.canvasTheme = 'light';
+                htmlEl.classList.remove('dark');
+                document.getElementById('themeToggleText').textContent = '切换深邃暗色';
+            }
+            drawAll();
+        }
+
+        function setTeachingMode(mode) {
+            const vtCard = document.getElementById('vtModuleCard');
+            const atCard = document.getElementById('atModuleCard');
+            const btnAll = document.getElementById('modeBtnAll');
+            const btn1 = document.getElementById('modeBtnStep1');
+            const btn2 = document.getElementById('modeBtnStep2');
+
+            [btnAll, btn1, btn2].forEach(b => b.className = 'px-3 py-1.5 rounded font-medium text-sec hover:opacity-80 transition-all');
+
+            if (mode === 'all') {
+                btnAll.className = 'px-3 py-1.5 rounded font-semibold transition-all bg-blue-600 text-white shadow-sm';
+                vtCard.classList.remove('hidden'); atCard.classList.remove('hidden');
+                vtCard.className = 'academic-card xl:col-span-5 p-4 flex flex-col justify-between space-y-3.5';
+                atCard.className = 'academic-card xl:col-span-7 p-4 flex flex-col justify-between space-y-3.5';
+            } else if (mode === 'step1') {
+                btn1.className = 'px-3 py-1.5 rounded font-semibold transition-all bg-blue-600 text-white shadow-sm';
+                vtCard.classList.remove('hidden'); atCard.classList.add('hidden');
+                vtCard.className = 'academic-card xl:col-span-12 p-4 flex flex-col justify-between space-y-3.5';
+            } else if (mode === 'step2') {
+                btn2.className = 'px-3 py-1.5 rounded font-semibold transition-all bg-blue-600 text-white shadow-sm';
+                vtCard.classList.add('hidden'); atCard.classList.remove('hidden');
+                atCard.className = 'academic-card xl:col-span-12 p-4 flex flex-col justify-between space-y-3.5';
+            }
+            setTimeout(drawAll, 30);
+        }
+
+        function bindCanvasInteractions() {
+            const vtCanvas = document.getElementById('vtCanvas');
+            const atCanvas = document.getElementById('atCanvas');
+
+            vtCanvas.addEventListener('mousemove', (e) => {
+                const rect = vtCanvas.getBoundingClientRect();
+                const mx = e.clientX - rect.left;
+                const my = e.clientY - rect.top;
+
+                const padLeft = 52, padRight = 32, padTop = 28, padBottom = 42;
+                const plotW = rect.width - padLeft - padRight;
+                const plotH = rect.height - padTop - padBottom;
+
+                if (mx >= padLeft && mx <= padLeft + plotW && my >= padTop && my <= padTop + plotH) {
+                    const tMouse = ((mx - padLeft) / plotW) * T_MAX;
+                    const vMouse = ((padTop + plotH - my) / plotH) * 10.8;
+                    state.mouseVtT = tMouse;
+                    state.mouseVtV = vMouse;
+
+                    if (state.subdivisionN < 500 && tMouse >= state.tA && tMouse <= state.tB) {
+                        const dtSlice = (state.tB - state.tA) / state.subdivisionN;
+                        const idx = Math.floor((tMouse - state.tA) / dtSlice);
+                        if (idx >= 0 && idx < state.subdivisionN) {
+                            state.hoveredSliceIndex = idx;
+                        }
+                    } else {
+                        state.hoveredSliceIndex = -1;
+                    }
+                    drawAll();
+                } else if (state.mouseVtT !== -1 || state.hoveredSliceIndex !== -1) {
+                    state.mouseVtT = -1;
+                    state.mouseVtV = -1;
+                    state.hoveredSliceIndex = -1;
+                    drawAll();
+                }
+            });
+            vtCanvas.addEventListener('mouseleave', () => {
+                state.mouseVtT = -1;
+                state.mouseVtV = -1;
+                state.hoveredSliceIndex = -1;
+                drawAll();
+            });
+
+            atCanvas.addEventListener('mousemove', (e) => {
+                const rect = atCanvas.getBoundingClientRect();
+                const mx = e.clientX - rect.left;
+                const my = e.clientY - rect.top;
+
+                const padLeft = 48, padRight = 132, padTop = 28, padBottom = 42;
+                const plotW = rect.width - padLeft - padRight;
+                const plotH = rect.height - padTop - padBottom;
+
+                if (mx >= padLeft && mx <= padLeft + plotW && my >= padTop && my <= padTop + plotH) {
+                    const tMouse = ((mx - padLeft) / plotW) * T_MAX;
+                    const aMouse = ((padTop + plotH - my) / plotH) * 5.5;
+                    state.mouseAtT = tMouse;
+                    state.mouseAtA = aMouse;
+
+                    if (state.subdivisionN < 500) {
+                        if (tMouse >= state.tA && tMouse <= state.tB) {
+                            const dtSlice = (state.tB - state.tA) / state.subdivisionN;
+                            const idx = Math.floor((tMouse - state.tA) / dtSlice);
+                            if (idx !== state.hoveredSliceIndex && idx >= 0 && idx < state.subdivisionN) {
+                                state.hoveredSliceIndex = idx;
+                            }
+                        } else if (state.hoveredSliceIndex !== -1) {
+                            state.hoveredSliceIndex = -1;
+                        }
+                    }
+                    drawAll();
+                } else if (state.mouseAtT !== -1 || state.hoveredSliceIndex !== -1) {
+                    state.mouseAtT = -1;
+                    state.mouseAtA = -1;
+                    state.hoveredSliceIndex = -1;
+                    drawAll();
+                }
+            });
+            atCanvas.addEventListener('mouseleave', () => {
+                state.mouseAtT = -1;
+                state.mouseAtA = -1;
+                state.hoveredSliceIndex = -1;
+                drawAll();
+            });
+        }
+
+        window.onload = function () {
+            bindCanvasInteractions();
+            document.getElementById('sliderN').value = nToSlider(state.subdivisionN);
+            drawAll();
+            window.addEventListener('resize', drawAll);
+        };
+    </script>
+</body>
+</html>

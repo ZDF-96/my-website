@@ -1,0 +1,3788 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>通电螺线管内外磁场 · 图文同步动态推导与全空间仿真实验室</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            obsidian: '#030305',
+            surface: 'rgba(14, 18, 26, 0.86)',
+          },
+          fontFamily: {
+            sans: ['"Inter"', '-apple-system', 'BlinkMacSystemFont', '"PingFang SC"', '"Microsoft YaHei"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Consolas', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Google Fonts（离线自动优雅降级） -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <!-- KaTeX 0.16.11 公式渲染（离线自动降级为清晰 Unicode 数学排版） -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" onload="window.onKatexLoaded && window.onKatexLoaded()"></script>
+
+  <style>
+    :root {
+      --bg-obsidian: #030305;
+      --surface-glass: rgba(14, 18, 26, 0.86);
+      --border-hairline: rgba(255, 255, 255, 0.08);
+      --cyan: #06b6d4;
+      --sky: #38bdf8;
+      --teal: #14b8a6;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+      --emerald: #10b981;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-obsidian);
+      color: #f8fafc;
+      overflow-x: hidden;
+    }
+
+    body {
+      min-height: 100vh;
+      background-color: var(--bg-obsidian);
+      background-image:
+        radial-gradient(ellipse 76% 42% at 25% -12%, rgba(6, 182, 212, 0.14), transparent 70%),
+        radial-gradient(circle at 86% 88%, rgba(20, 184, 166, 0.08), transparent 46%),
+        radial-gradient(rgba(255, 255, 255, 0.048) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 24px 24px;
+      background-attachment: fixed;
+    }
+
+    /* 毛玻璃面板 */
+    .glass-panel {
+      background: var(--surface-glass);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border-hairline);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 14px 38px -16px rgba(0, 0, 0, 0.82);
+    }
+
+    .glass-subcard {
+      background: rgba(255, 255, 255, 0.026);
+      border: 1px solid rgba(255, 255, 255, 0.075);
+    }
+
+    /* 步骤卡片状态 */
+    .step-card {
+      background: rgba(12, 16, 24, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.075);
+      transition: border-color 0.22s ease, background-color 0.22s ease, box-shadow 0.22s ease;
+    }
+    .step-card:hover {
+      border-color: rgba(56, 189, 248, 0.32);
+      background: rgba(16, 23, 36, 0.86);
+    }
+    .step-card-active {
+      background: linear-gradient(155deg, rgba(16, 28, 44, 0.96), rgba(10, 15, 24, 0.96));
+      border-color: rgba(56, 189, 248, 0.58);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 0 28px -6px rgba(6, 182, 212, 0.30);
+    }
+
+    /* KaTeX 零污染防护：不对 .katex 内部 span 做任何字体/间距覆盖 */
+    .katex {
+      font-size: 1.01em;
+      color: #f1f5f9;
+    }
+    .katex-display {
+      margin: 0.3em 0 !important;
+    }
+
+    /* 离线数学公式优雅降级 */
+    .math-fallback {
+      font-family: "Cambria Math", "Times New Roman", Georgia, serif;
+      font-style: italic;
+      color: #e2e8f0;
+      letter-spacing: 0.015em;
+      line-height: 1.5;
+    }
+    .math-fallback sub, .math-fallback sup {
+      font-size: 0.72em;
+      font-style: normal;
+    }
+
+    /* 精密滑动条 */
+    input[type="range"].lab-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"].lab-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: var(--thumb-color, #38bdf8);
+      border: 2px solid #030305;
+      box-shadow: 0 0 10px var(--thumb-glow, rgba(56, 189, 248, 0.75));
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+    input[type="range"].lab-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.16);
+    }
+    input[type="range"].lab-slider::-moz-range-thumb {
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: var(--thumb-color, #38bdf8);
+      border: 2px solid #030305;
+      box-shadow: 0 0 10px var(--thumb-glow, rgba(56, 189, 248, 0.75));
+      cursor: pointer;
+    }
+
+    /* 细滚动条 */
+    .thin-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
+    .thin-scroll::-webkit-scrollbar-track { background: transparent; }
+    .thin-scroll::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+    }
+    .thin-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 255, 255, 0.28);
+    }
+
+    canvas.lab-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+  </style>
+</head>
+<body class="font-sans text-slate-100 antialiased selection:bg-cyan-500/30 selection:text-sky-100">
+
+  <!-- ==================== 顶部吸顶导航栏 ==================== -->
+  <header class="sticky top-0 z-40 bg-[#030305]/90 backdrop-blur-xl border-b border-white/[0.08]">
+    <div class="max-w-[1820px] mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+      <!-- 标题与物理规范标识 -->
+      <div class="flex items-center gap-2.5 min-w-0 flex-wrap">
+        <span class="w-2.5 h-2.5 rounded-full bg-gradient-to-br from-cyan-400 to-teal-400 shadow-[0_0_12px_rgba(6,182,212,0.85)] shrink-0"></span>
+        <h1 class="text-sm sm:text-[15px] font-semibold tracking-tight text-slate-50 truncate">
+          通电螺线管内外磁场 · 图文同步动态推导与全空间仿真实验室
+        </h1>
+        <span class="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[11px] font-mono text-cyan-300/90 bg-cyan-500/10 border border-cyan-400/25">
+          <span>轴向 z</span>
+          <span class="text-slate-600">·</span>
+          <span>径向 r</span>
+          <span class="text-slate-600">·</span>
+          <span>特征场强 B₀ = μ₀nI</span>
+        </span>
+      </div>
+
+      <!-- 两大核心工作区切换胶囊 -->
+      <nav class="inline-flex items-center p-1 rounded-xl bg-white/[0.04] border border-white/[0.08]" role="tablist">
+        <button id="tabDerivation" onclick="switchWorkspace('derivation')"
+                class="px-3 sm:px-4 py-1.5 rounded-lg text-xs font-semibold transition text-sky-100 bg-cyan-500/22 border border-cyan-400/45 shadow-[0_0_14px_rgba(6,182,212,0.18)]">
+          图文同步动态推导（6步精讲）
+        </button>
+        <button id="tabSandbox" onclick="switchWorkspace('sandbox')"
+                class="px-3 sm:px-4 py-1.5 rounded-lg text-xs font-medium transition text-slate-400 hover:text-slate-100 border border-transparent">
+          全空间交互仿真实验室
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ==================== 工作区 1：图文同步动态推导（6步精讲） ==================== -->
+  <main id="wsDerivation" class="max-w-[1820px] mx-auto lg:h-[calc(100vh-55px)] flex flex-col lg:flex-row lg:overflow-hidden">
+    <!-- 左侧 62%：专属 HiDPI 动态演示 Canvas + 下方互动控制条 -->
+    <section class="w-full lg:w-[62%] flex flex-col lg:h-full overflow-hidden">
+      <!-- 动态画布容器 -->
+      <div id="derivCanvasWrap" class="relative flex-1 min-h-[430px] sm:min-h-[500px] lg:min-h-0 overflow-hidden select-none">
+        <canvas id="derivCanvas" class="lab-canvas"></canvas>
+
+        <!-- 画布顶部悬浮 HUD：当前步骤与核心实时指标 -->
+        <div class="absolute top-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+          <div class="glass-panel pointer-events-auto rounded-xl px-3.5 py-2 flex items-center gap-2.5 max-w-2xl">
+            <span id="derivStepBadge" class="shrink-0 px-2 py-0.5 rounded-md font-mono text-[11px] font-bold text-amber-200 bg-amber-500/18 border border-amber-400/45">
+              STEP 1 / 6
+            </span>
+            <span id="derivStepTitle" class="text-xs sm:text-[13px] font-medium text-slate-100 truncate">
+              单匝载流圆环轴线磁场：毕奥-萨伐尔定律与对称抵消
+            </span>
+          </div>
+          <div class="glass-panel pointer-events-auto rounded-xl px-3 py-1.5 text-[11px] font-mono text-sky-300">
+            <span id="derivLiveHud">z/R = +1.00 · B_环 = 0.354 B_圆心</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 画布下方专属交互控制条 -->
+      <div class="shrink-0 border-t border-white/[0.08] bg-[#060910]/94 backdrop-blur-xl px-4 py-3 flex flex-col gap-2.5">
+        <!-- 第一行：通用播放/步骤导航 -->
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button id="btnDerivPlay" onclick="toggleDerivPlay()"
+                    class="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-[#030305] bg-gradient-to-r from-sky-400 to-teal-300 hover:brightness-110 shadow-[0_0_16px_rgba(56,189,248,0.28)] transition">
+              ❚❚ 暂停动画
+            </button>
+            <button id="btnDerivAutoTour" onclick="toggleDerivAutoTour()"
+                    class="px-3 py-1.5 rounded-lg text-xs font-medium text-teal-200 bg-teal-500/12 hover:bg-teal-500/22 border border-teal-400/35 transition">
+              ▶ 连播 6 步
+            </button>
+            <div class="inline-flex items-center gap-1 ml-1">
+              <button onclick="stepDeriv(-1)" class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-200 bg-white/[0.05] hover:bg-white/[0.11] border border-white/[0.1] transition">
+                ← 上一步
+              </button>
+              <button onclick="stepDeriv(1)" class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-200 bg-white/[0.05] hover:bg-white/[0.11] border border-white/[0.1] transition">
+                下一步 →
+              </button>
+            </div>
+          </div>
+
+          <!-- 快速步骤圆点指示 -->
+          <div id="derivStepDots" class="flex items-center gap-1">
+            <!-- JS 渲染 1~6 -->
+          </div>
+        </div>
+
+        <!-- 第二行：随当前步骤动态切换的参数滑块与开关 -->
+        <div id="derivStepControls" class="pt-2 border-t border-white/[0.07] flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
+          <!-- 动态按步骤注入控制项 -->
+        </div>
+      </div>
+    </section>
+
+    <!-- 右侧 38%：6 步结构化推导卡片列表 -->
+    <aside id="derivCardList" class="w-full lg:w-[38%] shrink-0 lg:h-full lg:overflow-y-auto thin-scroll border-t lg:border-t-0 lg:border-l border-white/[0.08] bg-[#06080e]/84 backdrop-blur-xl p-4 flex flex-col gap-3">
+      <div class="flex items-center justify-between px-1">
+        <h2 class="text-xs font-semibold text-sky-300 tracking-wide">六步递进推导（点击任意卡片同步切换左侧动态图）</h2>
+      </div>
+
+      <!-- 第 1 步 -->
+      <article id="cardStep1" onclick="setDerivStep(1)" class="step-card step-card-active rounded-2xl p-3.5 cursor-pointer flex flex-col gap-2">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-semibold text-amber-300">第 1 步 · 单匝载流圆环轴线磁场与对称抵消</span>
+          <span id="badgeStep1" class="font-mono text-[10px] text-sky-200 bg-sky-500/15 px-2 py-0.5 rounded border border-sky-400/35">z = 1.00R</span>
+        </div>
+        <p class="text-xs text-slate-300 leading-relaxed">
+          由毕奥-萨伐尔定律，圆环上关于直径对称的两个电流元 <span class="text-amber-300 font-medium">I d<b>l</b></span> 与 <span class="text-amber-300 font-medium">I d<b>l</b>'</span> 均垂直于位矢 <b>r</b>。二者在轴线场点 P 激发的 <span class="text-sky-300">d<b>B</b>, d<b>B</b>'</span> 径向分量 <span class="text-rose-300">dB<sub>⊥</sub> 反向等大严格抵消</span>，仅轴向分量同向叠加：
+        </p>
+        <div id="eqS1a" class="glass-subcard rounded-xl px-3 py-1.5 text-center overflow-x-auto thin-scroll"></div>
+        <div id="eqS1b" class="glass-subcard rounded-xl px-3 py-2 text-center overflow-x-auto thin-scroll border-sky-400/25"></div>
+      </article>
+
+      <!-- 第 2 步 -->
+      <article id="cardStep2" onclick="setDerivStep(2)" class="step-card rounded-2xl p-3.5 cursor-pointer flex flex-col gap-2">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-semibold text-amber-300">第 2 步 · 密绕螺线管微元切片叠加</span>
+          <span id="badgeStep2" class="font-mono text-[10px] text-amber-200 bg-amber-500/15 px-2 py-0.5 rounded border border-amber-400/35">已累加 100%</span>
+        </div>
+        <p class="text-xs text-slate-300 leading-relaxed">
+          将长 L、半径 R、单位长度匝数为 n 的密绕螺线管沿 z' 切成无数薄圆环切片 dz'，每片等效电流 <span class="text-amber-300 font-mono">dI = nI dz'</span>。将所有切片在场点 P(z) 激发的磁场线性叠加积分：
+        </p>
+        <div id="eqS2" class="glass-subcard rounded-xl px-3 py-2 text-center overflow-x-auto thin-scroll"></div>
+        <p class="text-[11px] text-slate-400">
+          左图下区动态填充的青蓝色面积即 <span class="font-mono text-sky-300">∫(dB_z/dz')dz'</span> 的实时积分累加过程；拖动场点 P 至端口或管外可观察峰值偏移。
+        </p>
+      </article>
+
+      <!-- 第 3 步 -->
+      <article id="cardStep3" onclick="setDerivStep(3)" class="step-card rounded-2xl p-3.5 cursor-pointer flex flex-col gap-2">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-semibold text-teal-300">第 3 步 · 几何换元与张角公式（化繁为简）</span>
+          <span id="badgeStep3" class="font-mono text-[10px] text-teal-200 bg-teal-500/15 px-2 py-0.5 rounded border border-teal-400/35">α₁=161.6° α₂=18.4°</span>
+        </div>
+        <p class="text-xs text-slate-300 leading-relaxed">
+          在左图直角三角形中，令张角 <span class="text-amber-300 font-medium">α</span> 为 +z 轴到 P→切片上沿连线的夹角。利用三角换元消去分母 3/2 次方根号，积分瞬间化为极其简洁的 <span class="text-teal-300 font-mono">½ sinα</span>：
+        </p>
+        <div id="eqS3a" class="glass-subcard rounded-xl px-3 py-1.5 text-center overflow-x-auto thin-scroll"></div>
+        <div id="eqS3b" class="glass-subcard rounded-xl px-3 py-2 text-center overflow-x-auto thin-scroll border-teal-400/30"></div>
+        <div id="eqS3c" class="glass-subcard rounded-xl px-3 py-2 text-center overflow-x-auto thin-scroll"></div>
+      </article>
+
+      <!-- 第 4 步 -->
+      <article id="cardStep4" onclick="setDerivStep(4)" class="step-card rounded-2xl p-3.5 cursor-pointer flex flex-col gap-2">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-semibold text-sky-300">第 4 步 · 无限长极限与“端口减半”定律</span>
+          <span id="badgeStep4" class="font-mono text-[10px] text-sky-200 bg-sky-500/15 px-2 py-0.5 rounded border border-sky-400/35">L/R = 6.0</span>
+        </div>
+        <p class="text-xs text-slate-300 leading-relaxed">
+          令长径比 <span class="font-mono text-sky-300">L/R → ∞</span>：在管内中点处 <span class="font-mono">α₁→π, α₂→0</span>，磁场形成平坦高台 <span class="text-sky-300 font-semibold">B₀ = μ₀nI</span>；而在两端口处一侧线圈缺失，<span class="font-mono text-amber-300">α₂ = 90°</span>，强度恰好减半为 <span class="text-amber-300 font-semibold">½ B₀</span>：
+        </p>
+        <div id="eqS4a" class="glass-subcard rounded-xl px-3 py-1.5 text-center overflow-x-auto thin-scroll"></div>
+        <div id="eqS4b" class="glass-subcard rounded-xl px-3 py-1.5 text-center overflow-x-auto thin-scroll"></div>
+      </article>
+
+      <!-- 第 5 步 -->
+      <article id="cardStep5" onclick="setDerivStep(5)" class="step-card rounded-2xl p-3.5 cursor-pointer flex flex-col gap-2">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-semibold text-emerald-300">第 5 步 · 安培环路定理：内部均匀性与理想外场</span>
+          <span id="badgeStep5" class="font-mono text-[10px] text-emerald-200 bg-emerald-500/15 px-2 py-0.5 rounded border border-emerald-400/35">环路③ 跨管壁</span>
+        </div>
+        <p class="text-xs text-slate-300 leading-relaxed">
+          利用无限长对称性（<span class="font-mono">B<sub>r</sub>=0</span>）构造三类矩形安培环路 <span class="font-mono text-emerald-300">a→b→c→d→a</span>：
+          <span class="text-slate-200">① 纯外部环路</span>将外边推向无穷远得 <span class="font-mono">B<sub>out</sub>=0</span>；
+          <span class="text-slate-200">② 纯内部环路</span>不穿电流证 <span class="font-mono">B(r₁)=B(r₂)</span>（截面处处均匀）；
+          <span class="text-slate-200">③ 跨壁环路</span>套住 <span class="font-mono text-amber-300">N=nℓ</span> 根导线直出 <span class="font-mono text-sky-300">B<sub>in</sub>=μ₀nI</span>：
+        </p>
+        <div id="eqS5" class="glass-subcard rounded-xl px-3 py-2 text-center overflow-x-auto thin-scroll"></div>
+        <!-- 实时数值积分检验条 -->
+        <div class="glass-subcard rounded-xl p-2.5 flex flex-col gap-1.5 font-mono text-[10.5px]">
+          <div class="flex justify-between">
+            <span class="text-slate-400">数值线积分 ∮B·dl / (B₀·R)</span>
+            <span id="s5ValLHS" class="text-emerald-300 font-bold">+4.000</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-400">包围电流 μ₀ΣI_穿 / (B₀·R)</span>
+            <span id="s5ValRHS" class="text-amber-300 font-bold">+4.000</span>
+          </div>
+        </div>
+      </article>
+
+      <!-- 第 6 步 -->
+      <article id="cardStep6" onclick="setDerivStep(6)" class="step-card rounded-2xl p-3.5 cursor-pointer flex flex-col gap-2">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-semibold text-rose-300">第 6 步 · 真实有限长外部反向回流与管壁跃变</span>
+          <span id="badgeStep6" class="font-mono text-[10px] text-rose-200 bg-rose-500/15 px-2 py-0.5 rounded border border-rose-400/35">ΔBz = 1.000 B₀</span>
+        </div>
+        <p class="text-xs text-slate-300 leading-relaxed">
+          真实有限长螺线管的磁感线必须在外部闭合（<span class="font-mono">∇·<b>B</b>=0</span>），因此管内全部正向磁通 <span class="text-sky-300 font-mono">Φ<sub>内</sub></span> 穿出端口后在管外形成<span class="text-rose-300 font-semibold">反向回流弱场（B<sub>out</sub> &lt; 0）</span>。无论长短，跨过管壁面电流层 <span class="text-amber-300 font-mono">K = nI</span> 必然发生精确跃变：
+        </p>
+        <div id="eqS6a" class="glass-subcard rounded-xl px-3 py-1.5 text-center overflow-x-auto thin-scroll border-amber-400/30"></div>
+        <div id="eqS6b" class="glass-subcard rounded-xl px-3 py-1.5 text-center overflow-x-auto thin-scroll border-rose-400/25"></div>
+        <div class="grid grid-cols-3 gap-1.5 font-mono text-[10.5px] text-center">
+          <div class="glass-subcard rounded-lg p-1.5">
+            <div class="text-[9.5px] font-sans text-slate-400">内壁 B(R⁻)</div>
+            <div id="s6ValIn" class="text-sky-300 font-bold">+0.935 B₀</div>
+          </div>
+          <div class="glass-subcard rounded-lg p-1.5">
+            <div class="text-[9.5px] font-sans text-slate-400">外壁 B(R⁺)</div>
+            <div id="s6ValOut" class="text-rose-300 font-bold">−0.065 B₀</div>
+          </div>
+          <div class="glass-subcard rounded-lg p-1.5">
+            <div class="text-[9.5px] font-sans text-slate-400">磁荷估算</div>
+            <div id="s6ValApprox" class="text-rose-200 font-semibold">−0.125 B₀</div>
+          </div>
+        </div>
+      </article>
+    </aside>
+  </main>
+
+  <!-- ==================== 工作区 2：全空间交互仿真实验室 ==================== -->
+  <main id="wsSandbox" class="hidden max-w-[1820px] mx-auto lg:h-[calc(100vh-55px)] flex-col lg:flex-row lg:overflow-hidden">
+    <!-- 左侧主区：全空间 Canvas + 下方双联动曲线（轴向 + 径向） -->
+    <section class="flex-1 min-w-0 flex flex-col lg:h-full overflow-hidden">
+      <!-- 主交互仿真画布 -->
+      <div id="simCanvasWrap" class="relative flex-1 min-h-[360px] sm:min-h-[410px] lg:min-h-0 overflow-hidden select-none">
+        <canvas id="simCanvas" class="lab-canvas cursor-crosshair"></canvas>
+
+        <!-- 顶部悬浮 HUD：左侧图例 + 右侧三视图切换（纵剖面 / 竖直俯视图 / 竖直双视对照） -->
+        <div class="absolute top-3 left-3 right-3 z-20 flex flex-wrap items-start justify-between gap-2 pointer-events-none">
+          <div class="glass-panel pointer-events-auto rounded-xl px-3 py-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-300 max-w-full xl:max-w-[54%]">
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-3.5 h-3.5 rounded-full border border-sky-400/75 inline-flex items-center justify-center text-[9px] text-sky-300 font-bold">·</span>
+              <span id="simLegendDot">⊙ 电流穿出</span>
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-3.5 h-3.5 rounded-full border border-rose-400/75 inline-flex items-center justify-center text-[9px] text-rose-300 font-bold">×</span>
+              <span id="simLegendCross">⊗ 电流穿入</span>
+            </span>
+            <span id="simRightHandHint" class="text-cyan-300 font-medium">右手螺旋：内部磁场指向 +z</span>
+            <span class="inline-flex items-center gap-1 text-amber-300">
+              <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+              <span id="simDragHint">鼠标/手指拖动霍尔探头</span>
+            </span>
+          </div>
+
+          <div class="flex flex-col items-end gap-2 pointer-events-auto">
+            <div class="glass-panel rounded-xl p-1 inline-flex items-center gap-1 text-[11px]">
+              <button id="btnSimViewSide" onclick="setSimViewMode('side')" title="快捷键 1"
+                      class="px-2.5 py-1 rounded-lg font-semibold text-sky-100 bg-cyan-500/25 border border-cyan-400/45 transition">
+                纵剖面 (z-r)
+              </button>
+              <button id="btnSimViewTop" onclick="setSimViewMode('top')" title="快捷键 2"
+                      class="px-2.5 py-1 rounded-lg font-medium text-slate-400 hover:text-slate-100 border border-transparent transition">
+                竖直俯视图 (x-y)
+              </button>
+              <button id="btnSimViewDual" onclick="setSimViewMode('dual')" title="快捷键 3：左侧竖直纵剖面 + 右侧同步俯视图"
+                      class="px-2.5 py-1 rounded-lg font-medium text-slate-400 hover:text-slate-100 border border-transparent transition">
+                竖直双视对照
+              </button>
+            </div>
+
+            <!-- 竖直俯视图 / 竖直双视对照显示：俯视截面高度 z/L 调节与自动扫面 -->
+            <div id="simTopZBar" class="hidden glass-panel rounded-xl px-3 py-1.5 flex flex-wrap items-center gap-2 text-[11px]">
+              <span class="text-amber-300 font-medium shrink-0">截面 z/L:</span>
+              <input id="simTopZSlider" type="range" min="-0.85" max="0.85" step="0.01" value="0.15"
+                     style="--thumb-color:#f59e0b; --thumb-glow:rgba(245,158,11,0.75);"
+                     class="lab-slider w-24" oninput="onSimTopZ(this.value, true)" />
+              <span id="simTopZVal" class="font-mono text-amber-200 w-11 text-right">+0.15</span>
+              <div class="inline-flex items-center gap-1">
+                <button onclick="onSimTopZ(-0.5, true)" class="px-1.5 py-0.5 rounded bg-slate-500/15 hover:bg-slate-500/25 text-slate-200 border border-white/15">下口</button>
+                <button onclick="onSimTopZ(0, true)" class="px-1.5 py-0.5 rounded bg-sky-500/15 hover:bg-sky-500/25 text-sky-200 border border-sky-400/30">中心</button>
+                <button onclick="onSimTopZ(0.5, true)" class="px-1.5 py-0.5 rounded bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 border border-amber-400/30">上口</button>
+                <button id="btnSimTopScan" onclick="toggleSimTopScan()" title="自动沿竖直轴扫描截面"
+                        class="px-2 py-0.5 rounded bg-teal-500/15 hover:bg-teal-500/25 text-teal-200 border border-teal-400/35 transition">
+                  ▶ 扫面
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 下方双联动实时图表：左轴向 Bz(z)/B0，右径向 Bz(r)/B0 -->
+      <div class="h-[220px] sm:h-[210px] shrink-0 border-t border-white/[0.08] bg-[#05070c]/94 grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-white/[0.08]">
+        <!-- 左图：轴向分布 -->
+        <div class="flex flex-col min-h-0 overflow-hidden">
+          <div class="px-3.5 py-1.5 border-b border-white/[0.06] flex items-center justify-between gap-2 text-[11px]">
+            <span class="font-semibold text-slate-200 flex items-center gap-1.5">
+              <span class="w-1.5 h-3 rounded-full bg-sky-400"></span>
+              <span>轴向分布 B<sub>z</sub>(z) / B<sub>0</sub></span>
+            </span>
+            <div class="flex items-center gap-2.5 text-[10px] text-slate-400">
+              <span class="inline-flex items-center gap-1"><span class="w-3 h-0.5 bg-sky-400"></span>r=0</span>
+              <span id="simAxialOffLegend" class="inline-flex items-center gap-1 text-amber-300">
+                <span id="simAxialOffDash" class="w-3 h-0.5 border-t-2 border-dashed border-amber-400"></span>
+                <span id="simAxialOffTxt">r=0.35R</span>
+              </span>
+            </div>
+          </div>
+          <div id="simAxialWrap" class="relative flex-1 min-h-0">
+            <canvas id="simAxialCanvas" class="lab-canvas"></canvas>
+          </div>
+        </div>
+
+        <!-- 右图：径向分布 -->
+        <div class="flex flex-col min-h-0 overflow-hidden">
+          <div class="px-3.5 py-1.5 border-b border-white/[0.06] flex items-center justify-between gap-2 text-[11px]">
+            <span class="font-semibold text-slate-200 flex items-center gap-1.5">
+              <span class="w-1.5 h-3 rounded-full bg-amber-400"></span>
+              <span>径向剖面 B<sub>z</sub>(r) / B<sub>0</sub></span>
+            </span>
+            <span id="simRadialSliceTxt" class="font-mono text-[10px] text-amber-300">截面 z = +0.15L · 管壁跃变 ΔB_z = B₀</span>
+          </div>
+          <div id="simRadialWrap" class="relative flex-1 min-h-0">
+            <canvas id="simRadialCanvas" class="lab-canvas"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 右侧参数调节与霍尔探头诊断面板 -->
+    <aside class="w-full lg:w-[395px] xl:w-[420px] shrink-0 lg:h-full lg:overflow-y-auto thin-scroll border-t lg:border-t-0 lg:border-l border-white/[0.08] bg-[#06080e]/84 backdrop-blur-xl p-4 flex flex-col gap-3.5">
+      <!-- 快捷预设 -->
+      <div class="glass-panel rounded-2xl p-3.5 flex flex-col gap-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-slate-200">快捷场景预设</span>
+          <span id="simAspectBadge" class="font-mono text-[11px] font-semibold text-cyan-300 bg-cyan-500/12 border border-cyan-400/30 px-2 py-0.5 rounded-md">L / R = 6.0</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="setSimPreset(2)" class="px-2.5 py-2 rounded-xl text-xs font-medium text-amber-200 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-400/30 transition">短粗线圈 (L=2R)</button>
+          <button onclick="setSimPreset(6)" class="px-2.5 py-2 rounded-xl text-xs font-medium text-sky-200 bg-sky-500/10 hover:bg-sky-500/20 border border-sky-400/30 transition">标准教学 (L=6R)</button>
+          <button onclick="setSimPreset(16)" class="px-2.5 py-2 rounded-xl text-xs font-medium text-emerald-200 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-400/30 transition">近似无限长 (L=16R)</button>
+          <button onclick="reverseSimCurrent()" class="px-2.5 py-2 rounded-xl text-xs font-medium text-rose-200 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-400/30 transition">反向电流 (I → −I)</button>
+        </div>
+      </div>
+
+      <!-- 核心电磁参数 -->
+      <div class="glass-panel rounded-2xl p-4 flex flex-col gap-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-semibold text-slate-200">螺线管电磁参数</h2>
+          <span id="simB0Badge" class="font-mono text-[10.5px] text-sky-300">B₀ = 10.05 mT</span>
+        </div>
+
+        <div class="flex flex-col gap-1">
+          <div class="flex justify-between text-xs">
+            <label for="simSliderAR" class="text-slate-300">长径比 L / R</label>
+            <span id="simValAR" class="font-mono font-semibold text-sky-300">6.0 (L=18.0 cm)</span>
+          </div>
+          <input id="simSliderAR" type="range" min="1.5" max="20" step="0.1" value="6.0"
+                 style="--thumb-color:#38bdf8; --thumb-glow:rgba(56,189,248,0.75);"
+                 class="lab-slider" oninput="onSimParam('aspect', this.value)" />
+        </div>
+
+        <div class="flex flex-col gap-1">
+          <div class="flex justify-between text-xs">
+            <label for="simSliderI" class="text-slate-300">励磁电流 I</label>
+            <span id="simValI" class="font-mono font-semibold text-cyan-300">+4.0 A</span>
+          </div>
+          <input id="simSliderI" type="range" min="-10" max="10" step="0.2" value="4.0"
+                 style="--thumb-color:#06b6d4; --thumb-glow:rgba(6,182,212,0.75);"
+                 class="lab-slider" oninput="onSimParam('I', this.value)" />
+        </div>
+
+        <div class="flex flex-col gap-1">
+          <div class="flex justify-between text-xs">
+            <label for="simSliderN" class="text-slate-300">单位长度匝数 n</label>
+            <span id="simValN" class="font-mono font-semibold text-amber-300">20 匝/cm</span>
+          </div>
+          <input id="simSliderN" type="range" min="5" max="50" step="1" value="20"
+                 style="--thumb-color:#f59e0b; --thumb-glow:rgba(245,158,11,0.75);"
+                 class="lab-slider" oninput="onSimParam('n', this.value)" />
+        </div>
+      </div>
+
+      <!-- 图层显示开关 -->
+      <div class="glass-panel rounded-2xl p-3.5 flex flex-col gap-2.5">
+        <span class="text-xs font-semibold text-slate-200">显示图层开关</span>
+        <div class="flex flex-wrap gap-1.5">
+          <button id="lyrLines" onclick="toggleSimLayer('lines')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-medium border transition">磁感线</button>
+          <button id="lyrParticles" onclick="toggleSimLayer('particles')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-medium border transition">能量粒子</button>
+          <button id="lyrHeatmap" onclick="toggleSimLayer('heatmap')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-medium border transition">场强热力图</button>
+          <button id="lyrVectors" onclick="toggleSimLayer('vectors')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-medium border transition">矢量箭头</button>
+          <button id="lyrCoil" onclick="toggleSimLayer('coil')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-medium border transition">线圈电流符号</button>
+        </div>
+      </div>
+
+      <!-- 霍尔探头实时读数卡片 -->
+      <div class="glass-panel rounded-2xl p-4 flex flex-col gap-3">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-amber-400 shadow-[0_0_8px_rgba(245,158,11,0.85)]"></span>
+            <h2 class="text-xs font-semibold text-slate-200">霍尔磁强计探头实时读数</h2>
+          </div>
+          <span id="simProbeRegion" class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-cyan-500/15 text-cyan-200 border border-cyan-400/35">
+            内部匀强区
+          </span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 text-xs">
+          <div class="glass-subcard rounded-xl p-2.5">
+            <div class="text-[10px] text-slate-400">坐标 (z/R, r/R)</div>
+            <div id="simProbeCoord" class="mt-1 font-mono font-semibold text-slate-100">(+0.90, +0.35)</div>
+          </div>
+          <div class="glass-subcard rounded-xl p-2.5">
+            <div class="text-[10px] text-slate-400">合场强 |B| / B₀</div>
+            <div id="simProbeMag" class="mt-1 font-mono font-bold text-amber-300">0.946 (9.51 mT)</div>
+          </div>
+          <div class="glass-subcard rounded-xl p-2.5">
+            <div class="text-[10px] text-slate-400">轴向分量 B<sub>z</sub> / B₀</div>
+            <div id="simProbeBz" class="mt-1 font-mono font-semibold text-sky-300">+0.946 (+9.51 mT)</div>
+          </div>
+          <div class="glass-subcard rounded-xl p-2.5">
+            <div class="text-[10px] text-slate-400">径向分量 B<sub>r</sub> / B₀</div>
+            <div id="simProbeBr" class="mt-1 font-mono font-semibold text-teal-300">+0.014 (+0.14 mT)</div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+          <span class="text-slate-400">快捷定位：</span>
+          <button onclick="moveSimProbe(0, 0)" class="px-2 py-1 rounded-md bg-sky-500/12 hover:bg-sky-500/22 text-sky-200 border border-sky-400/30 transition">管内中心</button>
+          <button id="btnProbePortPos" onclick="moveSimProbe(0.5, 0)" class="px-2 py-1 rounded-md bg-amber-500/12 hover:bg-amber-500/22 text-amber-200 border border-amber-400/30 transition">右端口</button>
+          <button id="btnProbePortNeg" onclick="moveSimProbe(-0.5, 0)" class="px-2 py-1 rounded-md bg-teal-500/12 hover:bg-teal-500/22 text-teal-200 border border-teal-400/30 transition">左端口</button>
+          <button onclick="moveSimProbe(0, 1.35)" class="px-2 py-1 rounded-md bg-rose-500/12 hover:bg-rose-500/22 text-rose-200 border border-rose-400/30 transition">管外回流区</button>
+        </div>
+
+        <p id="simRegionHint" class="text-[11px] text-slate-400 leading-relaxed">
+          拖动探头跨越管壁（r = R）并观察右下径向剖面图，可直接目睹 ΔB_z = 1.000 B₀ 的精确面电流跳变！
+        </p>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    /* =========================================================================
+       一、Derby & Olbert (2010) / Bulirsch AGM 全空间精确螺线管求解引擎
+       ========================================================================= */
+    const MU0 = 4 * Math.PI * 1e-7; // T·m/A
+
+    /**
+     * Bulirsch 广义完全椭圆积分 cel(kc, p, c, s)
+     * 算术-几何平均法 (AGM)，约 8 次迭代即达双精度 1e-11，无奇点发散
+     */
+    function cel(kc, p, c, s) {
+      if (kc === 0 || p <= 0) return 0;
+      let k = Math.abs(kc);
+      let pp = Math.sqrt(p);
+      let cc = c;
+      let ss = s / pp;
+      let em = 1.0;
+
+      for (let i = 0; i < 30; i++) {
+        const f = cc;
+        cc = cc + ss / pp;
+        const g = k / pp;
+        ss = 2.0 * (ss + f * g);
+        pp = g + pp;
+        const gPrev = em;
+        em = k + em;
+        if (Math.abs(gPrev - k) <= gPrev * 1e-11) break;
+        k = 2.0 * Math.sqrt(k * gPrev);
+      }
+      return (Math.PI * 0.5) * (ss + cc * em) / (em * (em + pp));
+    }
+
+    /**
+     * 有限长密绕薄壁螺线管（长 L、半径 R、中心在原点）全空间精确无量纲磁场
+     * 返回 { bz, br } = B(z, r) / (μ0 * n * I)
+     * 保证在 r=0（轴线）、r=R±（管壁跃变 ΔBz=1.000）与角点均精确平滑
+     */
+    function evalExactSolenoidNorm(z, r, L, R) {
+      const b = L * 0.5;
+      const rho = Math.abs(r);
+      const signR = r >= 0 ? 1 : -1;
+
+      if (rho < 1e-5 * R) {
+        const d1 = b - z;
+        const d2 = b + z;
+        const bz = 0.5 * (d1 / Math.hypot(R, d1) + d2 / Math.hypot(R, d2));
+        return { bz, br: 0 };
+      }
+
+      // 管壁两侧保留极小偏置以精确呈现 ΔBz = μ0 n I 跳变
+      let rhoEval = rho;
+      const wallEps = 1.5e-4 * R;
+      if (Math.abs(rhoEval - R) < wallEps) {
+        rhoEval = rhoEval <= R ? R - wallEps : R + wallEps;
+      }
+
+      const zp = z + b;
+      const zm = z - b;
+      const sumR = R + rhoEval;
+      const diffR = R - rhoEval;
+      const gamma = diffR / sumR;
+      const p = gamma * gamma;
+
+      const cornerEps = 2.5e-4 * R;
+      const dp = Math.hypot(zp, sumR);
+      const dm = Math.hypot(zm, sumR);
+      const kcp = Math.max(cornerEps / dp, Math.hypot(zp, diffR) / dp);
+      const kcm = Math.max(cornerEps / dm, Math.hypot(zm, diffR) / dm);
+
+      const bzP = (zp / dp) * cel(kcp, p, 1.0, gamma);
+      const bzM = (zm / dm) * cel(kcm, p, 1.0, gamma);
+      const bz = (R / (Math.PI * sumR)) * (bzP - bzM);
+
+      const brP = (1.0 / dp) * cel(kcp, 1.0, 1.0, -1.0);
+      const brM = (1.0 / dm) * cel(kcm, 1.0, 1.0, -1.0);
+      const br = signR * (R / Math.PI) * (brP - brM);
+
+      return { bz, br };
+    }
+
+    function evalAxisAnalytic(z, L, R) {
+      const b = L * 0.5;
+      const d1 = b - z;
+      const d2 = b + z;
+      return 0.5 * (d1 / Math.hypot(R, d1) + d2 / Math.hypot(R, d2));
+    }
+
+    /**
+     * 复合辛普森数值线积分：沿 (zA, rA) -> (zB, rB) 计算 ∫ (B/B0)·dl
+     */
+    function integrateSegmentNorm(zA, rA, zB, rB, L, R, steps = 48) {
+      const dz = (zB - zA) / steps;
+      const dr = (rB - rA) / steps;
+      let sum = 0;
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const z = zA + (zB - zA) * t;
+        const r = rA + (rB - rA) * t;
+        const f = evalExactSolenoidNorm(z, r, L, R);
+        const dot = f.bz * dz + f.br * dr;
+        const w = (i === 0 || i === steps) ? 1 : (i % 2 === 1 ? 4 : 2);
+        sum += w * dot;
+      }
+      return sum / 3.0;
+    }
+
+    /* =========================================================================
+       二、RK4 磁感线追踪器与通用 HiDPI 绘图工具
+       ========================================================================= */
+    function traceSolenoidFieldLines(L, R, rFracs = [0, 0.25, -0.25, 0.50, -0.50, 0.72, -0.72, 0.87, -0.87, 0.94, -0.94]) {
+      const lines = [];
+      const maxZ = Math.max(L * 1.75, R * 10.5);
+      const maxR = Math.max(R * 6.5, L * 1.0);
+      const baseStep = Math.min(R * 0.14, L * 0.045);
+
+      function traceHalf(z0, r0, dirSign) {
+        const pts = [];
+        let z = z0, r = r0, prevZ = z0;
+        for (let step = 0; step < 520; step++) {
+          const f1 = evalExactSolenoidNorm(z, r, L, R);
+          const m1 = Math.hypot(f1.bz, f1.br);
+          if (m1 < 1e-6) break;
+
+          const h = baseStep * (1 + Math.min(2.6, 0.12 / (m1 + 0.04)));
+          const k1z = dirSign * f1.bz / m1, k1r = dirSign * f1.br / m1;
+
+          const f2 = evalExactSolenoidNorm(z + 0.5 * h * k1z, r + 0.5 * h * k1r, L, R);
+          const m2 = Math.hypot(f2.bz, f2.br) || 1e-9;
+          const k2z = dirSign * f2.bz / m2, k2r = dirSign * f2.br / m2;
+
+          const f3 = evalExactSolenoidNorm(z + 0.5 * h * k2z, r + 0.5 * h * k2r, L, R);
+          const m3 = Math.hypot(f3.bz, f3.br) || 1e-9;
+          const k3z = dirSign * f3.bz / m3, k3r = dirSign * f3.br / m3;
+
+          const f4 = evalExactSolenoidNorm(z + h * k3z, r + h * k3r, L, R);
+          const m4 = Math.hypot(f4.bz, f4.br) || 1e-9;
+          const k4z = dirSign * f4.bz / m4, k4r = dirSign * f4.br / m4;
+
+          const nz = z + (h / 6) * (k1z + 2 * k2z + 2 * k3z + k4z);
+          const nr = r + (h / 6) * (k1r + 2 * k2r + 2 * k3r + k4r);
+
+          // 闭合检测：管外越过 z=0 平面
+          if (step > 12 && Math.abs(nr) > R * 1.03 && prevZ * nz <= 0) {
+            const frac = Math.abs(prevZ) / (Math.abs(prevZ) + Math.abs(nz) + 1e-9);
+            const closeR = r + (nr - r) * frac;
+            const fc = evalExactSolenoidNorm(0, closeR, L, R);
+            pts.push({ z: 0, r: closeR, mag: Math.hypot(fc.bz, fc.br) });
+            break;
+          }
+
+          pts.push({ z: nz, r: nr, mag: m1 });
+          prevZ = z; z = nz; r = nr;
+          if (Math.abs(z) > maxZ || Math.abs(r) > maxR) break;
+        }
+        return pts;
+      }
+
+      for (const rf of rFracs) {
+        if (Math.abs(rf) < 1e-6) {
+          const pts = [];
+          for (let i = 0; i <= 64; i++) {
+            const z = -maxZ + (2 * maxZ * i) / 64;
+            pts.push({ z, r: 0, mag: Math.abs(evalAxisAnalytic(z, L, R)) });
+          }
+          lines.push(buildArcLine(pts, false));
+          continue;
+        }
+        const rSeed = rf * R;
+        const f0 = evalExactSolenoidNorm(0, rSeed, L, R);
+        const fwd = traceHalf(0, rSeed, +1);
+        const bwd = traceHalf(0, rSeed, -1);
+        const full = bwd.reverse();
+        full.push({ z: 0, r: rSeed, mag: Math.hypot(f0.bz, f0.br) });
+        for (let i = 0; i < fwd.length; i++) full.push(fwd[i]);
+        const closed = full.length > 4 && Math.hypot(full[0].z - full[full.length - 1].z, full[0].r - full[full.length - 1].r) < R * 0.5 && Math.abs(full[0].r) > R;
+        if (closed) full.push({ ...full[0] });
+        lines.push(buildArcLine(full, closed));
+      }
+      return lines;
+    }
+
+    function buildArcLine(pts, isClosed) {
+      const cumS = new Float32Array(pts.length);
+      for (let i = 1; i < pts.length; i++) {
+        cumS[i] = cumS[i - 1] + Math.hypot(pts[i].z - pts[i - 1].z, pts[i].r - pts[i - 1].r);
+      }
+      return { pts, cumS, totalS: cumS[pts.length - 1] || 1, isClosed };
+    }
+
+    function sampleArcLine(line, sTarget) {
+      const cumS = line.cumS, pts = line.pts;
+      let lo = 0, hi = cumS.length - 2;
+      while (lo < hi) {
+        const mid = (lo + hi) >> 1;
+        if (cumS[mid + 1] < sTarget) lo = mid + 1;
+        else hi = mid;
+      }
+      const seg = Math.max(1e-9, cumS[lo + 1] - cumS[lo]);
+      const u = (sTarget - cumS[lo]) / seg;
+      const a = pts[lo], b = pts[lo + 1];
+      const dz = b.z - a.z, dr = b.r - a.r, d = Math.hypot(dz, dr) || 1;
+      return { z: a.z + dz * u, r: a.r + dr * u, mag: a.mag + (b.mag - a.mag) * u, tz: dz / d, tr: dr / d };
+    }
+
+    function setupCanvasHiDPI(canvas, container) {
+      const rect = container.getBoundingClientRect();
+      const w = Math.max(240, rect.width);
+      const h = Math.max(100, rect.height);
+      const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+      const tw = Math.round(w * dpr);
+      const th = Math.round(h * dpr);
+      if (canvas.width !== tw || canvas.height !== th) {
+        canvas.width = tw;
+        canvas.height = th;
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w, h };
+    }
+
+    function drawRoundedBox(ctx, x, y, w, h, r, fill, stroke, lw = 1) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+      ctx.restore();
+    }
+
+    function drawArrowHead(ctx, x, y, angle, size, color) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(-size, -size * 0.45);
+      ctx.lineTo(-size * 0.72, 0);
+      ctx.lineTo(-size, size * 0.45);
+      ctx.closePath();
+      ctx.fillStyle = color;
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawVectorArrow(ctx, x1, y1, x2, y2, color, width = 2.2, headSize = 8.5, dash = null, glow = false) {
+      const len = Math.hypot(x2 - x1, y2 - y1);
+      if (len < 2) return;
+      const ang = Math.atan2(y2 - y1, x2 - x1);
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.lineCap = 'round';
+      if (dash) ctx.setLineDash(dash);
+      if (glow) { ctx.shadowColor = color; ctx.shadowBlur = 10; }
+      ctx.stroke();
+      ctx.setLineDash([]);
+      drawArrowHead(ctx, x2, y2, ang, Math.min(headSize, len * 0.6), color);
+      ctx.restore();
+    }
+
+    function drawWireDotCross(ctx, x, y, rad, dir, highlight = false, alpha = 1.0) {
+      ctx.save();
+      if (alpha < 0.999) ctx.globalAlpha = Math.max(0.08, Math.min(1, alpha));
+      ctx.beginPath();
+      ctx.arc(x, y, rad, 0, Math.PI * 2);
+      ctx.fillStyle = highlight ? 'rgba(245, 158, 11, 0.28)' : '#0b1220';
+      ctx.fill();
+      const strokeCol = highlight ? '#fbbf24' : (dir > 0 ? '#38bdf8' : (dir < 0 ? '#f43f5e' : '#64748b'));
+      ctx.strokeStyle = strokeCol;
+      ctx.lineWidth = highlight ? 2.0 : 1.35;
+      if (highlight) { ctx.shadowColor = '#f59e0b'; ctx.shadowBlur = 9; }
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      if (dir > 0) {
+        ctx.beginPath();
+        ctx.arc(x, y, Math.max(1.6, rad * 0.34), 0, Math.PI * 2);
+        ctx.fillStyle = highlight ? '#fde68a' : '#7dd3fc';
+        ctx.fill();
+      } else if (dir < 0) {
+        const d = rad * 0.47;
+        ctx.beginPath();
+        ctx.moveTo(x - d, y - d); ctx.lineTo(x + d, y + d);
+        ctx.moveTo(x + d, y - d); ctx.lineTo(x - d, y + d);
+        ctx.strokeStyle = highlight ? '#fde68a' : '#fda4af';
+        ctx.lineWidth = 1.3;
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    /**
+     * 屏幕空间防重叠智能标签排布引擎：零重叠 + 边界保护 + 细引导线
+     */
+    function drawSmartLabels(ctx, labels, viewW, viewH, bounds = {}) {
+      if (!labels || labels.length === 0) return;
+      const padX = bounds.padX ?? 10;
+      const leftMin = bounds.leftMin ?? padX;
+      const rightMax = bounds.rightMax ?? (viewW - padX);
+      const topMin = bounds.topMin ?? 48;
+      const botMax = bounds.botMax ?? (viewH - 12);
+
+      ctx.save();
+      for (const lb of labels) {
+        lb.font = lb.font || '600 11px "Inter", "JetBrains Mono", sans-serif';
+        ctx.font = lb.font;
+        lb.w = Math.max(24, ctx.measureText(lb.text).width + 12);
+        lb.h = lb.h || 20;
+        lb.anchorX = lb.anchorX ?? lb.x;
+        lb.anchorY = lb.anchorY ?? lb.y;
+        lb.priority = lb.priority ?? 5;
+      }
+      ctx.restore();
+
+      const gap = 4;
+      for (let iter = 0; iter < 16; iter++) {
+        for (let i = 0; i < labels.length; i++) {
+          for (let j = i + 1; j < labels.length; j++) {
+            const a = labels[i], b = labels[j];
+            const dx = b.x - a.x;
+            const dy = b.y - a.y;
+            const minX = (a.w + b.w) * 0.5 + gap;
+            const minY = (a.h + b.h) * 0.5 + gap;
+            if (Math.abs(dx) < minX && Math.abs(dy) < minY) {
+              const ox = minX - Math.abs(dx);
+              const oy = minY - Math.abs(dy);
+              const tot = a.priority + b.priority;
+              const rA = b.priority / tot, rB = a.priority / tot;
+              if (oy <= ox * 1.25) {
+                const s = dy >= 0 ? 1 : -1;
+                a.y -= s * oy * rA * 0.72;
+                b.y += s * oy * rB * 0.72;
+              } else {
+                const s = dx >= 0 ? 1 : -1;
+                a.x -= s * ox * rA * 0.72;
+                b.x += s * ox * rB * 0.72;
+              }
+            }
+          }
+        }
+        for (const lb of labels) {
+          lb.x += (lb.anchorX - lb.x) * 0.06;
+          lb.y += (lb.anchorY - lb.y) * 0.06;
+          const minXBound = leftMin + lb.w * 0.5;
+          const maxXBound = rightMax - lb.w * 0.5;
+          lb.x = minXBound <= maxXBound ? Math.max(minXBound, Math.min(maxXBound, lb.x)) : (leftMin + rightMax) * 0.5;
+          lb.y = Math.max(topMin + lb.h * 0.5, Math.min(botMax - lb.h * 0.5, lb.y));
+        }
+      }
+
+      for (const lb of labels) {
+        const dist = Math.hypot(lb.x - lb.anchorX, lb.y - lb.anchorY);
+        if (dist > 14 && !lb.noLeader) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(lb.anchorX, lb.anchorY);
+          ctx.lineTo(lb.x, lb.y);
+          ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+          ctx.lineWidth = 0.9;
+          ctx.setLineDash([2, 2]);
+          ctx.stroke();
+          ctx.restore();
+        }
+        const rx = lb.x - lb.w * 0.5;
+        const ry = lb.y - lb.h * 0.5;
+        drawRoundedBox(ctx, rx, ry, lb.w, lb.h, 5, lb.bg || 'rgba(7, 11, 20, 0.88)', lb.border || lb.color);
+        ctx.save();
+        ctx.font = lb.font;
+        ctx.fillStyle = lb.color || '#f8fafc';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(lb.text, lb.x, lb.y + 0.5);
+        ctx.restore();
+      }
+    }
+
+    function drawSolenoidShell(ctx, L, R, toScreen, curSign = 1, showSymbols = true, highlightRange = null) {
+      const pTL = toScreen(-L * 0.5, R);
+      const pBR = toScreen(+L * 0.5, -R);
+      const boxW = pBR.x - pTL.x;
+      const boxH = pBR.y - pTL.y;
+
+      ctx.save();
+      const grad = ctx.createLinearGradient(pTL.x, pTL.y, pTL.x, pBR.y);
+      grad.addColorStop(0, 'rgba(6, 182, 212, 0.07)');
+      grad.addColorStop(0.5, 'rgba(56, 189, 248, 0.018)');
+      grad.addColorStop(1, 'rgba(6, 182, 212, 0.07)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(pTL.x, pTL.y, boxW, boxH);
+
+      const turns = Math.min(28, Math.max(8, Math.round((L / R) * 2.6)));
+      const rx = Math.min(11, Math.max(4, (boxW / turns) * 0.4));
+      const ry = Math.max(2, boxH * 0.5);
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
+      ctx.lineWidth = 1.15;
+      for (let i = 0; i < turns; i++) {
+        const z = -L * 0.5 + ((i + 0.5) / turns) * L;
+        const c = toScreen(z, 0);
+        ctx.beginPath();
+        ctx.ellipse(c.x, c.y, rx, ry, 0, -Math.PI * 0.5, Math.PI * 0.5, false);
+        ctx.stroke();
+      }
+
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.34)';
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.moveTo(pTL.x, pTL.y); ctx.lineTo(pBR.x, pTL.y);
+      ctx.moveTo(pTL.x, pBR.y); ctx.lineTo(pBR.x, pBR.y);
+      ctx.stroke();
+
+      if (showSymbols) {
+        const wireRad = Math.min(7.0, Math.max(3.6, (boxW / turns) * 0.32));
+        for (let i = 0; i < turns; i++) {
+          const z = -L * 0.5 + ((i + 0.5) / turns) * L;
+          const top = toScreen(z, R);
+          const bot = toScreen(z, -R);
+          const hi = highlightRange && z >= highlightRange[0] && z <= highlightRange[1];
+          drawWireDotCross(ctx, top.x, top.y, wireRad, curSign, hi);
+          drawWireDotCross(ctx, bot.x, bot.y, wireRad, -curSign, false);
+        }
+      }
+      ctx.restore();
+    }
+
+    function drawTracedLinesWithFlow(ctx, lines, toScreen, timeSec, curSign, R, L, opts = {}) {
+      const showLines = opts.showLines !== false;
+      const showParticles = opts.showParticles !== false;
+      const alphaScale = opts.alphaScale ?? 1.0;
+      const colorByReturn = opts.colorByReturn ?? true;
+      const viewW = opts.viewW ?? 1000;
+      const viewH = opts.viewH ?? 600;
+
+      ctx.save();
+      for (const line of lines) {
+        const pts = line.pts;
+        if (pts.length < 2) continue;
+
+        if (showLines) {
+          if (colorByReturn) {
+            // 区分管内青色正向与管外玫瑰红反向回流
+            for (let i = 0; i < pts.length - 1; i++) {
+              const a = pts[i], b = pts[i + 1];
+              const pa = toScreen(a.z, a.r), pb = toScreen(b.z, b.r);
+              const isReturn = Math.abs(a.r) > R * 1.02 && ((b.z - a.z) < -1e-4);
+              ctx.beginPath();
+              ctx.moveTo(pa.x, pa.y);
+              ctx.lineTo(pb.x, pb.y);
+              ctx.strokeStyle = isReturn
+                ? `rgba(244, 63, 94, ${(0.52 * alphaScale).toFixed(3)})`
+                : `rgba(56, 189, 248, ${(0.48 * alphaScale).toFixed(3)})`;
+              ctx.lineWidth = isReturn ? 1.55 : 1.35;
+              ctx.stroke();
+            }
+          } else {
+            ctx.beginPath();
+            const p0 = toScreen(pts[0].z, pts[0].r);
+            ctx.moveTo(p0.x, p0.y);
+            for (let i = 1; i < pts.length; i++) {
+              const p = toScreen(pts[i].z, pts[i].r);
+              ctx.lineTo(p.x, p.y);
+            }
+            ctx.strokeStyle = curSign >= 0
+              ? `rgba(56, 189, 248, ${(0.44 * alphaScale).toFixed(3)})`
+              : `rgba(20, 184, 166, ${(0.44 * alphaScale).toFixed(3)})`;
+            ctx.lineWidth = 1.35;
+            ctx.stroke();
+          }
+        }
+
+        if (!showParticles || curSign === 0 || line.totalS < 1) continue;
+        const spacing = Math.max(R * 2.15, L * 0.33);
+        const count = Math.max(2, Math.min(12, Math.floor(line.totalS / spacing)));
+        const speed = R * 1.45;
+        for (let k = 0; k < count; k++) {
+          let s = ((k / count) * line.totalS + curSign * timeSec * speed) % line.totalS;
+          if (s < 0) s += line.totalS;
+          const sp = sampleArcLine(line, s);
+          const sc = toScreen(sp.z, sp.r);
+          if (sc.x < -16 || sc.x > viewW + 16 || sc.y < -16 || sc.y > viewH + 16) continue;
+
+          const ang = Math.atan2(-(sp.tr * curSign), sp.tz * curSign);
+          const bNorm = Math.min(1.05, sp.mag);
+          const isReturn = Math.abs(sp.r) > R * 1.02 && (sp.tz < -0.15);
+          const a = (0.36 + 0.64 * Math.pow(bNorm, 0.5)) * alphaScale;
+          const sz = 5.2 + 2.8 * Math.min(1, bNorm);
+
+          ctx.save();
+          ctx.translate(sc.x, sc.y);
+          ctx.rotate(ang);
+          ctx.beginPath();
+          ctx.moveTo(sz * 0.72, 0);
+          ctx.lineTo(-sz * 0.62, -sz * 0.44);
+          ctx.lineTo(-sz * 0.28, 0);
+          ctx.lineTo(-sz * 0.62, sz * 0.44);
+          ctx.closePath();
+          ctx.fillStyle = isReturn
+            ? `rgba(251, 113, 133, ${(a * 0.96).toFixed(3)})`
+            : `rgba(125, 211, 252, ${a.toFixed(3)})`;
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+      ctx.restore();
+    }
+
+    /* =========================================================================
+       三、全局应用状态
+       ========================================================================= */
+    const state = {
+      workspace: 'derivation', // 'derivation' | 'sandbox'
+
+      // 工作区 1：6 步图文同步推导状态
+      deriv: {
+        step: 1,
+        playing: true,
+        autoTour: false,
+        tourTimer: 0,
+        animTime: 0,
+
+        // 第 1 步：单匝圆环 3D
+        s1: { zOverR: 1.05, showPair: true, phi: 0.4 },
+
+        // 第 2 步：切片叠加
+        s2: { aspect: 6.0, zPFrac: 0.0, zPrimeFrac: -0.48, manualSlice: false },
+
+        // 第 3 步：几何换元
+        s3: { aspect: 6.0, zPFrac: 0.12, alphaScanT: 0.35 },
+
+        // 第 4 步：有限长 -> 无限长拉伸
+        s4: { aspect: 6.0, stretchDir: 1, manualStretch: false, linesKey: '', lines: [] },
+
+        // 第 5 步：安培环路（loopType: 'outer' | 'inner' | 'wall'）
+        s5: { loopType: 'wall', finiteMode: false, aspect: 4.0, widthR: 2.2, rOutR: 1.65, probeT: 0, cacheKey: '', integrals: null },
+
+        // 第 6 步：真实有限长外部反向回流与管壁跃变
+        s6: { aspect: 4.0, sliceZFrac: 0.0, linesKey: '', lines: [], radialKey: '', radialPts: [] }
+      },
+
+      // 工作区 2：全空间交互仿真实验室状态
+      sim: {
+        R: 3.0,
+        aspect: 6.0,
+        I: 4.0,
+        n: 20,
+        viewMode: 'side', // 'side'（纵剖面） | 'top'（竖直俯视图） | 'dual'（竖直双视对照）
+        topScan: false,
+        topScanDir: 1,
+        layers: { lines: true, particles: true, heatmap: false, vectors: false, coil: true },
+        probe: { zFrac: 0.15, rFrac: 0.35, angle: 0.45 },
+        view: { w: 800, h: 420, cx: 400, cy: 210, pxPerCm: 20, zHalf: 18, rHalf: 10 },
+        topGeo: { cx: 400, cy: 220, pxPerCm: 15, rMaxWorld: 10.2, insetRect: null },
+        dualGeo: { splitX: 360, vCx: 180, vCy: 220, vPxPerCm: 12, vZHalf: 14, vRHalf: 9 },
+        cache: { linesKey: '', lines: [], heatKey: '', heatCanvas: null, topHeatKey: '', topHeatCanvas: null, vecKey: '', vecs: [] }
+      }
+    };
+
+    const DERIV_TITLES = [
+      '',
+      '单匝载流圆环轴线磁场：毕奥-萨伐尔定律与对称抵消',
+      '密绕螺线管微元切片叠加：从单圆环积分到有限长螺线管',
+      '几何换元与张角公式：三角替换化简为 ½μ₀nI(cosα₂ − cosα₁)',
+      '有限长 → 无限长极限与“端口减半”定律动态演变',
+      '安培环路定理：三类矩形环路证明内部均匀与理想外场为零',
+      '真实有限长外部反向回流与管壁面电流精确跳变 ΔBz = μ₀nI'
+    ];
+
+    /* =========================================================================
+       四、KaTeX 公式渲染（含离线语义化数学降级）
+       ========================================================================= */
+    function renderMath(elId, latex, fallbackHtml, displayMode = false) {
+      const el = document.getElementById(elId);
+      if (!el) return;
+      if (window.katex && typeof window.katex.render === 'function') {
+        try {
+          window.katex.render(latex, el, { throwOnError: false, displayMode });
+          return;
+        } catch (e) {}
+      }
+      el.innerHTML = `<span class="math-fallback">${fallbackHtml}</span>`;
+    }
+
+    function renderAllFormulas() {
+      // 第 1 步
+      renderMath('eqS1a',
+        '\\mathrm{d}\\vec{B} = \\frac{\\mu_0}{4\\pi}\\frac{I\\,\\mathrm{d}\\vec{l}\\times\\vec{r}}{r^3}, \\quad \\mathrm{d}B_\\perp + \\mathrm{d}B\'_\\perp = 0',
+        'd<b>B</b> = (μ<sub>0</sub>/4π)(I d<b>l</b> × <b>r</b>)/r<sup>3</sup>, &nbsp; dB<sub>⊥</sub> + dB\'<sub>⊥</sub> = 0');
+      renderMath('eqS1b',
+        'B_{\\text{环}}(z) = \\oint \\mathrm{d}B\\sin\\theta = \\frac{\\mu_0 I R^2}{2\\,[R^2 + (z - z\')^2]^{3/2}}',
+        'B<sub>环</sub>(z) = μ<sub>0</sub> I R<sup>2</sup> / [2(R<sup>2</sup> + (z − z\')<sup>2</sup>)<sup>3/2</sup>]');
+
+      // 第 2 步
+      renderMath('eqS2',
+        '\\mathrm{d}I = nI\\,\\mathrm{d}z\', \\quad B_z(z) = \\int_{-L/2}^{L/2} \\frac{\\mu_0 n I R^2}{2\\,[R^2 + (z - z\')^2]^{3/2}}\\,\\mathrm{d}z\'',
+        'dI = nI dz\', &nbsp; B<sub>z</sub>(z) = ∫<sub>−L/2</sub><sup>L/2</sup> μ<sub>0</sub>nIR<sup>2</sup> / [2(R<sup>2</sup>+(z−z\')<sup>2</sup>)<sup>3/2</sup>] dz\'');
+
+      // 第 3 步
+      renderMath('eqS3a',
+        'z\' - z = R\\cot\\alpha \\;\\Rightarrow\\; \\mathrm{d}z\' = -\\frac{R}{\\sin^2\\alpha}\\,\\mathrm{d}\\alpha, \\quad r = \\frac{R}{\\sin\\alpha}',
+        'z\'−z = R cotα ⇒ dz\' = −(R/sin<sup>2</sup>α) dα, &nbsp; r = R/sinα');
+      renderMath('eqS3b',
+        'B_z(z) = \\int_{\\alpha_1}^{\\alpha_2} \\left(-\\frac{1}{2}\\mu_0 n I\\sin\\alpha\\right)\\mathrm{d}\\alpha = \\frac{1}{2}\\mu_0 n I\\,(\\cos\\alpha_2 - \\cos\\alpha_1)',
+        'B<sub>z</sub>(z) = ½ μ<sub>0</sub> n I (cosα<sub>2</sub> − cosα<sub>1</sub>)');
+      renderMath('eqS3c',
+        'B_z(z) = \\frac{\\mu_0 n I}{2}\\!\\left[\\frac{\\frac{L}{2}-z}{\\sqrt{R^2+(\\frac{L}{2}-z)^2}} + \\frac{\\frac{L}{2}+z}{\\sqrt{R^2+(\\frac{L}{2}+z)^2}}\\right]',
+        'B<sub>z</sub>(z) = (μ<sub>0</sub>nI/2) [ (L/2−z)/√(R<sup>2</sup>+(L/2−z)<sup>2</sup>) + (L/2+z)/√(R<sup>2</sup>+(L/2+z)<sup>2</sup>) ]');
+
+      // 第 4 步
+      renderMath('eqS4a',
+        'B(0) = \\mu_0 n I\\frac{L}{\\sqrt{L^2 + 4R^2}} \\;\\xrightarrow{L \\gg R}\\; \\mu_0 n I = B_0',
+        'B(0) = μ<sub>0</sub>nI · L/√(L<sup>2</sup>+4R<sup>2</sup>) → μ<sub>0</sub>nI');
+      renderMath('eqS4b',
+        'B\\!\\left(\\pm\\frac{L}{2}\\right) = \\frac{1}{2}\\mu_0 n I\\frac{L}{\\sqrt{L^2 + R^2}} \\;\\xrightarrow{L \\gg R}\\; \\frac{1}{2}\\mu_0 n I = \\frac{1}{2}B_0',
+        'B(±L/2) = ½ μ<sub>0</sub>nI · L/√(L<sup>2</sup>+R<sup>2</sup>) → ½ μ<sub>0</sub>nI');
+
+      // 第 5 步
+      renderMath('eqS5',
+        '\\oint_{abcd} \\vec{B}\\cdot\\mathrm{d}\\vec{l} = \\int_{ab} + \\int_{bc} + \\int_{cd} + \\int_{da} = \\mu_0 \\sum I_{\\text{穿}}',
+        '∮<sub>abcd</sub> <b>B</b>·d<b>l</b> = ∫<sub>ab</sub> + ∫<sub>bc</sub> + ∫<sub>cd</sub> + ∫<sub>da</sub> = μ<sub>0</sub> ΣI<sub>穿</sub>');
+
+      // 第 6 步
+      renderMath('eqS6a',
+        '\\Delta B_z = B_{\\text{in}}(R^-) - B_{\\text{out}}(R^+) = \\mu_0 K = \\mu_0 n I = B_0',
+        'ΔB<sub>z</sub> = B<sub>in</sub>(R<sup>−</sup>) − B<sub>out</sub>(R<sup>+</sup>) = μ<sub>0</sub>K = μ<sub>0</sub>nI');
+      renderMath('eqS6b',
+        'B_{\\text{out}}(0, r) \\approx -\\frac{\\mu_0 n I R^2 L}{4\\,[r^2 + (L/2)^2]^{3/2}} \\;\\xrightarrow{L \\gg r}\\; -\\frac{2R^2}{L^2}\\,B_0',
+        'B<sub>out</sub>(0, r) ≈ −(2R<sup>2</sup>/L<sup>2</sup>) B<sub>0</sub> &nbsp; (外部反向弱回流)');
+    }
+    window.onKatexLoaded = renderAllFormulas;
+
+    /* =========================================================================
+       五、工作区切换与 6 步控制条动态构建
+       ========================================================================= */
+    function switchWorkspace(ws) {
+      state.workspace = ws;
+      const isD = ws === 'derivation';
+      document.getElementById('wsDerivation').classList.toggle('hidden', !isD);
+      document.getElementById('wsSandbox').classList.toggle('hidden', isD);
+      document.getElementById('wsSandbox').classList.toggle('flex', !isD);
+
+      document.getElementById('tabDerivation').className = isD
+        ? 'px-3 sm:px-4 py-1.5 rounded-lg text-xs font-semibold transition text-sky-100 bg-cyan-500/22 border border-cyan-400/45 shadow-[0_0_14px_rgba(6,182,212,0.18)]'
+        : 'px-3 sm:px-4 py-1.5 rounded-lg text-xs font-medium transition text-slate-400 hover:text-slate-100 border border-transparent';
+
+      document.getElementById('tabSandbox').className = !isD
+        ? 'px-3 sm:px-4 py-1.5 rounded-lg text-xs font-semibold transition text-sky-100 bg-cyan-500/22 border border-cyan-400/45 shadow-[0_0_14px_rgba(6,182,212,0.18)]'
+        : 'px-3 sm:px-4 py-1.5 rounded-lg text-xs font-medium transition text-slate-400 hover:text-slate-100 border border-transparent';
+
+      if (!isD) {
+        resizeSandboxCanvases();
+        updateSimPanel();
+      }
+    }
+
+    function setDerivStep(step, fromAutoTour = false) {
+      state.deriv.step = step;
+      if (!fromAutoTour) {
+        state.deriv.autoTour = false;
+        updateDerivAutoBtn();
+      }
+      if (step === 2) {
+        state.deriv.s2.manualSlice = false;
+        state.deriv.s2.zPrimeFrac = -0.48;
+      }
+      if (step === 4) {
+        state.deriv.s4.manualStretch = false;
+      }
+      if (step === 5) {
+        state.deriv.s5.probeT = 0;
+        state.deriv.s5.cacheKey = '';
+      }
+      updateDerivStepUI();
+      buildDerivControls();
+
+      // 右侧卡片自动滚入视野
+      const card = document.getElementById(`cardStep${step}`);
+      if (card) card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function stepDeriv(delta) {
+      let n = state.deriv.step + delta;
+      if (n < 1) n = 6;
+      if (n > 6) n = 1;
+      setDerivStep(n);
+    }
+
+    function toggleDerivPlay() {
+      state.deriv.playing = !state.deriv.playing;
+      document.getElementById('btnDerivPlay').textContent = state.deriv.playing ? '❚❚ 暂停动画' : '▶ 播放动画';
+      if (state.deriv.playing) {
+        if (state.deriv.step === 2) state.deriv.s2.manualSlice = false;
+        if (state.deriv.step === 4) state.deriv.s4.manualStretch = false;
+      }
+    }
+
+    function toggleDerivAutoTour() {
+      state.deriv.autoTour = !state.deriv.autoTour;
+      state.deriv.tourTimer = 0;
+      if (state.deriv.autoTour && !state.deriv.playing) {
+        toggleDerivPlay();
+      }
+      updateDerivAutoBtn();
+    }
+
+    function updateDerivAutoBtn() {
+      const btn = document.getElementById('btnDerivAutoTour');
+      btn.textContent = state.deriv.autoTour ? '■ 停止连播' : '▶ 连播 6 步';
+      btn.className = state.deriv.autoTour
+        ? 'px-3 py-1.5 rounded-lg text-xs font-semibold text-amber-200 bg-amber-500/18 border border-amber-400/45 transition'
+        : 'px-3 py-1.5 rounded-lg text-xs font-medium text-teal-200 bg-teal-500/12 hover:bg-teal-500/22 border border-teal-400/35 transition';
+    }
+
+    function updateDerivStepUI() {
+      const st = state.deriv.step;
+      document.getElementById('derivStepBadge').textContent = `STEP ${st} / 6`;
+      document.getElementById('derivStepTitle').textContent = DERIV_TITLES[st];
+
+      for (let i = 1; i <= 6; i++) {
+        document.getElementById(`cardStep${i}`).classList.toggle('step-card-active', i === st);
+      }
+
+      document.getElementById('derivStepDots').innerHTML = [1, 2, 3, 4, 5, 6].map(i => `
+        <button onclick="setDerivStep(${i})"
+                class="w-7 h-7 rounded-lg font-mono text-xs font-semibold border transition ${
+                  i === st
+                    ? 'text-sky-100 bg-cyan-500/25 border-cyan-400/55 ring-1 ring-cyan-400/50'
+                    : 'text-slate-400 bg-white/[0.03] border-white/[0.09] hover:text-white hover:border-sky-400/40'
+                }">${i}</button>
+      `).join('');
+    }
+
+    function buildDerivControls() {
+      const box = document.getElementById('derivStepControls');
+      const d = state.deriv;
+      const st = d.step;
+
+      if (st === 1) {
+        box.innerHTML = `
+          <div class="flex items-center gap-2.5 flex-1 min-w-[220px]">
+            <span class="text-sky-300 font-medium shrink-0">场点位置 z / R:</span>
+            <input id="ctrlS1Z" type="range" min="-2.4" max="2.4" step="0.05" value="${d.s1.zOverR}"
+                   style="--thumb-color:#38bdf8; --thumb-glow:rgba(56,189,248,0.75);"
+                   class="lab-slider flex-1" oninput="onCtrlS1Z(this.value)" />
+            <span id="ctrlS1ZVal" class="font-mono text-sky-200 w-12 text-right">${d.s1.zOverR.toFixed(2)}</span>
+          </div>
+          <label class="inline-flex items-center gap-2 cursor-pointer text-slate-200 bg-white/[0.04] px-3 py-1.5 rounded-lg border border-white/[0.08]">
+            <input type="checkbox" ${d.s1.showPair ? 'checked' : ''} onchange="state.deriv.s1.showPair = this.checked" class="accent-rose-400" />
+            <span>显示对称抵消微元 (dl, dl')</span>
+          </label>
+        `;
+      } else if (st === 2) {
+        box.innerHTML = `
+          <div class="flex items-center gap-2 flex-1 min-w-[190px]">
+            <span class="text-sky-300 font-medium shrink-0">场点 P(z/L):</span>
+            <input id="ctrlS2ZP" type="range" min="-0.95" max="0.95" step="0.01" value="${d.s2.zPFrac}"
+                   style="--thumb-color:#38bdf8; --thumb-glow:rgba(56,189,248,0.75);"
+                   class="lab-slider flex-1" oninput="onCtrlS2ZP(this.value)" />
+            <span id="ctrlS2ZPVal" class="font-mono text-sky-200 w-12 text-right">${d.s2.zPFrac.toFixed(2)}L</span>
+          </div>
+          <div class="flex items-center gap-2 flex-1 min-w-[190px]">
+            <span class="text-amber-300 font-medium shrink-0">扫描切片 z'/L:</span>
+            <input id="ctrlS2Slice" type="range" min="-0.48" max="0.48" step="0.005" value="${d.s2.zPrimeFrac}"
+                   style="--thumb-color:#f59e0b; --thumb-glow:rgba(245,158,11,0.75);"
+                   class="lab-slider flex-1" oninput="onCtrlS2Slice(this.value)" />
+            <span id="ctrlS2SliceVal" class="font-mono text-amber-200 w-12 text-right">${d.s2.zPrimeFrac.toFixed(2)}L</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button onclick="setS2Point(0)" class="px-2 py-1 rounded-md bg-sky-500/14 hover:bg-sky-500/24 text-sky-200 border border-sky-400/35">中心</button>
+            <button onclick="setS2Point(0.5)" class="px-2 py-1 rounded-md bg-amber-500/14 hover:bg-amber-500/24 text-amber-200 border border-amber-400/35">右端口</button>
+            <button onclick="setS2Point(0.8)" class="px-2 py-1 rounded-md bg-rose-500/14 hover:bg-rose-500/24 text-rose-200 border border-rose-400/35">管外</button>
+          </div>
+        `;
+      } else if (st === 3) {
+        box.innerHTML = `
+          <div class="flex items-center gap-2 flex-1 min-w-[200px]">
+            <span class="text-sky-300 font-medium shrink-0">场点 P(z/L):</span>
+            <input id="ctrlS3ZP" type="range" min="-0.95" max="0.95" step="0.01" value="${d.s3.zPFrac}"
+                   style="--thumb-color:#38bdf8; --thumb-glow:rgba(56,189,248,0.75);"
+                   class="lab-slider flex-1" oninput="onCtrlS3ZP(this.value)" />
+            <span id="ctrlS3ZPVal" class="font-mono text-sky-200 w-12 text-right">${d.s3.zPFrac.toFixed(2)}L</span>
+          </div>
+          <div class="flex items-center gap-2 flex-1 min-w-[200px]">
+            <span class="text-teal-300 font-medium shrink-0">长径比 L/R:</span>
+            <input id="ctrlS3AR" type="range" min="1.5" max="14" step="0.1" value="${d.s3.aspect}"
+                   style="--thumb-color:#14b8a6; --thumb-glow:rgba(20,184,166,0.75);"
+                   class="lab-slider flex-1" oninput="onCtrlS3AR(this.value)" />
+            <span id="ctrlS3ARVal" class="font-mono text-teal-200 w-10 text-right">${d.s3.aspect.toFixed(1)}</span>
+          </div>
+        `;
+      } else if (st === 4) {
+        box.innerHTML = `
+          <div class="flex items-center gap-2.5 flex-1 min-w-[210px]">
+            <span class="text-sky-300 font-medium shrink-0">长径比 L / R:</span>
+            <input id="ctrlS4AR" type="range" min="1.5" max="20" step="0.1" value="${d.s4.aspect}"
+                   style="--thumb-color:#38bdf8; --thumb-glow:rgba(56,189,248,0.75);"
+                   class="lab-slider flex-1" oninput="onCtrlS4AR(this.value)" />
+            <span id="ctrlS4ARVal" class="font-mono text-sky-200 w-10 text-right">${d.s4.aspect.toFixed(1)}</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button onclick="setS4Preset(2)" class="px-2.5 py-1 rounded-md bg-amber-500/14 hover:bg-amber-500/24 text-amber-200 border border-amber-400/35">短粗 L=2R</button>
+            <button onclick="setS4Preset(6)" class="px-2.5 py-1 rounded-md bg-sky-500/14 hover:bg-sky-500/24 text-sky-200 border border-sky-400/35">中等 L=6R</button>
+            <button onclick="setS4Preset(20)" class="px-2.5 py-1 rounded-md bg-emerald-500/14 hover:bg-emerald-500/24 text-emerald-200 border border-emerald-400/35">无限长极限 L=20R</button>
+          </div>
+        `;
+      } else if (st === 5) {
+        const s5 = d.s5;
+        const btnCls = (on) => on
+          ? 'px-2.5 py-1 rounded-md font-semibold text-emerald-100 bg-emerald-500/24 border border-emerald-400/50'
+          : 'px-2.5 py-1 rounded-md text-slate-300 bg-white/[0.04] hover:bg-white/[0.1] border border-white/[0.09]';
+        box.innerHTML = `
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button onclick="setS5Loop('outer')" class="${btnCls(s5.loopType==='outer')}">环路① 纯外部</button>
+            <button onclick="setS5Loop('inner')" class="${btnCls(s5.loopType==='inner')}">环路② 纯内部</button>
+            <button onclick="setS5Loop('wall')" class="${btnCls(s5.loopType==='wall')}">环路③ 跨管壁</button>
+          </div>
+          <div class="inline-flex items-center p-0.5 rounded-lg bg-white/[0.04] border border-white/[0.09]">
+            <button onclick="setS5Finite(false)" class="px-2 py-0.5 rounded text-[11px] ${!s5.finiteMode ? 'bg-cyan-500/25 text-sky-100 font-semibold' : 'text-slate-400'}">理想无限长</button>
+            <button onclick="setS5Finite(true)" class="px-2 py-0.5 rounded text-[11px] ${s5.finiteMode ? 'bg-rose-500/25 text-rose-100 font-semibold' : 'text-slate-400'}">真实有限长</button>
+          </div>
+          <div class="flex items-center gap-2 min-w-[145px] flex-1">
+            <span class="text-slate-400 shrink-0">宽 ℓ/R:</span>
+            <input type="range" min="0.8" max="3.2" step="0.1" value="${s5.widthR}"
+                   style="--thumb-color:#10b981; --thumb-glow:rgba(16,185,129,0.7);"
+                   class="lab-slider flex-1" oninput="onCtrlS5Width(this.value)" />
+            <span id="ctrlS5WVal" class="font-mono text-emerald-200 w-7 text-right">${s5.widthR.toFixed(1)}</span>
+          </div>
+          <div class="flex items-center gap-2 min-w-[155px] flex-1">
+            <span class="text-slate-400 shrink-0">外边 r/R:</span>
+            <input type="range" min="1.25" max="2.6" step="0.05" value="${s5.rOutR}"
+                   style="--thumb-color:#f59e0b; --thumb-glow:rgba(245,158,11,0.7);"
+                   class="lab-slider flex-1" oninput="onCtrlS5ROut(this.value)" />
+            <span id="ctrlS5RVal" class="font-mono text-amber-200 w-8 text-right">${s5.rOutR.toFixed(2)}</span>
+          </div>
+        `;
+      } else if (st === 6) {
+        const s6 = d.s6;
+        box.innerHTML = `
+          <div class="flex items-center gap-2 flex-1 min-w-[190px]">
+            <span class="text-sky-300 font-medium shrink-0">长径比 L/R:</span>
+            <input id="ctrlS6AR" type="range" min="1.5" max="20" step="0.1" value="${s6.aspect}"
+                   style="--thumb-color:#38bdf8; --thumb-glow:rgba(56,189,248,0.75);"
+                   class="lab-slider flex-1" oninput="onCtrlS6AR(this.value)" />
+            <span id="ctrlS6ARVal" class="font-mono text-sky-200 w-10 text-right">${s6.aspect.toFixed(1)}</span>
+          </div>
+          <div class="flex items-center gap-2 flex-1 min-w-[190px]">
+            <span class="text-amber-300 font-medium shrink-0">截面位置 z/L:</span>
+            <input id="ctrlS6Z" type="range" min="-0.75" max="0.75" step="0.01" value="${s6.sliceZFrac}"
+                   style="--thumb-color:#f59e0b; --thumb-glow:rgba(245,158,11,0.75);"
+                   class="lab-slider flex-1" oninput="onCtrlS6Z(this.value)" />
+            <span id="ctrlS6ZVal" class="font-mono text-amber-200 w-12 text-right">${s6.sliceZFrac.toFixed(2)}L</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button onclick="setS6Preset(2)" class="px-2 py-1 rounded-md bg-rose-500/14 hover:bg-rose-500/24 text-rose-200 border border-rose-400/35">短粗强回流</button>
+            <button onclick="setS6Preset(6)" class="px-2 py-1 rounded-md bg-sky-500/14 hover:bg-sky-500/24 text-sky-200 border border-sky-400/35">标准</button>
+            <button onclick="setS6Preset(16)" class="px-2 py-1 rounded-md bg-emerald-500/14 hover:bg-emerald-500/24 text-emerald-200 border border-emerald-400/35">细长趋零</button>
+          </div>
+        `;
+      }
+    }
+
+    // 步骤控件回调
+    function onCtrlS1Z(v) { state.deriv.s1.zOverR = parseFloat(v); const e = document.getElementById('ctrlS1ZVal'); if (e) e.textContent = parseFloat(v).toFixed(2); }
+    function onCtrlS2ZP(v) { state.deriv.s2.zPFrac = parseFloat(v); const e = document.getElementById('ctrlS2ZPVal'); if (e) e.textContent = `${parseFloat(v).toFixed(2)}L`; }
+    function onCtrlS2Slice(v) { state.deriv.s2.manualSlice = true; state.deriv.s2.zPrimeFrac = parseFloat(v); const e = document.getElementById('ctrlS2SliceVal'); if (e) e.textContent = `${parseFloat(v).toFixed(2)}L`; }
+    function setS2Point(f) { state.deriv.s2.zPFrac = f; const sl = document.getElementById('ctrlS2ZP'); if (sl) sl.value = f; onCtrlS2ZP(f); }
+    function onCtrlS3ZP(v) { state.deriv.s3.zPFrac = parseFloat(v); const e = document.getElementById('ctrlS3ZPVal'); if (e) e.textContent = `${parseFloat(v).toFixed(2)}L`; }
+    function onCtrlS3AR(v) { state.deriv.s3.aspect = parseFloat(v); const e = document.getElementById('ctrlS3ARVal'); if (e) e.textContent = parseFloat(v).toFixed(1); }
+    function onCtrlS4AR(v) { state.deriv.s4.manualStretch = true; state.deriv.s4.aspect = parseFloat(v); const e = document.getElementById('ctrlS4ARVal'); if (e) e.textContent = parseFloat(v).toFixed(1); }
+    function setS4Preset(ar) { state.deriv.s4.manualStretch = true; state.deriv.s4.aspect = ar; const sl = document.getElementById('ctrlS4AR'); if (sl) sl.value = ar; onCtrlS4AR(ar); }
+    function setS5Loop(t) { state.deriv.s5.loopType = t; state.deriv.s5.cacheKey = ''; state.deriv.s5.probeT = 0; buildDerivControls(); }
+    function setS5Finite(flag) { state.deriv.s5.finiteMode = flag; state.deriv.s5.cacheKey = ''; buildDerivControls(); }
+    function onCtrlS5Width(v) { state.deriv.s5.widthR = parseFloat(v); state.deriv.s5.cacheKey = ''; const e = document.getElementById('ctrlS5WVal'); if (e) e.textContent = parseFloat(v).toFixed(1); }
+    function onCtrlS5ROut(v) { state.deriv.s5.rOutR = parseFloat(v); state.deriv.s5.cacheKey = ''; const e = document.getElementById('ctrlS5RVal'); if (e) e.textContent = parseFloat(v).toFixed(2); }
+    function onCtrlS6AR(v) { state.deriv.s6.aspect = parseFloat(v); state.deriv.s6.linesKey = ''; state.deriv.s6.radialKey = ''; const e = document.getElementById('ctrlS6ARVal'); if (e) e.textContent = parseFloat(v).toFixed(1); }
+    function onCtrlS6Z(v) { state.deriv.s6.sliceZFrac = parseFloat(v); state.deriv.s6.radialKey = ''; const e = document.getElementById('ctrlS6ZVal'); if (e) e.textContent = `${parseFloat(v).toFixed(2)}L`; }
+    function setS6Preset(ar) { state.deriv.s6.aspect = ar; state.deriv.s6.linesKey = ''; state.deriv.s6.radialKey = ''; const sl = document.getElementById('ctrlS6AR'); if (sl) sl.value = ar; onCtrlS6AR(ar); }
+
+    /* =========================================================================
+       六、工作区 1 的 6 步专属高清动态 Canvas 渲染器
+       ========================================================================= */
+    const derivCanvas = document.getElementById('derivCanvas');
+    const derivCanvasWrap = document.getElementById('derivCanvasWrap');
+
+    function drawDerivationWorkspace(timeSec, dt) {
+      const d = state.deriv;
+      const { ctx, w, h } = setupCanvasHiDPI(derivCanvas, derivCanvasWrap);
+      ctx.clearRect(0, 0, w, h);
+
+      if (d.playing) {
+        d.animTime += dt;
+        if (d.autoTour) {
+          d.tourTimer += dt;
+          const dur = d.step === 2 ? 7.5 : (d.step === 5 ? 7.0 : 6.0);
+          if (d.tourTimer >= dur) {
+            d.tourTimer = 0;
+            const next = d.step < 6 ? d.step + 1 : 1;
+            setDerivStep(next, true);
+          }
+        }
+      }
+
+      switch (d.step) {
+        case 1: drawDerivStep1(ctx, w, h, d.animTime, dt); break;
+        case 2: drawDerivStep2(ctx, w, h, d.animTime, dt); break;
+        case 3: drawDerivStep3(ctx, w, h, d.animTime, dt); break;
+        case 4: drawDerivStep4(ctx, w, h, d.animTime, dt); break;
+        case 5: drawDerivStep5(ctx, w, h, d.animTime, dt); break;
+        case 6: drawDerivStep6(ctx, w, h, d.animTime, dt); break;
+      }
+    }
+
+    /* ---------- 第 1 步：3D 透视单匝载流圆环 + 双对称微元旋转抵消 + 圆锥面轨迹 ---------- */
+    function drawDerivStep1(ctx, w, h, t, dt) {
+      const s1 = state.deriv.s1;
+      if (state.deriv.playing) s1.phi = (s1.phi + dt * 0.85) % (Math.PI * 2);
+
+      // 3D 简单斜透视投影：圆环位于 x-y 平面 (z=0)，轴线沿 +z 向右上方略偏前
+      const yaw = -0.52;   // 水平观角
+      const pitch = 0.28;  // 俯仰角
+      const scale = Math.min(w * 0.21, h * 0.30, 138);
+      const originX = w * 0.37;
+      const originY = h * 0.54;
+
+      function proj3D(x, y, z) {
+        // 物理坐标：(z 沿右水平主轴, x 指向纸外, y 指向纸上)
+        // 先绕 y 轴旋转 yaw，再绕水平轴旋转 pitch
+        const x1 = z * Math.cos(yaw) + x * Math.sin(yaw);
+        const z1 = -z * Math.sin(yaw) + x * Math.cos(yaw);
+        const y2 = y * Math.cos(pitch) - z1 * Math.sin(pitch);
+        const z2 = y * Math.sin(pitch) + z1 * Math.cos(pitch);
+        const persp = 6.2 / (6.2 - z2 * 0.55);
+        return { x: originX + x1 * scale * persp, y: originY - y2 * scale * persp, depth: z2 };
+      }
+
+      const zP = s1.zOverR;
+      const labels = [];
+
+      // 轴线 z（负向到正向）
+      const pAxisL = proj3D(0, 0, -1.6);
+      const pAxisR = proj3D(0, 0, 3.0);
+      ctx.save();
+      ctx.beginPath(); ctx.moveTo(pAxisL.x, pAxisL.y); ctx.lineTo(pAxisR.x, pAxisR.y);
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.36)'; ctx.lineWidth = 1.4; ctx.setLineDash([6, 4]); ctx.stroke(); ctx.setLineDash([]);
+      drawArrowHead(ctx, pAxisR.x, pAxisR.y, Math.atan2(pAxisR.y - pAxisL.y, pAxisR.x - pAxisL.x), 8, 'rgba(148,163,184,0.7)');
+      ctx.restore();
+
+      // 3D 载流圆环（按前后深度分两段，营造真实立体层次）
+      const segs = 90;
+      const ringPts = [];
+      for (let i = 0; i <= segs; i++) {
+        const a = (i / segs) * Math.PI * 2;
+        ringPts.push(proj3D(Math.cos(a), Math.sin(a), 0));
+      }
+
+      // 后半环
+      ctx.save();
+      for (let i = 0; i < segs; i++) {
+        if ((ringPts[i].depth + ringPts[i + 1].depth) * 0.5 < 0) {
+          ctx.beginPath(); ctx.moveTo(ringPts[i].x, ringPts[i].y); ctx.lineTo(ringPts[i + 1].x, ringPts[i + 1].y);
+          ctx.strokeStyle = 'rgba(245, 158, 11, 0.42)'; ctx.lineWidth = 3.0; ctx.stroke();
+        }
+      }
+      ctx.restore();
+
+      // 计算场点 P 与 dB 扫出的圆锥面轨迹
+      const pO = proj3D(0, 0, 0);
+      const pP = proj3D(0, 0, zP);
+      const rMag = Math.hypot(1, zP);
+      const dBMag = 1.15; // 视觉向量长度
+
+      // 计算任意方位角 a 处的 dl × r 单位方向（即 dB 方向）
+      // 环上点 Q(a) = (cos a, sin a, 0), 切向 dl = (-sin a, cos a, 0) (逆时针看从 +z)
+      // 位矢 r = P - Q = (-cos a, -sin a, zP)
+      // dl × r = (cos a * zP, sin a * zP, sin²a + cos²a) = (zP cos a, zP sin a, 1), 模长 = rMag
+      function getDBTip(a, len = dBMag) {
+        return {
+          x: (zP * Math.cos(a) / rMag) * len,
+          y: (zP * Math.sin(a) / rMag) * len,
+          z: zP + (1 / rMag) * len
+        };
+      }
+
+      // 绘制 dB 绕轴扫出的半透明圆锥底面椭圆 + 母线
+      const conePts = [];
+      for (let i = 0; i <= 48; i++) {
+        const a = (i / 48) * Math.PI * 2;
+        const tip = getDBTip(a);
+        conePts.push(proj3D(tip.x, tip.y, tip.z));
+      }
+      ctx.save();
+      ctx.beginPath();
+      conePts.forEach((pt, idx) => idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y));
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.08)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.34)';
+      ctx.lineWidth = 1.3;
+      ctx.setLineDash([4, 3]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+
+      // 前半环（带流动电流小箭头）
+      ctx.save();
+      for (let i = 0; i < segs; i++) {
+        if ((ringPts[i].depth + ringPts[i + 1].depth) * 0.5 >= 0) {
+          ctx.beginPath(); ctx.moveTo(ringPts[i].x, ringPts[i].y); ctx.lineTo(ringPts[i + 1].x, ringPts[i + 1].y);
+          ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 3.4; ctx.shadowColor = 'rgba(245,158,11,0.5)'; ctx.shadowBlur = 7; ctx.stroke();
+        }
+      }
+      ctx.shadowBlur = 0;
+      ctx.restore();
+
+      // 半径 R 标注线
+      const pRad = proj3D(0, 1, 0);
+      ctx.save();
+      ctx.beginPath(); ctx.moveTo(pO.x, pO.y); ctx.lineTo(pRad.x, pRad.y);
+      ctx.strokeStyle = '#14b8a6'; ctx.lineWidth = 1.8; ctx.setLineDash([4, 3]); ctx.stroke(); ctx.setLineDash([]);
+      ctx.restore();
+
+      // 绘制主电流元 dl (角 phi) 与对称电流元 dl' (角 phi + pi)
+      const pairs = s1.showPair ? [s1.phi, s1.phi + Math.PI] : [s1.phi];
+      const pulse = 0.5 + 0.5 * Math.sin(t * 5.2);
+
+      pairs.forEach((ang, idx) => {
+        const isFirst = idx === 0;
+        const qx = Math.cos(ang), qy = Math.sin(ang);
+        const pQ = proj3D(qx, qy, 0);
+        // 电流元切向终点
+        const dlLen = 0.34;
+        const pDL = proj3D(qx - Math.sin(ang) * dlLen, qy + Math.cos(ang) * dlLen, 0);
+
+        // 位矢 r: Q -> P
+        drawVectorArrow(ctx, pQ.x, pQ.y, pP.x, pP.y, isFirst ? 'rgba(251, 191, 36, 0.85)' : 'rgba(251, 191, 36, 0.52)', 1.8, 7.5, [5, 3], false);
+        // 电流元 dl
+        drawVectorArrow(ctx, pQ.x, pQ.y, pDL.x, pDL.y, '#fde68a', 3.4, 9.5, null, true);
+
+        // 在 P 点绘制 dB 及其正交分解：dBz (青色轴向) 与 dB⊥ (玫瑰红径向)
+        const tip = getDBTip(ang);
+        const pTip = proj3D(tip.x, tip.y, tip.z);
+        const pAx = proj3D(0, 0, tip.z);
+        const pPerp = proj3D(tip.x, tip.y, zP);
+
+        // 原始 dB
+        drawVectorArrow(ctx, pP.x, pP.y, pTip.x, pTip.y, isFirst ? '#7dd3fc' : '#38bdf8', 2.4, 8.5, null, isFirst);
+
+        // 分解辅助线
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255,255,255,0.20)'; ctx.lineWidth = 1; ctx.setLineDash([2, 3]);
+        ctx.beginPath(); ctx.moveTo(pTip.x, pTip.y); ctx.lineTo(pAx.x, pAx.y); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(pTip.x, pTip.y); ctx.lineTo(pPerp.x, pPerp.y); ctx.stroke();
+        ctx.restore();
+
+        // 径向分量 dB⊥（玫瑰红抵消闪烁）
+        if (Math.abs(zP) > 0.06) {
+          const roseCol = s1.showPair ? `rgba(244, 63, 94, ${(0.55 + 0.45 * pulse).toFixed(2)})` : '#fb7185';
+          drawVectorArrow(ctx, pP.x, pP.y, pPerp.x, pPerp.y, roseCol, 2.5, 8, [4, 3], true);
+          labels.push({
+            text: isFirst ? 'dB⊥' : (s1.showPair ? "dB'⊥ (抵消=0)" : "dB'⊥"),
+            x: pPerp.x + (isFirst ? -18 : 24), y: pPerp.y + (isFirst ? -12 : 12),
+            anchorX: pPerp.x, anchorY: pPerp.y, color: '#fda4af', border: '#f43f5e', priority: 8
+          });
+        }
+
+        labels.push({
+          text: isFirst ? 'I dl' : "I dl'",
+          x: pDL.x + (isFirst ? -16 : 16), y: pDL.y - 14, anchorX: pDL.x, anchorY: pDL.y,
+          color: '#fde68a', border: '#f59e0b', priority: 7
+        });
+        labels.push({
+          text: isFirst ? 'dB' : "dB'",
+          x: pTip.x + 14, y: pTip.y - 10, anchorX: pTip.x, anchorY: pTip.y,
+          color: '#bae6fd', priority: 6
+        });
+      });
+
+      // 轴向同向叠加向量 dBz（若双微元显示则画成 2 倍长度高亮）
+      const zStep = (1 / rMag) * dBMag * (s1.showPair ? 1.45 : 1.0);
+      const pBzEnd = proj3D(0, 0, zP + zStep);
+      drawVectorArrow(ctx, pP.x, pP.y, pBzEnd.x, pBzEnd.y, '#06b6d4', 3.6, 10.5, null, true);
+
+      // 原点与场点 P
+      ctx.save();
+      ctx.beginPath(); ctx.arc(pO.x, pO.y, 4, 0, Math.PI * 2); ctx.fillStyle = '#94a3b8'; ctx.fill();
+      ctx.beginPath(); ctx.arc(pP.x, pP.y, 6.5, 0, Math.PI * 2); ctx.fillStyle = 'rgba(56,189,248,0.28)'; ctx.fill();
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.beginPath(); ctx.arc(pP.x, pP.y, 2.6, 0, Math.PI * 2); ctx.fillStyle = '#ffffff'; ctx.fill();
+      ctx.restore();
+
+      labels.push({ text: '半径 R', x: (pO.x + pRad.x) * 0.5 - 18, y: (pO.y + pRad.y) * 0.5, color: '#2dd4bf', priority: 6, noLeader: true });
+      labels.push({ text: `场点 P(z=${zP.toFixed(2)}R)`, x: pP.x - 10, y: pP.y + 26, anchorX: pP.x, anchorY: pP.y, color: '#e0f2fe', border: '#38bdf8', priority: 9, noLeader: true });
+      labels.push({ text: '轴向同向叠加 dBz', x: pBzEnd.x + 16, y: pBzEnd.y - 18, anchorX: pBzEnd.x, anchorY: pBzEnd.y, color: '#38bdf8', border: '#06b6d4', priority: 10 });
+      labels.push({ text: 'dB 绕轴圆锥轨迹', x: conePts[12].x + 28, y: conePts[12].y - 18, anchorX: conePts[12].x, anchorY: conePts[12].y, color: '#7dd3fc', priority: 5 });
+
+      drawSmartLabels(ctx, labels, w, h, { topMin: 52, botMax: h - 14 });
+
+      // 同步 HUD 与右侧卡片徽章
+      const bRatio = 1 / Math.pow(1 + zP * zP, 1.5);
+      const sinTheta = 1 / rMag;
+      document.getElementById('derivLiveHud').textContent = `z/R = ${zP >= 0 ? '+' : ''}${zP.toFixed(2)} · sinθ = ${sinTheta.toFixed(3)} · B_环 = ${bRatio.toFixed(3)} B_圆心`;
+      document.getElementById('badgeStep1').textContent = `z = ${zP.toFixed(2)}R`;
+    }
+
+    /* ---------- 第 2 步：密绕螺线管微元切片叠加（上下联动双区 Canvas） ---------- */
+    function drawDerivStep2(ctx, w, h, t, dt) {
+      const s2 = state.deriv.s2;
+      if (state.deriv.playing && !s2.manualSlice) {
+        s2.zPrimeFrac += dt * 0.24;
+        if (s2.zPrimeFrac > 0.56) s2.zPrimeFrac = -0.48; // 留短暂满积停顿
+        const clamped = Math.min(0.48, s2.zPrimeFrac);
+        const sl = document.getElementById('ctrlS2Slice');
+        const vl = document.getElementById('ctrlS2SliceVal');
+        if (sl) sl.value = clamped;
+        if (vl) vl.textContent = `${clamped.toFixed(2)}L`;
+      }
+
+      const R = 3.0, L = R * s2.aspect;
+      const zP = s2.zPFrac * L;
+      const zSlice = Math.min(0.48, Math.max(-0.48, s2.zPrimeFrac)) * L;
+
+      const splitY = h * 0.62;
+      const spanZ = Math.max(L * 1.95, R * 10);
+      const pxPerCm = Math.min((w * 0.88) / spanZ, (splitY * 0.66) / (R * 3.2));
+      const cx = w * 0.5, cy = splitY * 0.56;
+      const toS = (z, r) => ({ x: cx + z * pxPerCm, y: cy - r * pxPerCm });
+      const rPx = R * pxPerCm;
+      const labels = [];
+
+      // 上区：轴线与螺线管
+      ctx.save();
+      ctx.beginPath(); ctx.moveTo(16, cy); ctx.lineTo(w - 16, cy);
+      ctx.strokeStyle = 'rgba(148,163,184,0.26)'; ctx.setLineDash([6, 4]); ctx.stroke(); ctx.setLineDash([]);
+      drawArrowHead(ctx, w - 14, cy, 0, 7, 'rgba(148,163,184,0.55)');
+      ctx.restore();
+
+      drawSolenoidShell(ctx, L, R, toS, 1, true);
+
+      const pLeft = toS(-L * 0.5, 0);
+      const pSliceC = toS(zSlice, 0);
+      const pSliceTop = toS(zSlice, R);
+      const pP = toS(zP, 0);
+
+      // 已扫描区域高亮
+      ctx.save();
+      ctx.fillStyle = 'rgba(6, 182, 212, 0.14)';
+      ctx.fillRect(pLeft.x, cy - rPx, Math.max(0, pSliceC.x - pLeft.x), rPx * 2);
+
+      // 琥珀金发光切片 dz'
+      const dzPx = Math.max(9, 0.045 * L * pxPerCm);
+      ctx.fillStyle = 'rgba(245, 158, 11, 0.28)';
+      ctx.fillRect(pSliceC.x - dzPx * 0.5, cy - rPx, dzPx, rPx * 2);
+      ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2.4; ctx.shadowColor = '#f59e0b'; ctx.shadowBlur = 10;
+      ctx.strokeRect(pSliceC.x - dzPx * 0.5, cy - rPx, dzPx, rPx * 2);
+      ctx.shadowBlur = 0;
+
+      // 切片上沿 -> 场点 P 连线与夹角 α
+      const alpha = Math.atan2(R, zSlice - zP);
+      ctx.beginPath(); ctx.moveTo(pSliceTop.x, pSliceTop.y); ctx.lineTo(pP.x, pP.y);
+      ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 1.8; ctx.setLineDash([5, 3]); ctx.stroke(); ctx.setLineDash([]);
+
+      const arcR = Math.min(36, Math.max(20, rPx * 0.45));
+      ctx.beginPath(); ctx.moveTo(pP.x, pP.y); ctx.arc(pP.x, pP.y, arcR, 0, -alpha, true); ctx.closePath();
+      ctx.fillStyle = 'rgba(245, 158, 11, 0.22)'; ctx.fill();
+      ctx.beginPath(); ctx.arc(pP.x, pP.y, arcR, 0, -alpha, true); ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 1.6; ctx.stroke();
+
+      // 实时累加总磁场向量 Bz（长度随已累加积分增长）
+      const a1 = Math.atan2(R, -L * 0.5 - zP);
+      const a2 = Math.atan2(R, +L * 0.5 - zP);
+      const accum = 0.5 * (Math.cos(alpha) - Math.cos(a1));
+      const total = 0.5 * (Math.cos(a2) - Math.cos(a1));
+      const vecLen = 14 + 92 * Math.max(0, accum);
+      drawVectorArrow(ctx, pP.x, pP.y, pP.x + vecLen, pP.y, '#38bdf8', 3.4, 10, null, true);
+
+      // 场点 P
+      ctx.beginPath(); ctx.arc(pP.x, pP.y, 7.5, 0, Math.PI * 2); ctx.fillStyle = 'rgba(56,189,248,0.24)'; ctx.fill();
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.beginPath(); ctx.arc(pP.x, pP.y, 2.8, 0, Math.PI * 2); ctx.fillStyle = '#ffffff'; ctx.fill();
+      ctx.restore();
+
+      labels.push({ text: "发光切片 dz' (dI=nI dz')", x: pSliceTop.x, y: pSliceTop.y - 22, anchorX: pSliceTop.x, anchorY: pSliceTop.y, color: '#fde68a', border: '#f59e0b', priority: 9 });
+      labels.push({ text: `α=${(alpha*180/Math.PI).toFixed(0)}°`, x: pP.x + Math.cos(alpha*0.5)*(arcR+20), y: pP.y - Math.sin(alpha*0.5)*(arcR+18), color: '#fbbf24', priority: 7, noLeader: true });
+      labels.push({ text: `累加 B_z = ${accum.toFixed(3)} B₀`, x: pP.x + vecLen + 14, y: pP.y - 22, anchorX: pP.x + vecLen, anchorY: pP.y, color: '#7dd3fc', border: '#38bdf8', priority: 10 });
+      labels.push({ text: `P(z=${s2.zPFrac.toFixed(2)}L)`, x: pP.x, y: pP.y + 22, color: '#e0f2fe', border: 'rgba(56,189,248,0.5)', priority: 8, noLeader: true });
+
+      drawSmartLabels(ctx, labels, w, splitY, { topMin: 50, botMax: splitY - 10 });
+
+      // ---------- 下区：微元贡献密度函数 dBz/dz' 与积分面积填充 ----------
+      const pL = 52, pR = 22, pT = splitY + 26, pB = h - 24;
+      const pw = Math.max(80, w - pL - pR), ph = Math.max(44, pB - pT);
+      const pct = total > 1e-6 ? Math.min(100, (accum / total) * 100) : 100;
+
+      ctx.save();
+      ctx.fillStyle = 'rgba(5, 8, 15, 0.92)';
+      ctx.fillRect(0, splitY, w, h - splitY);
+      ctx.strokeStyle = 'rgba(255,255,255,0.09)';
+      ctx.beginPath(); ctx.moveTo(0, splitY); ctx.lineTo(w, splitY); ctx.stroke();
+
+      ctx.font = '600 11px "Inter", "JetBrains Mono", sans-serif';
+      ctx.fillStyle = '#94a3b8'; ctx.textAlign = 'left';
+      ctx.fillText("微元贡献密度 dB_z / dz' 随切片位置 z' 分布", pL, splitY + 16);
+      ctx.fillStyle = '#fde68a'; ctx.textAlign = 'right';
+      ctx.fillText(`当前已累加 ${accum.toFixed(3)} B₀ / 最终总场强 ${total.toFixed(3)} B₀ (${pct.toFixed(0)}%)`, w - pR, splitY + 16);
+
+      const peak = 0.5 / R;
+      const mapX = (zp) => pL + ((zp + L * 0.5) / L) * pw;
+      const mapY = (val) => pB - (val / (peak * 1.12)) * ph;
+
+      // 填充青蓝色积分面积
+      ctx.beginPath();
+      ctx.moveTo(mapX(-L * 0.5), pB);
+      for (let i = 0; i <= 80; i++) {
+        const zp = -L * 0.5 + ((zSlice + L * 0.5) * i) / 80;
+        const dens = 0.5 * R * R / Math.pow(R * R + (zp - zP) * (zp - zP), 1.5);
+        ctx.lineTo(mapX(zp), mapY(dens));
+      }
+      ctx.lineTo(mapX(zSlice), pB);
+      ctx.closePath();
+      const gradA = ctx.createLinearGradient(0, pT, 0, pB);
+      gradA.addColorStop(0, 'rgba(6, 182, 212, 0.48)');
+      gradA.addColorStop(1, 'rgba(20, 184, 166, 0.08)');
+      ctx.fillStyle = gradA; ctx.fill();
+
+      // 完整曲线轮廓
+      ctx.beginPath();
+      for (let i = 0; i <= 120; i++) {
+        const zp = -L * 0.5 + (L * i) / 120;
+        const dens = 0.5 * R * R / Math.pow(R * R + (zp - zP) * (zp - zP), 1.5);
+        const x = mapX(zp), y = mapY(dens);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.0; ctx.stroke();
+
+      // 扫描游标竖线
+      const xCur = mapX(zSlice);
+      ctx.beginPath(); ctx.moveTo(xCur, pT); ctx.lineTo(xCur, pB);
+      ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 1.8; ctx.stroke();
+
+      // 坐标轴与刻度
+      ctx.strokeStyle = 'rgba(148,163,184,0.38)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(pL, pB); ctx.lineTo(w - pR, pB); ctx.stroke();
+      ctx.fillStyle = '#94a3b8'; ctx.font = '500 10px "JetBrains Mono", monospace'; ctx.textAlign = 'center';
+      ctx.fillText('-L/2', mapX(-L * 0.5), pB + 13);
+      ctx.fillText('0', mapX(0), pB + 13);
+      ctx.fillText('+L/2', mapX(L * 0.5), pB + 13);
+      ctx.restore();
+
+      document.getElementById('derivLiveHud').textContent = `已累加 = ${accum.toFixed(3)} B₀ · 总场强 = ${total.toFixed(3)} B₀`;
+      document.getElementById('badgeStep2').textContent = `已累加 ${pct.toFixed(0)}%`;
+    }
+
+    /* ---------- 第 3 步：几何换元与张角公式（上几何直角三角形 + 下 ½ sinα 积分图） ---------- */
+    function drawDerivStep3(ctx, w, h, t, dt) {
+      const s3 = state.deriv.s3;
+      if (state.deriv.playing) {
+        s3.alphaScanT = (s3.alphaScanT + dt * 0.24) % 1.0;
+      }
+
+      const R = 3.0, L = R * s3.aspect;
+      const zP = s3.zPFrac * L;
+      const a1 = Math.atan2(R, -L * 0.5 - zP); // 左端张角（较大）
+      const a2 = Math.atan2(R, +L * 0.5 - zP); // 右端张角（较小）
+      const aCur = a1 + (a2 - a1) * s3.alphaScanT;
+      const zCur = zP + R / Math.tan(aCur);
+      const dAlpha = 0.09; // 微元张角可视化宽度
+
+      const splitY = h * 0.62;
+      const spanZ = Math.max(L * 1.9, R * 9.8);
+      const pxPerCm = Math.min((w * 0.88) / spanZ, (splitY * 0.66) / (R * 3.1));
+      const cx = w * 0.5, cy = splitY * 0.57;
+      const toS = (z, r) => ({ x: cx + z * pxPerCm, y: cy - r * pxPerCm });
+      const rPx = R * pxPerCm;
+      const labels = [];
+
+      // 上区：轴线与螺线管
+      ctx.save();
+      ctx.beginPath(); ctx.moveTo(16, cy); ctx.lineTo(w - 16, cy);
+      ctx.strokeStyle = 'rgba(148,163,184,0.28)'; ctx.setLineDash([6, 4]); ctx.stroke(); ctx.setLineDash([]);
+      ctx.restore();
+      drawSolenoidShell(ctx, L, R, toS, 1, true);
+
+      const pP = toS(zP, 0);
+      const pLTop = toS(-L * 0.5, R);
+      const pRTop = toS(+L * 0.5, R);
+      const pCurC = toS(zCur, 0);
+      const pCurTop = toS(zCur, R);
+
+      ctx.save();
+      // 高亮直角三角形 (z', R) - (z', 0) - P(z, 0)
+      ctx.beginPath();
+      ctx.moveTo(pP.x, pP.y); ctx.lineTo(pCurC.x, pCurC.y); ctx.lineTo(pCurTop.x, pCurTop.y);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(245, 158, 11, 0.14)'; ctx.fill();
+
+      // 直角三角形三边：对边 R、邻边 z'-z、斜边 r=R/sinα
+      ctx.beginPath(); ctx.moveTo(pCurC.x, pCurC.y); ctx.lineTo(pCurTop.x, pCurTop.y);
+      ctx.strokeStyle = '#14b8a6'; ctx.lineWidth = 2.8; ctx.stroke();
+
+      ctx.beginPath(); ctx.moveTo(pP.x, pP.y); ctx.lineTo(pCurC.x, pCurC.y);
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.8; ctx.stroke();
+
+      ctx.beginPath(); ctx.moveTo(pP.x, pP.y); ctx.lineTo(pCurTop.x, pCurTop.y);
+      ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2.8; ctx.shadowColor = '#f59e0b'; ctx.shadowBlur = 9; ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      // 左右两端边界射线 (α1, α2)
+      ctx.setLineDash([5, 4]); ctx.lineWidth = 1.5;
+      ctx.strokeStyle = '#38bdf8'; ctx.beginPath(); ctx.moveTo(pP.x, pP.y); ctx.lineTo(pLTop.x, pLTop.y); ctx.stroke();
+      ctx.strokeStyle = '#14b8a6'; ctx.beginPath(); ctx.moveTo(pP.x, pP.y); ctx.lineTo(pRTop.x, pRTop.y); ctx.stroke();
+      ctx.setLineDash([]);
+
+      // 直角符号
+      const sgn = pP.x >= pCurC.x ? 1 : -1;
+      const sq = 10;
+      ctx.beginPath();
+      ctx.moveTo(pCurC.x + sgn * sq, cy); ctx.lineTo(pCurC.x + sgn * sq, cy - sq); ctx.lineTo(pCurC.x, cy - sq);
+      ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1.3; ctx.stroke();
+
+      // 半透明张角扇形：α2 (青绿), α1 (天蓝), 微元 dα (琥珀亮扇)
+      const rArc2 = Math.min(34, Math.max(20, rPx * 0.40));
+      const rArc1 = rArc2 + 15;
+      const rArcD = rArc1 + 14;
+
+      ctx.beginPath(); ctx.moveTo(pP.x, pP.y); ctx.arc(pP.x, pP.y, rArc1, 0, -a1, true); ctx.closePath();
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.14)'; ctx.fill();
+      ctx.beginPath(); ctx.arc(pP.x, pP.y, rArc1, 0, -a1, true); ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.6; ctx.stroke();
+
+      ctx.beginPath(); ctx.moveTo(pP.x, pP.y); ctx.arc(pP.x, pP.y, rArc2, 0, -a2, true); ctx.closePath();
+      ctx.fillStyle = 'rgba(20, 184, 166, 0.22)'; ctx.fill();
+      ctx.beginPath(); ctx.arc(pP.x, pP.y, rArc2, 0, -a2, true); ctx.strokeStyle = '#14b8a6'; ctx.lineWidth = 1.8; ctx.stroke();
+
+      // 微元张角 dα 扇形
+      const aEnd = Math.max(a2, aCur - dAlpha);
+      ctx.beginPath(); ctx.moveTo(pP.x, pP.y); ctx.arc(pP.x, pP.y, rArcD, -aCur, -aEnd, false); ctx.closePath();
+      ctx.fillStyle = 'rgba(245, 158, 11, 0.42)'; ctx.fill();
+      ctx.beginPath(); ctx.arc(pP.x, pP.y, rArcD, -aCur, -aEnd, false); ctx.strokeStyle = '#fde68a'; ctx.lineWidth = 2.2; ctx.stroke();
+
+      // 场点 P
+      ctx.beginPath(); ctx.arc(pP.x, pP.y, 6.5, 0, Math.PI * 2); ctx.fillStyle = '#38bdf8'; ctx.fill();
+      ctx.beginPath(); ctx.arc(pP.x, pP.y, 2.6, 0, Math.PI * 2); ctx.fillStyle = '#ffffff'; ctx.fill();
+      ctx.restore();
+
+      const a1Deg = (a1 * 180 / Math.PI).toFixed(1);
+      const a2Deg = (a2 * 180 / Math.PI).toFixed(1);
+      const midA = (aCur + aEnd) * 0.5;
+      labels.push({ text: 'R', x: pCurC.x + (sgn > 0 ? -16 : 16), y: (cy + pCurTop.y) * 0.5, color: '#2dd4bf', priority: 7, noLeader: true });
+      labels.push({ text: "z'−z = R cotα", x: (pP.x + pCurC.x) * 0.5, y: cy + 20, color: '#7dd3fc', priority: 8, noLeader: true });
+      labels.push({ text: 'r = R/sinα', x: (pP.x + pCurTop.x) * 0.5 - 12, y: (pP.y + pCurTop.y) * 0.5 - 16, anchorX: (pP.x + pCurTop.x) * 0.5, anchorY: (pP.y + pCurTop.y) * 0.5, color: '#fbbf24', priority: 9 });
+      labels.push({ text: `α₁=${a1Deg}°`, x: pLTop.x + 12, y: pLTop.y - 18, color: '#7dd3fc', border: '#38bdf8', priority: 7, noLeader: true });
+      labels.push({ text: `α₂=${a2Deg}°`, x: pRTop.x - 10, y: pRTop.y - 18, color: '#5eead4', border: '#14b8a6', priority: 7, noLeader: true });
+      labels.push({ text: 'dα', x: pP.x + Math.cos(midA) * (rArcD + 16), y: pP.y - Math.sin(midA) * (rArcD + 16), color: '#fde68a', priority: 6, noLeader: true });
+
+      drawSmartLabels(ctx, labels, w, splitY, { topMin: 50, botMax: splitY - 10 });
+
+      // ---------- 下区：被积函数 f(α) = ½ sinα 面积积分图 ----------
+      const pL = 52, pR = 22, pT = splitY + 26, pB = h - 24;
+      const pw = Math.max(80, w - pL - pR), ph = Math.max(44, pB - pT);
+      const mapX = (a) => pL + (a / Math.PI) * pw;
+      const mapY = (val) => pB - (val / 0.56) * ph;
+      const bzRatio = 0.5 * (Math.cos(a2) - Math.cos(a1));
+
+      ctx.save();
+      ctx.fillStyle = 'rgba(5, 8, 15, 0.92)';
+      ctx.fillRect(0, splitY, w, h - splitY);
+      ctx.strokeStyle = 'rgba(255,255,255,0.09)';
+      ctx.beginPath(); ctx.moveTo(0, splitY); ctx.lineTo(w, splitY); ctx.stroke();
+
+      ctx.font = '600 11px "Inter", "JetBrains Mono", sans-serif';
+      ctx.fillStyle = '#94a3b8'; ctx.textAlign = 'left';
+      ctx.fillText('换元后被积函数 ½ sinα（积分区间 α₂ → α₁）', pL, splitY + 16);
+      ctx.fillStyle = '#5eead4'; ctx.textAlign = 'right';
+      ctx.fillText(`½(cosα₂ − cosα₁) = ½(${Math.cos(a2).toFixed(3)} − (${Math.cos(a1).toFixed(3)})) = ${bzRatio.toFixed(3)} B₀`, w - pR, splitY + 16);
+
+      // 填充从 α2 到 α1 的总积分面积（青绿半透明）
+      ctx.beginPath();
+      ctx.moveTo(mapX(a2), pB);
+      for (let i = 0; i <= 70; i++) {
+        const a = a2 + ((a1 - a2) * i) / 70;
+        ctx.lineTo(mapX(a), mapY(0.5 * Math.sin(a)));
+      }
+      ctx.lineTo(mapX(a1), pB);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(20, 184, 166, 0.30)'; ctx.fill();
+
+      // 高亮当前微元窄条 dα
+      const xS1 = mapX(aEnd), xS2 = mapX(aCur);
+      ctx.fillStyle = 'rgba(245, 158, 11, 0.58)';
+      ctx.fillRect(xS1, mapY(0.5 * Math.sin(midA)), Math.max(3, xS2 - xS1), pB - mapY(0.5 * Math.sin(midA)));
+
+      // 完整 ½ sinα 曲线 (0 -> π)
+      ctx.beginPath();
+      for (let i = 0; i <= 100; i++) {
+        const a = (Math.PI * i) / 100;
+        const x = mapX(a), y = mapY(0.5 * Math.sin(a));
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.0; ctx.stroke();
+
+      // α2, α1 竖直虚线边界
+      ctx.setLineDash([3, 3]); ctx.lineWidth = 1.4;
+      ctx.strokeStyle = '#14b8a6'; ctx.beginPath(); ctx.moveTo(mapX(a2), pT); ctx.lineTo(mapX(a2), pB); ctx.stroke();
+      ctx.strokeStyle = '#38bdf8'; ctx.beginPath(); ctx.moveTo(mapX(a1), pT); ctx.lineTo(mapX(a1), pB); ctx.stroke();
+      ctx.setLineDash([]);
+
+      // 坐标轴
+      ctx.strokeStyle = 'rgba(148,163,184,0.38)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(pL, pB); ctx.lineTo(w - pR, pB); ctx.stroke();
+      ctx.fillStyle = '#94a3b8'; ctx.font = '500 10px "JetBrains Mono", monospace'; ctx.textAlign = 'center';
+      ctx.fillText('0°', mapX(0), pB + 13);
+      ctx.fillText('90° (½)', mapX(Math.PI * 0.5), pB + 13);
+      ctx.fillText('180°', mapX(Math.PI), pB + 13);
+      ctx.fillStyle = '#5eead4'; ctx.fillText('α₂', mapX(a2), pT - 3);
+      ctx.fillStyle = '#7dd3fc'; ctx.fillText('α₁', mapX(a1), pT - 3);
+      ctx.restore();
+
+      document.getElementById('derivLiveHud').textContent = `α₁=${a1Deg}° · α₂=${a2Deg}° · cosα₂−cosα₁=${(Math.cos(a2)-Math.cos(a1)).toFixed(3)} · B_z=${bzRatio.toFixed(3)}B₀`;
+      document.getElementById('badgeStep3').textContent = `α₁=${a1Deg}° α₂=${a2Deg}°`;
+    }
+
+    /* ---------- 第 4 步：有限长 -> 无限长拉伸动画与“端口减半”定律 ---------- */
+    function drawDerivStep4(ctx, w, h, t, dt) {
+      const s4 = state.deriv.s4;
+      if (state.deriv.playing && !s4.manualStretch) {
+        s4.aspect += s4.stretchDir * dt * 2.6;
+        if (s4.aspect >= 20) { s4.aspect = 20; s4.stretchDir = -1; }
+        else if (s4.aspect <= 1.6) { s4.aspect = 1.6; s4.stretchDir = 1; }
+        const sl = document.getElementById('ctrlS4AR');
+        const vl = document.getElementById('ctrlS4ARVal');
+        if (sl) sl.value = s4.aspect;
+        if (vl) vl.textContent = s4.aspect.toFixed(1);
+      }
+
+      const R = 3.0, L = R * s4.aspect;
+      const splitY = h * 0.56;
+      // 保持半径视觉尺度相对稳定，让用户强烈感受到螺线管“被不断拉长”
+      const pxPerCm = Math.min((w * 0.78) / (R * 22.5), (splitY * 0.56) / (R * 3.4));
+      const cx = w * 0.5, cy = splitY * 0.56;
+      const toS = (z, r) => ({ x: cx + z * pxPerCm, y: cy - r * pxPerCm });
+      const labels = [];
+
+      // 上区：动态拉伸螺线管 + 缓存 RK4 磁感线 + 中心与右端口视角连线
+      const lKey4 = L.toFixed(2);
+      if (s4.linesKey !== lKey4) {
+        s4.linesKey = lKey4;
+        s4.lines = traceSolenoidFieldLines(L, R, [0, 0.45, -0.45, 0.80, -0.80]);
+      }
+      drawTracedLinesWithFlow(ctx, s4.lines, toS, t, 1, R, L, { alphaScale: 0.62, viewW: w, viewH: splitY, colorByReturn: true });
+      drawSolenoidShell(ctx, L, R, toS, 1, true);
+
+      const pC = toS(0, 0), pEnd = toS(L * 0.5, 0);
+      const pLT = toS(-L * 0.5, R), pRT = toS(L * 0.5, R);
+
+      ctx.save();
+      // 中心点视角连线
+      ctx.setLineDash([4, 3]); ctx.lineWidth = 1.4;
+      ctx.strokeStyle = '#38bdf8';
+      ctx.beginPath(); ctx.moveTo(pC.x, pC.y); ctx.lineTo(pLT.x, pLT.y); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(pC.x, pC.y); ctx.lineTo(pRT.x, pRT.y); ctx.stroke();
+      // 右端口垂直角 α2 = 90°
+      ctx.strokeStyle = '#fbbf24'; ctx.setLineDash([]); ctx.lineWidth = 2.0;
+      ctx.beginPath(); ctx.moveTo(pEnd.x, pEnd.y); ctx.lineTo(pRT.x, pRT.y); ctx.stroke();
+      ctx.setLineDash([4, 3]); ctx.strokeStyle = 'rgba(251,191,36,0.75)';
+      ctx.beginPath(); ctx.moveTo(pEnd.x, pEnd.y); ctx.lineTo(pLT.x, pLT.y); ctx.stroke();
+      ctx.setLineDash([]);
+
+      // 标出中心点与端口点
+      ctx.beginPath(); ctx.arc(pC.x, pC.y, 5.5, 0, Math.PI * 2); ctx.fillStyle = '#38bdf8'; ctx.fill();
+      ctx.beginPath(); ctx.arc(pEnd.x, pEnd.y, 5.5, 0, Math.PI * 2); ctx.fillStyle = '#fbbf24'; ctx.fill();
+      ctx.restore();
+
+      const bCenter = evalAxisAnalytic(0, L, R);
+      const bEnd = evalAxisAnalytic(L * 0.5, L, R);
+      labels.push({ text: `中心 B(0)=${(bCenter*100).toFixed(1)}%B₀`, x: pC.x, y: pC.y - 24, anchorX: pC.x, anchorY: pC.y, color: '#7dd3fc', border: '#38bdf8', priority: 9 });
+      labels.push({ text: `端口 α₂=90° · B=${(bEnd*100).toFixed(1)}%B₀`, x: pEnd.x + 20, y: pEnd.y + 24, anchorX: pEnd.x, anchorY: pEnd.y, color: '#fde68a', border: '#f59e0b', priority: 10 });
+      drawSmartLabels(ctx, labels, w, splitY, { topMin: 50, botMax: splitY - 8 });
+
+      // ---------- 下区：实时精确轴向分布曲线 Bz(z)/B0 ----------
+      const pL = 52, pR = 24, pT = splitY + 24, pB = h - 24;
+      const pw = Math.max(80, w - pL - pR), ph = Math.max(54, pB - pT);
+      const zSpan = Math.max(L * 0.85, R * 5.2);
+      const toX = (z) => pL + ((z + zSpan) / (2 * zSpan)) * pw;
+      const toY = (v) => pB - (v / 1.15) * ph;
+
+      ctx.save();
+      ctx.fillStyle = 'rgba(5, 8, 15, 0.94)';
+      ctx.fillRect(0, splitY, w, h - splitY);
+      ctx.strokeStyle = 'rgba(255,255,255,0.09)';
+      ctx.beginPath(); ctx.moveTo(0, splitY); ctx.lineTo(w, splitY); ctx.stroke();
+
+      // 螺线管区间底色
+      const xL = toX(-L * 0.5), xR = toX(+L * 0.5);
+      ctx.fillStyle = 'rgba(6, 182, 212, 0.08)';
+      ctx.fillRect(xL, pT, xR - xL, ph);
+
+      // 1.00 B0 与 0.50 B0 虚线基准
+      [1.0, 0.5, 0.0].forEach(yv => {
+        const y = toY(yv);
+        ctx.beginPath(); ctx.moveTo(pL, y); ctx.lineTo(w - pR, y);
+        ctx.strokeStyle = yv === 0.5 ? 'rgba(245, 158, 11, 0.52)' : (yv === 1.0 ? 'rgba(56, 189, 248, 0.32)' : 'rgba(148,163,184,0.38)');
+        ctx.setLineDash(yv === 0 ? [] : [5, 4]); ctx.stroke(); ctx.setLineDash([]);
+        ctx.fillStyle = yv === 0.5 ? '#fbbf24' : '#94a3b8';
+        ctx.font = '600 10px "JetBrains Mono", monospace'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+        ctx.fillText(yv === 0.5 ? '0.5 B₀' : (yv === 1.0 ? '1.0 B₀' : '0'), pL - 6, y);
+      });
+
+      // 精确曲线
+      ctx.beginPath();
+      for (let i = 0; i <= 160; i++) {
+        const z = -zSpan + (2 * zSpan * i) / 160;
+        const val = evalAxisAnalytic(z, L, R);
+        const x = toX(z), y = toY(val);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.4; ctx.shadowColor = 'rgba(56,189,248,0.45)'; ctx.shadowBlur = 6; ctx.stroke(); ctx.shadowBlur = 0;
+
+      // 高亮端口减半点 & 中心点
+      const ptC = { x: toX(0), y: toY(bCenter) };
+      const ptR = { x: xR, y: toY(bEnd) };
+      const ptL = { x: xL, y: toY(bEnd) };
+      [ptL, ptR].forEach(pt => {
+        ctx.beginPath(); ctx.arc(pt.x, pt.y, 5.5, 0, Math.PI * 2); ctx.fillStyle = '#f59e0b'; ctx.fill();
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.4; ctx.stroke();
+      });
+      ctx.beginPath(); ctx.arc(ptC.x, ptC.y, 5.5, 0, Math.PI * 2); ctx.fillStyle = '#38bdf8'; ctx.fill();
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.4; ctx.stroke();
+
+      // 标注
+      ctx.font = '600 10.5px "Inter", "JetBrains Mono", sans-serif';
+      ctx.fillStyle = '#fde68a'; ctx.textAlign = 'left';
+      ctx.fillText(`端口减半定律：B(±L/2) = ${(bEnd).toFixed(3)} B₀ → 0.500 B₀`, pL + 4, splitY + 14);
+      ctx.fillStyle = '#94a3b8'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+      ctx.fillText('-L/2', xL, pB + 6);
+      ctx.fillText('0 (中心)', ptC.x, pB + 6);
+      ctx.fillText('+L/2', xR, pB + 6);
+      ctx.restore();
+
+      document.getElementById('derivLiveHud').textContent = `L/R = ${s4.aspect.toFixed(1)} · 中心=${(bCenter*100).toFixed(1)}%B₀ · 端口=${(bEnd*100).toFixed(1)}%B₀`;
+      document.getElementById('badgeStep4').textContent = `L/R = ${s4.aspect.toFixed(1)}`;
+    }
+
+    /* ---------- 第 5 步：安培环路定理（3 类环路 + 发光积分探针 + 真实四边数值柱状验证） ---------- */
+    function drawDerivStep5(ctx, w, h, t, dt) {
+      const s5 = state.deriv.s5;
+      if (state.deriv.playing) s5.probeT = (s5.probeT + dt * 0.58) % 4.0;
+
+      const R = 3.0;
+      const L = s5.finiteMode ? R * s5.aspect : R * 26;
+      const splitY = h * 0.72;
+      const spanZ = s5.finiteMode ? Math.max(L * 1.9, R * 9.5) : R * 11.5;
+      const pxPerCm = Math.min((w * 0.88) / spanZ, (splitY * 0.72) / (R * 5.6));
+      const cx = w * 0.5, cy = splitY * 0.56;
+      const toS = (z, r) => ({ x: cx + z * pxPerCm, y: cy - r * pxPerCm });
+      const labels = [];
+
+      // 绘制背景磁场矢量箭头
+      ctx.save();
+      const cols = 17, rows = 11;
+      for (let iy = 0; iy < rows; iy++) {
+        const r = ((iy + 0.5) / rows * 2 - 1) * (splitY * 0.45 / pxPerCm);
+        for (let ix = 0; ix < cols; ix++) {
+          const z = ((ix + 0.5) / cols * 2 - 1) * (w * 0.45 / pxPerCm);
+          if (Math.abs(z) <= L * 0.52 && Math.abs(Math.abs(r) - R) < R * 0.16) continue;
+          let bz, br;
+          if (!s5.finiteMode) {
+            bz = Math.abs(r) < R ? 1.0 : 0.0;
+            br = 0.0;
+          } else {
+            const f = evalExactSolenoidNorm(z, r, L, R);
+            bz = f.bz; br = f.br;
+          }
+          const mag = Math.hypot(bz, br);
+          if (mag < 0.008) continue;
+          const sc = toS(z, r);
+          const ang = Math.atan2(-br, bz);
+          const lenPx = 7 + 12 * Math.min(1, Math.pow(mag, 0.55));
+          const isRev = Math.abs(r) > R && bz < -0.005;
+          const col = isRev ? 'rgba(244,63,94,0.58)' : 'rgba(56,189,248,0.42)';
+          drawVectorArrow(ctx, sc.x - Math.cos(ang) * lenPx * 0.4, sc.y - Math.sin(ang) * lenPx * 0.4,
+            sc.x + Math.cos(ang) * lenPx * 0.6, sc.y + Math.sin(ang) * lenPx * 0.6, col, 1.3, 4.8);
+        }
+      }
+      ctx.restore();
+
+      // 确定矩形环路四个顶点 a(z1, r1) -> b(z2, r1) -> c(z2, r2) -> d(z1, r2) (CCW)
+      const halfW = Math.min(s5.widthR * 0.5 * R, s5.finiteMode ? L * 0.36 : R * 2.2);
+      const z1 = -halfW, z2 = +halfW;
+      let r1, r2, iEncNorm;
+      if (s5.loopType === 'outer') {
+        r1 = 1.18 * R; r2 = Math.max(1.45, s5.rOutR) * R; iEncNorm = 0;
+      } else if (s5.loopType === 'inner') {
+        r1 = 0.12 * R; r2 = 0.72 * R; iEncNorm = 0;
+      } else {
+        r1 = 0.18 * R; r2 = s5.rOutR * R; iEncNorm = (z2 - z1) / R; // 归一化单位为 B0·R
+      }
+
+      // 绘制螺线管（跨壁环路时点亮套住的上排导线）
+      drawSolenoidShell(ctx, L, R, toS, 1, true, s5.loopType === 'wall' ? [z1, z2] : null);
+
+      // 计算或读取四边真实数值线积分（以 B0·R 为无量纲单位）
+      const key = `${s5.loopType}_${s5.finiteMode}_${s5.aspect}_${z1.toFixed(2)}_${z2.toFixed(2)}_${r1.toFixed(2)}_${r2.toFixed(2)}`;
+      if (s5.cacheKey !== key) {
+        let ab, bc, cd, da;
+        if (!s5.finiteMode) {
+          const wNorm = (z2 - z1) / R;
+          if (s5.loopType === 'outer') { ab = 0; bc = 0; cd = 0; da = 0; }
+          else if (s5.loopType === 'inner') { ab = wNorm; bc = 0; cd = -wNorm; da = 0; }
+          else { ab = wNorm; bc = 0; cd = 0; da = 0; }
+        } else {
+          ab = integrateSegmentNorm(z1, r1, z2, r1, L, R, 48) / R;
+          bc = integrateSegmentNorm(z2, r1, z2, r2, L, R, 52) / R;
+          cd = integrateSegmentNorm(z2, r2, z1, r2, L, R, 48) / R;
+          da = integrateSegmentNorm(z1, r2, z1, r1, L, R, 52) / R;
+        }
+        s5.integrals = { ab, bc, cd, da, total: ab + bc + cd + da, iEnc: iEncNorm };
+        s5.cacheKey = key;
+      }
+
+      const pa = toS(z1, r1), pb = toS(z2, r1), pc = toS(z2, r2), pd = toS(z1, r2);
+      const segsLoop = [
+        { p1: pa, p2: pb, name: 'ab', col: '#38bdf8', val: s5.integrals.ab },
+        { p1: pb, p2: pc, name: 'bc', col: '#f59e0b', val: s5.integrals.bc },
+        { p1: pc, p2: pd, name: 'cd', col: '#f43f5e', val: s5.integrals.cd },
+        { p1: pd, p2: pa, name: 'da', col: '#f59e0b', val: s5.integrals.da }
+      ];
+      const activeIdx = Math.floor(s5.probeT) % 4;
+      const frac = s5.probeT - Math.floor(s5.probeT);
+
+      ctx.save();
+      // 环路内部半透明绿底
+      ctx.fillStyle = 'rgba(16, 185, 129, 0.11)';
+      ctx.fillRect(pd.x, pd.y, pb.x - pd.x, pa.y - pd.y);
+
+      segsLoop.forEach((sg, idx) => {
+        const isAct = idx === activeIdx;
+        ctx.beginPath(); ctx.moveTo(sg.p1.x, sg.p1.y); ctx.lineTo(sg.p2.x, sg.p2.y);
+        ctx.strokeStyle = isAct ? sg.col : 'rgba(16, 185, 129, 0.72)';
+        ctx.lineWidth = isAct ? 3.8 : 2.2;
+        if (isAct) { ctx.shadowColor = sg.col; ctx.shadowBlur = 12; }
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+
+        // 边中点方向小箭头
+        const mx = (sg.p1.x + sg.p2.x) * 0.5, my = (sg.p1.y + sg.p2.y) * 0.5;
+        drawArrowHead(ctx, mx, my, Math.atan2(sg.p2.y - sg.p1.y, sg.p2.x - sg.p1.x), 7.5, isAct ? sg.col : '#34d399');
+      });
+
+      // 发光积分探针粒子
+      const curSg = segsLoop[activeIdx];
+      const px = curSg.p1.x + (curSg.p2.x - curSg.p1.x) * frac;
+      const py = curSg.p1.y + (curSg.p2.y - curSg.p1.y) * frac;
+      ctx.beginPath(); ctx.arc(px, py, 8.5, 0, Math.PI * 2); ctx.fillStyle = 'rgba(255,255,255,0.25)'; ctx.fill();
+      ctx.beginPath(); ctx.arc(px, py, 4.2, 0, Math.PI * 2); ctx.fillStyle = '#ffffff'; ctx.shadowColor = curSg.col; ctx.shadowBlur = 12; ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.restore();
+
+      labels.push({ text: 'a', x: pa.x - 14, y: pa.y + 12, color: '#a7f3d0', priority: 7, noLeader: true });
+      labels.push({ text: 'b', x: pb.x + 14, y: pb.y + 12, color: '#a7f3d0', priority: 7, noLeader: true });
+      labels.push({ text: 'c', x: pc.x + 14, y: pc.y - 12, color: '#a7f3d0', priority: 7, noLeader: true });
+      labels.push({ text: 'd', x: pd.x - 14, y: pd.y - 12, color: '#a7f3d0', priority: 7, noLeader: true });
+      labels.push({
+        text: `正积分 ${curSg.name} 边 = ${curSg.val >= 0 ? '+' : ''}${curSg.val.toFixed(3)} B₀R`,
+        x: px + 14, y: py - 24, anchorX: px, anchorY: py, color: curSg.col, border: curSg.col, priority: 10
+      });
+      if (s5.loopType === 'wall') {
+        labels.push({ text: '穿过导线 I_穿 = nℓI', x: cx, y: toS(0, R).y - 20, color: '#fde68a', border: '#f59e0b', priority: 9, noLeader: true });
+      }
+      drawSmartLabels(ctx, labels, w, splitY, { topMin: 50, botMax: splitY - 8 });
+
+      // ---------- 下区：四边线积分实时柱状指示条 + 左右严格相等验证 ----------
+      ctx.save();
+      ctx.fillStyle = 'rgba(5, 8, 15, 0.94)';
+      ctx.fillRect(0, splitY, w, h - splitY);
+      ctx.strokeStyle = 'rgba(255,255,255,0.09)';
+      ctx.beginPath(); ctx.moveTo(0, splitY); ctx.lineTo(w, splitY); ctx.stroke();
+
+      const ig = s5.integrals;
+      const barTop = splitY + 30;
+      const barH = Math.max(32, h - barTop - 26);
+      const maxScale = Math.max(1.2, Math.abs(ig.ab), Math.abs(ig.cd), Math.abs(ig.total), Math.abs(ig.iEnc), 2.0);
+      const items = [
+        { lbl: '∫_ab (底边)', val: ig.ab, col: '#38bdf8' },
+        { lbl: '∫_bc (右边)', val: ig.bc, col: '#f59e0b' },
+        { lbl: '∫_cd (顶边)', val: ig.cd, col: '#f43f5e' },
+        { lbl: '∫_da (左边)', val: ig.da, col: '#f59e0b' },
+        { lbl: '∮ 总环流', val: ig.total, col: '#10b981' },
+        { lbl: 'μ₀ΣI_穿', val: ig.iEnc, col: '#fde68a' }
+      ];
+
+      ctx.font = '600 11px "Inter", "JetBrains Mono", sans-serif';
+      ctx.fillStyle = '#94a3b8'; ctx.textAlign = 'left';
+      const modeName = s5.finiteMode ? `真实有限长 (L/R=${s5.aspect.toFixed(1)})` : '理想无限长';
+      ctx.fillText(`四边数值线积分实时检验 [${modeName}] · 单位: B₀R`, 18, splitY + 17);
+
+      const padX = 20;
+      const slotW = (w - padX * 2) / items.length;
+      const zeroY = barTop + barH * 0.62;
+      ctx.strokeStyle = 'rgba(148,163,184,0.32)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(padX, zeroY); ctx.lineTo(w - padX, zeroY); ctx.stroke();
+
+      items.forEach((it, idx) => {
+        const bx = padX + idx * slotW + slotW * 0.22;
+        const bw = slotW * 0.56;
+        const hPx = (it.val / maxScale) * (barH * 0.56);
+        const isAct = idx === activeIdx;
+
+        ctx.fillStyle = it.col;
+        ctx.globalAlpha = isAct || idx >= 4 ? 0.92 : 0.65;
+        if (hPx >= 0) ctx.fillRect(bx, zeroY - Math.max(2, hPx), bw, Math.max(2, hPx));
+        else ctx.fillRect(bx, zeroY, bw, Math.max(2, -hPx));
+        ctx.globalAlpha = 1;
+
+        ctx.font = '600 10.5px "JetBrains Mono", monospace';
+        ctx.fillStyle = it.col; ctx.textAlign = 'center';
+        const valY = hPx >= 0 ? zeroY - Math.max(4, hPx) - 7 : zeroY + Math.max(4, -hPx) + 11;
+        ctx.fillText(`${it.val >= 0 ? '+' : ''}${it.val.toFixed(2)}`, bx + bw * 0.5, valY);
+
+        ctx.font = '500 10px "Inter", sans-serif';
+        ctx.fillStyle = isAct ? '#ffffff' : '#94a3b8';
+        ctx.fillText(it.lbl, bx + bw * 0.5, h - 10);
+      });
+      ctx.restore();
+
+      const loopMap = { outer: '环路① 纯外部', inner: '环路② 纯内部', wall: '环路③ 跨管壁' };
+      document.getElementById('badgeStep5').textContent = loopMap[s5.loopType];
+      document.getElementById('s5ValLHS').textContent = `${ig.total >= 0 ? '+' : ''}${ig.total.toFixed(3)}`;
+      document.getElementById('s5ValRHS').textContent = `${ig.iEnc >= 0 ? '+' : ''}${ig.iEnc.toFixed(3)}`;
+      document.getElementById('derivLiveHud').textContent = `${loopMap[s5.loopType]} · ∮B·dl = ${ig.total.toFixed(3)} · μ₀ΣI = ${ig.iEnc.toFixed(3)}`;
+    }
+
+    /* ---------- 第 6 步：真实有限长外部反向回流（cel 精确解）+ 管壁精确跃变剖面 ---------- */
+    function drawDerivStep6(ctx, w, h, t, dt) {
+      const s6 = state.deriv.s6;
+      const R = 3.0, L = R * s6.aspect;
+      const zSlice = s6.sliceZFrac * L;
+      const splitY = h * 0.56;
+
+      // 上区：全空间精确磁感线（内部青色正向 + 外部玫瑰红反向回流）+ 中截面磁通高亮
+      const spanZ = Math.max(L * 1.95, R * 10.2);
+      const spanR = Math.max(R * 6.0, L * 0.52);
+      const pxPerCm = Math.min((w * 0.90) / spanZ, (splitY * 0.84) / spanR);
+      const cx = w * 0.5, cy = splitY * 0.54;
+      const toS = (z, r) => ({ x: cx + z * pxPerCm, y: cy - r * pxPerCm });
+
+      const lKey = `${L.toFixed(2)}_${R.toFixed(2)}`;
+      if (s6.linesKey !== lKey) {
+        s6.linesKey = lKey;
+        s6.lines = traceSolenoidFieldLines(L, R, [0, 0.28, -0.28, 0.56, -0.56, 0.78, -0.78, 0.92, -0.92]);
+      }
+
+      drawTracedLinesWithFlow(ctx, s6.lines, toS, t, 1, R, L, { colorByReturn: true, viewW: w, viewH: splitY });
+      drawSolenoidShell(ctx, L, R, toS, 1, true);
+
+      // 绘制径向观察截面竖线 z = zSlice
+      const scTop = toS(zSlice, 3.2 * R), scWallP = toS(zSlice, R), scWallM = toS(zSlice, -R), scBot = toS(zSlice, -3.2 * R);
+      ctx.save();
+      // 管内正向磁通区域高亮（青色）
+      ctx.beginPath(); ctx.moveTo(scWallP.x, scWallP.y); ctx.lineTo(scWallM.x, scWallM.y);
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3.2; ctx.stroke();
+      // 管外反向回流磁通区域高亮（玫瑰红虚线）
+      ctx.setLineDash([5, 3]); ctx.strokeStyle = '#f43f5e'; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(scTop.x, Math.max(42, scTop.y)); ctx.lineTo(scWallP.x, scWallP.y); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(scWallM.x, scWallM.y); ctx.lineTo(scBot.x, Math.min(splitY - 8, scBot.y)); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+
+      const labels = [
+        { text: '内部正向磁通 Φ_内 (青色密集)', x: scWallP.x + 12, y: cy, color: '#7dd3fc', border: '#38bdf8', priority: 9, noLeader: true },
+        { text: '外部反向回流 |Φ_外| ≡ Φ_内 (玫瑰红稀疏)', x: scWallP.x + 12, y: Math.max(58, scWallP.y - 34), color: '#fda4af', border: '#f43f5e', priority: 10, noLeader: true }
+      ];
+      drawSmartLabels(ctx, labels, w, splitY, { topMin: 48, botMax: splitY - 8 });
+
+      // ---------- 下区：径向剖面 Bz(r)/B0 (r: 0 -> 3.5R) + 管壁跃变 ΔBz = B0 双箭头 ----------
+      const rKey = `${L.toFixed(2)}_${zSlice.toFixed(2)}`;
+      if (s6.radialKey !== rKey) {
+        const pts = [];
+        for (let i = 0; i <= 140; i++) {
+          const rf = (3.5 * i) / 140;
+          if (Math.abs(rf - 1.0) < 0.008) continue;
+          pts.push({ rf, bz: evalExactSolenoidNorm(zSlice, rf * R, L, R).bz });
+        }
+        const bInW = evalExactSolenoidNorm(zSlice, 0.999 * R, L, R).bz;
+        const bOutW = evalExactSolenoidNorm(zSlice, 1.001 * R, L, R).bz;
+        s6.radialPts = { pts, bInW, bOutW };
+        s6.radialKey = rKey;
+      }
+
+      const { pts, bInW, bOutW } = s6.radialPts;
+      const inTube = Math.abs(zSlice) <= L * 0.5;
+      const pL = 52, pR = 24, pT = splitY + 26, pB = h - 24;
+      const pw = Math.max(80, w - pL - pR), ph = Math.max(54, pB - pT);
+      const yMin = -0.35, yMax = 1.15;
+      const toX = (rf) => pL + (rf / 3.5) * pw;
+      const toY = (val) => pT + ((yMax - val) / (yMax - yMin)) * ph;
+
+      ctx.save();
+      ctx.fillStyle = 'rgba(5, 8, 15, 0.94)';
+      ctx.fillRect(0, splitY, w, h - splitY);
+      ctx.strokeStyle = 'rgba(255,255,255,0.09)';
+      ctx.beginPath(); ctx.moveTo(0, splitY); ctx.lineTo(w, splitY); ctx.stroke();
+
+      // 管内区底色与管外负值区高亮
+      const xWall = toX(1.0);
+      ctx.fillStyle = 'rgba(6, 182, 212, 0.07)';
+      ctx.fillRect(pL, pT, xWall - pL, ph);
+
+      // 水平参考线
+      [1.0, 0.5, 0.0, -0.25].forEach(yv => {
+        const y = toY(yv);
+        ctx.beginPath(); ctx.moveTo(pL, y); ctx.lineTo(w - pR, y);
+        ctx.strokeStyle = yv === 0 ? 'rgba(148,163,184,0.45)' : 'rgba(148,163,184,0.14)';
+        ctx.setLineDash(yv === 0 ? [] : [4, 4]); ctx.stroke(); ctx.setLineDash([]);
+        ctx.fillStyle = yv < 0 ? '#fda4af' : '#94a3b8';
+        ctx.font = '500 10px "JetBrains Mono", monospace'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+        ctx.fillText(yv.toFixed(yv === -0.25 ? 2 : 1), pL - 6, y);
+      });
+
+      // r = R 管壁竖线
+      ctx.beginPath(); ctx.moveTo(xWall, pT); ctx.lineTo(xWall, pB);
+      ctx.strokeStyle = 'rgba(245, 158, 11, 0.45)'; ctx.setLineDash([4, 3]); ctx.stroke(); ctx.setLineDash([]);
+
+      // 填充外部负值回流面积 (r > R 且 Bz < 0)
+      const yZero = toY(0);
+      ctx.beginPath();
+      let startedNeg = false;
+      for (const pt of pts) {
+        if (pt.rf > 1.0 && pt.bz < 0) {
+          const x = toX(pt.rf), y = toY(Math.max(yMin, pt.bz));
+          if (!startedNeg) { ctx.moveTo(x, yZero); startedNeg = true; }
+          ctx.lineTo(x, y);
+        }
+      }
+      if (startedNeg) {
+        ctx.lineTo(toX(3.5), yZero); ctx.closePath();
+        ctx.fillStyle = 'rgba(244, 63, 94, 0.25)'; ctx.fill();
+      }
+
+      // 分两段绘制曲线：r < R (青蓝) 与 r > R (玫瑰红/青绿)
+      ctx.beginPath();
+      let first = true;
+      for (const pt of pts) {
+        if (pt.rf < 1.0) {
+          const x = toX(pt.rf), y = toY(Math.max(yMin, Math.min(yMax, pt.bz)));
+          if (first) { ctx.moveTo(x, y); first = false; } else ctx.lineTo(x, y);
+        }
+      }
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.4; ctx.stroke();
+
+      ctx.beginPath();
+      first = true;
+      for (const pt of pts) {
+        if (pt.rf > 1.0) {
+          const x = toX(pt.rf), y = toY(Math.max(yMin, Math.min(yMax, pt.bz)));
+          if (first) { ctx.moveTo(x, y); first = false; } else ctx.lineTo(x, y);
+        }
+      }
+      ctx.strokeStyle = '#f43f5e'; ctx.lineWidth = 2.4; ctx.stroke();
+
+      // 管壁精确跳变双箭头 ΔBz = μ0 n I（当截面位于螺线管内部时）
+      if (inTube) {
+        const yIn = toY(Math.max(yMin, Math.min(yMax, bInW)));
+        const yOut = toY(Math.max(yMin, Math.min(yMax, bOutW)));
+        ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.moveTo(xWall, yIn); ctx.lineTo(xWall, yOut); ctx.stroke();
+        drawArrowHead(ctx, xWall, yIn, -Math.PI * 0.5, 7, '#fbbf24');
+        drawArrowHead(ctx, xWall, yOut, +Math.PI * 0.5, 7, '#fbbf24');
+
+        drawRoundedBox(ctx, xWall + 8, (yIn + yOut) * 0.5 - 10, 148, 20, 5, 'rgba(12,16,24,0.9)', '#f59e0b');
+        ctx.font = '600 10.5px "JetBrains Mono", monospace'; ctx.fillStyle = '#fde68a'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+        ctx.fillText(`ΔBz = ${(bInW - bOutW).toFixed(3)} B₀`, xWall + 15, (yIn + yOut) * 0.5);
+      }
+
+      // 标注
+      ctx.font = '600 10.5px "Inter", "JetBrains Mono", sans-serif';
+      ctx.fillStyle = '#94a3b8'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      ctx.fillText(`截面 z = ${s6.sliceZFrac.toFixed(2)}L 径向磁场剖面 B_z(r) / B₀`, pL, splitY + 14);
+      ctx.fillStyle = '#fda4af'; ctx.textAlign = 'right';
+      ctx.fillText(`管外负回流区 B_out(R⁺) = ${bOutW.toFixed(3)} B₀`, w - pR, splitY + 14);
+
+      ctx.fillStyle = '#94a3b8'; ctx.font = '500 10px "JetBrains Mono", monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+      [0, 1, 2, 3].forEach(rv => ctx.fillText(rv === 1 ? 'r = R (管壁)' : `${rv}R`, toX(rv), pB + 6));
+      ctx.restore();
+
+      const approxOut = -2 / (s6.aspect * s6.aspect);
+      document.getElementById('s6ValIn').textContent = `${bInW >= 0 ? '+' : ''}${bInW.toFixed(3)} B₀`;
+      document.getElementById('s6ValOut').textContent = `${bOutW >= 0 ? '+' : ''}${bOutW.toFixed(3)} B₀`;
+      document.getElementById('s6ValApprox').textContent = `${approxOut.toFixed(3)} B₀`;
+      document.getElementById('badgeStep6').textContent = inTube ? `ΔBz = ${(bInW - bOutW).toFixed(3)} B₀` : '管外连续剖面';
+      document.getElementById('derivLiveHud').textContent = `L/R=${s6.aspect.toFixed(1)} · B(R⁻)=${bInW.toFixed(3)} · B(R⁺)=${bOutW.toFixed(3)} · ΔBz=${(bInW-bOutW).toFixed(3)}B₀`;
+    }
+
+    /* =========================================================================
+       七、工作区 2：全空间交互仿真实验室（可拖拽探头 + 轴向/径向双联动图表）
+       ========================================================================= */
+    const simCanvas = document.getElementById('simCanvas');
+    const simCanvasWrap = document.getElementById('simCanvasWrap');
+    const simAxialCanvas = document.getElementById('simAxialCanvas');
+    const simAxialWrap = document.getElementById('simAxialWrap');
+    const simRadialCanvas = document.getElementById('simRadialCanvas');
+    const simRadialWrap = document.getElementById('simRadialWrap');
+
+    function getSimLR() {
+      return { R: state.sim.R, L: state.sim.R * state.sim.aspect };
+    }
+
+    function resizeSandboxCanvases() {
+      const sim = state.sim;
+      const { L, R } = getSimLR();
+      const { w, h } = setupCanvasHiDPI(simCanvas, simCanvasWrap);
+      const spanZ = Math.max(L * 1.92, R * 10.0);
+      const spanR = Math.max(R * 5.8, L * 0.54);
+      const pxPerCm = Math.min((w * 0.90) / spanZ, (h * 0.84) / spanR);
+      sim.view = { w, h, cx: w * 0.5, cy: h * 0.52, pxPerCm, zHalf: (w * 0.5) / pxPerCm, rHalf: (h * 0.5) / pxPerCm };
+
+      setupCanvasHiDPI(simAxialCanvas, simAxialWrap);
+      setupCanvasHiDPI(simRadialCanvas, simRadialWrap);
+    }
+
+    function simWorldToScreen(z, r) {
+      const v = state.sim.view;
+      return { x: v.cx + z * v.pxPerCm, y: v.cy - r * v.pxPerCm };
+    }
+
+    function ensureSimHeatmap() {
+      const sim = state.sim;
+      const { L, R } = getSimLR();
+      const v = sim.view;
+      const key = `${L.toFixed(2)}_${R.toFixed(2)}_${v.zHalf.toFixed(2)}_${v.rHalf.toFixed(2)}`;
+      if (sim.cache.heatKey === key && sim.cache.heatCanvas) return;
+      sim.cache.heatKey = key;
+
+      const gw = 196, gh = 112;
+      if (!sim.cache.heatCanvas) sim.cache.heatCanvas = document.createElement('canvas');
+      sim.cache.heatCanvas.width = gw;
+      sim.cache.heatCanvas.height = gh;
+      const hctx = sim.cache.heatCanvas.getContext('2d');
+      const img = hctx.createImageData(gw, gh);
+      const d = img.data;
+      const halfH = gh / 2;
+
+      for (let py = 0; py < halfH; py++) {
+        const r = ((halfH - 0.5 - py) / halfH) * v.rHalf;
+        for (let px = 0; px < gw; px++) {
+          const z = ((px + 0.5) / gw * 2 - 1) * v.zHalf;
+          const f = evalExactSolenoidNorm(z, r, L, R);
+          const mag = Math.hypot(f.bz, f.br);
+          const t = Math.min(1, Math.pow(mag / 1.05, 0.65));
+          let cr, cg, cb, ca;
+          if (t < 0.05) { cr = 4; cg = 14; cb = 28; ca = Math.round((t / 0.05) * 28); }
+          else if (t < 0.42) {
+            const u = (t - 0.05) / 0.37;
+            cr = Math.round(4 + u * 8); cg = Math.round(28 + u * 92); cb = Math.round(54 + u * 116); ca = Math.round(28 + u * 94);
+          } else if (t < 0.84) {
+            const u = (t - 0.42) / 0.42;
+            cr = Math.round(12 + u * 44); cg = Math.round(120 + u * 70); cb = Math.round(170 + u * 74); ca = Math.round(122 + u * 56);
+          } else {
+            const u = (t - 0.84) / 0.16;
+            cr = Math.round(56 + u * 189); cg = Math.round(190 - u * 30); cb = Math.round(244 - u * 212); ca = Math.round(178 + u * 34);
+          }
+          const i1 = (py * gw + px) * 4;
+          const i2 = ((gh - 1 - py) * gw + px) * 4;
+          d[i1] = d[i2] = cr; d[i1 + 1] = d[i2 + 1] = cg; d[i1 + 2] = d[i2 + 2] = cb; d[i1 + 3] = d[i2 + 3] = ca;
+        }
+      }
+      hctx.putImageData(img, 0, 0);
+    }
+
+    function ensureSimVectors() {
+      const sim = state.sim;
+      const { L, R } = getSimLR();
+      const v = sim.view;
+      const key = `${L.toFixed(2)}_${R.toFixed(2)}_${v.zHalf.toFixed(2)}_${v.rHalf.toFixed(2)}`;
+      if (sim.cache.vecKey === key) return;
+      sim.cache.vecKey = key;
+
+      const arr = [];
+      const cols = 21, rows = 13;
+      for (let iy = 0; iy < rows; iy++) {
+        const r = ((iy + 0.5) / rows * 2 - 1) * v.rHalf * 0.92;
+        for (let ix = 0; ix < cols; ix++) {
+          const z = ((ix + 0.5) / cols * 2 - 1) * v.zHalf * 0.94;
+          if (Math.abs(z) <= L * 0.52 && Math.abs(Math.abs(r) - R) < R * 0.18) continue;
+          const f = evalExactSolenoidNorm(z, r, L, R);
+          arr.push({ z, r, bz: f.bz, br: f.br, mag: Math.hypot(f.bz, f.br) });
+        }
+      }
+      sim.cache.vecs = arr;
+    }
+
+    function setSimViewMode(mode) {
+      state.sim.viewMode = mode;
+      const isSide = mode === 'side';
+      const isTop = mode === 'top';
+      const isDual = mode === 'dual';
+      const clsOn = 'px-2.5 py-1 rounded-lg font-semibold text-sky-100 bg-cyan-500/25 border border-cyan-400/45 transition';
+      const clsOff = 'px-2.5 py-1 rounded-lg font-medium text-slate-400 hover:text-slate-100 border border-transparent transition';
+
+      document.getElementById('btnSimViewSide').className = isSide ? clsOn : clsOff;
+      document.getElementById('btnSimViewTop').className = isTop ? clsOn : clsOff;
+      document.getElementById('btnSimViewDual').className = isDual ? clsOn : clsOff;
+      document.getElementById('simTopZBar').classList.toggle('hidden', isSide);
+
+      if (isSide) {
+        state.sim.topScan = false;
+        updateTopScanBtn();
+        document.getElementById('simLegendDot').textContent = '⊙ 电流穿出';
+        document.getElementById('simLegendCross').textContent = '⊗ 电流穿入';
+        document.getElementById('simDragHint').textContent = '鼠标/手指拖动霍尔探头';
+        document.getElementById('btnProbePortPos').textContent = '右端口';
+        document.getElementById('btnProbePortNeg').textContent = '左端口';
+      } else {
+        document.getElementById('simLegendDot').textContent = isDual ? '⊙ 穿出 (左:电流 / 右:磁场+z)' : '⊙ 磁场穿出 (+z 向上)';
+        document.getElementById('simLegendCross').textContent = isDual ? '⊗ 穿入 (左:电流 / 右:磁场−z)' : '⊗ 磁场穿入 (−z 向下)';
+        document.getElementById('simDragHint').textContent = isDual ? '左拖切面高度 · 右拖俯视探头' : '拖动探头或左下高度标尺';
+        document.getElementById('btnProbePortPos').textContent = '上端口';
+        document.getElementById('btnProbePortNeg').textContent = '下端口';
+        const zf = Math.max(-0.85, Math.min(0.85, state.sim.probe.zFrac));
+        document.getElementById('simTopZSlider').value = zf;
+        document.getElementById('simTopZVal').textContent = `${zf >= 0 ? '+' : ''}${zf.toFixed(2)}`;
+      }
+      updateSimPanel();
+    }
+
+    function updateTopScanBtn() {
+      const btn = document.getElementById('btnSimTopScan');
+      if (!btn) return;
+      btn.textContent = state.sim.topScan ? '❚❚ 停扫' : '▶ 扫面';
+      btn.className = state.sim.topScan
+        ? 'px-2 py-0.5 rounded bg-amber-500/22 text-amber-200 border border-amber-400/45 font-semibold transition'
+        : 'px-2 py-0.5 rounded bg-teal-500/15 hover:bg-teal-500/25 text-teal-200 border border-teal-400/35 transition';
+    }
+
+    function toggleSimTopScan() {
+      state.sim.topScan = !state.sim.topScan;
+      updateTopScanBtn();
+    }
+
+    function onSimTopZ(v, stopScan = false) {
+      if (stopScan && state.sim.topScan) {
+        state.sim.topScan = false;
+        updateTopScanBtn();
+      }
+      const val = Math.max(-0.85, Math.min(0.85, parseFloat(v)));
+      state.sim.probe.zFrac = val;
+      state.sim.cache.topHeatKey = '';
+      const sl = document.getElementById('simTopZSlider');
+      const vl = document.getElementById('simTopZVal');
+      if (sl) sl.value = val;
+      if (vl) vl.textContent = `${val >= 0 ? '+' : ''}${val.toFixed(2)}`;
+      updateSimPanel();
+    }
+
+    function ensureSimTopHeatmap(zSlice, L, R, rMaxWorld) {
+      const sim = state.sim;
+      const key = `${L.toFixed(2)}_${R.toFixed(2)}_${zSlice.toFixed(2)}_${rMaxWorld.toFixed(2)}`;
+      if (sim.cache.topHeatKey === key && sim.cache.topHeatCanvas) return;
+      sim.cache.topHeatKey = key;
+
+      const size = 164;
+      if (!sim.cache.topHeatCanvas) sim.cache.topHeatCanvas = document.createElement('canvas');
+      sim.cache.topHeatCanvas.width = size;
+      sim.cache.topHeatCanvas.height = size;
+      const hctx = sim.cache.topHeatCanvas.getContext('2d');
+      const img = hctx.createImageData(size, size);
+      const d = img.data;
+      const half = size * 0.5;
+
+      for (let py = 0; py < size; py++) {
+        const dy = ((half - 0.5 - py) / half) * rMaxWorld;
+        for (let px = 0; px < size; px++) {
+          const dx = ((px + 0.5 - half) / half) * rMaxWorld;
+          const rho = Math.hypot(dx, dy);
+          if (rho > rMaxWorld * 1.02) continue;
+          const f = evalExactSolenoidNorm(zSlice, rho, L, R);
+          const mag = Math.hypot(f.bz, f.br);
+          const t = Math.min(1, Math.pow(mag / 1.05, 0.65));
+          let cr, cg, cb, ca;
+          if (rho > R && f.bz < -0.002) {
+            const u = Math.min(1, Math.pow(Math.abs(f.bz) / 0.22, 0.62));
+            cr = 244; cg = 63; cb = 94; ca = Math.round(16 + u * 102);
+          } else if (t < 0.45) {
+            const u = t / 0.45;
+            cr = Math.round(6 + u * 14); cg = Math.round(32 + u * 110); cb = Math.round(64 + u * 130); ca = Math.round(14 + u * 110);
+          } else {
+            const u = (t - 0.45) / 0.55;
+            cr = Math.round(20 + u * 45); cg = Math.round(142 + u * 58); cb = Math.round(194 + u * 54); ca = Math.round(124 + u * 66);
+          }
+          // 圆形柔边淡出
+          const edgeFade = rho > rMaxWorld * 0.90 ? Math.max(0, (rMaxWorld - rho) / (rMaxWorld * 0.10)) : 1;
+          const idx = (py * size + px) * 4;
+          d[idx] = cr; d[idx + 1] = cg; d[idx + 2] = cb; d[idx + 3] = Math.round(ca * edgeFade);
+        }
+      }
+      hctx.putImageData(img, 0, 0);
+    }
+
+    /**
+     * 绘制竖直放置的螺线管结构（+z 向上，左壁 ⊙、右壁 ⊗ 对应右手螺旋 +z 向上磁场）
+     */
+    function drawVerticalSolenoidShell(ctx, L, R, toVertS, curSign = 1, showSymbols = true) {
+      const pTopL = toVertS(-R, +L * 0.5);
+      const pBotR = toVertS(+R, -L * 0.5);
+      const boxW = pBotR.x - pTopL.x;
+      const boxH = pBotR.y - pTopL.y;
+
+      ctx.save();
+      const grad = ctx.createLinearGradient(pTopL.x, pTopL.y, pBotR.x, pTopL.y);
+      grad.addColorStop(0, 'rgba(6, 182, 212, 0.08)');
+      grad.addColorStop(0.5, 'rgba(56, 189, 248, 0.02)');
+      grad.addColorStop(1, 'rgba(6, 182, 212, 0.08)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(pTopL.x, pTopL.y, boxW, boxH);
+
+      const turns = Math.min(24, Math.max(7, Math.round((L / R) * 2.3)));
+      const rx = Math.max(2, boxW * 0.5);
+      const ry = Math.min(9.5, Math.max(3.5, (boxH / turns) * 0.36));
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.18)';
+      ctx.lineWidth = 1.1;
+      for (let i = 0; i < turns; i++) {
+        const z = -L * 0.5 + ((i + 0.5) / turns) * L;
+        const c = toVertS(0, z);
+        ctx.beginPath();
+        ctx.ellipse(c.x, c.y, rx, ry, 0, 0, Math.PI, false);
+        ctx.stroke();
+      }
+
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.36)';
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.moveTo(pTopL.x, pTopL.y); ctx.lineTo(pTopL.x, pBotR.y);
+      ctx.moveTo(pBotR.x, pTopL.y); ctx.lineTo(pBotR.x, pBotR.y);
+      ctx.stroke();
+
+      if (showSymbols) {
+        const wireRad = Math.min(6.4, Math.max(3.2, (boxH / turns) * 0.30));
+        for (let i = 0; i < turns; i++) {
+          const z = -L * 0.5 + ((i + 0.5) / turns) * L;
+          const leftPt = toVertS(-R, z);
+          const rightPt = toVertS(+R, z);
+          // 竖直正视图 (+z向上, +x向右, +y向里)：逆时针俯视电流对应左壁穿出(⊙)、右壁穿入(⊗)
+          drawWireDotCross(ctx, leftPt.x, leftPt.y, wireRad, curSign, false);
+          drawWireDotCross(ctx, rightPt.x, rightPt.y, wireRad, -curSign, false);
+        }
+      }
+      ctx.restore();
+    }
+
+    /**
+     * 在单屏竖直俯视图左下角绘制可拖拽的“竖直截面高度指示缩略图”
+     */
+    function drawTopElevationInset(ctx, w, h, L, R, zFrac, rFrac, curSign) {
+      const boxW = Math.min(116, Math.max(88, w * 0.15));
+      const boxH = Math.min(168, Math.max(122, h * 0.38));
+      const bx = 14;
+      const by = h - boxH - 14;
+      state.sim.topGeo.insetRect = { x: bx, y: by, w: boxW, h: boxH };
+
+      ctx.save();
+      drawRoundedBox(ctx, bx, by, boxW, boxH, 12, 'rgba(8, 12, 22, 0.86)', 'rgba(255, 255, 255, 0.12)', 1);
+
+      ctx.font = '600 10px "Inter", "JetBrains Mono", sans-serif';
+      ctx.fillStyle = '#94a3b8';
+      ctx.textAlign = 'center';
+      ctx.fillText('竖直高度标尺', bx + boxW * 0.5, by + 15);
+
+      const innerT = by + 26;
+      const innerB = by + boxH - 18;
+      const innerH = innerB - innerT;
+      const midX = bx + boxW * 0.5;
+      const midY = (innerT + innerB) * 0.5;
+      const tubeH = innerH * 0.54;
+      const tubeW = Math.max(18, Math.min(34, tubeH / Math.max(1.6, L / R) * 1.65));
+
+      // 竖直轴 +z
+      ctx.strokeStyle = 'rgba(148,163,184,0.3)';
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath(); ctx.moveTo(midX, innerB); ctx.lineTo(midX, innerT); ctx.stroke();
+      ctx.setLineDash([]);
+      drawArrowHead(ctx, midX, innerT, -Math.PI * 0.5, 5.5, 'rgba(148,163,184,0.7)');
+
+      // 竖直螺线管轮廓
+      ctx.fillStyle = 'rgba(6, 182, 212, 0.14)';
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+      ctx.lineWidth = 1.4;
+      ctx.fillRect(midX - tubeW * 0.5, midY - tubeH * 0.5, tubeW, tubeH);
+      ctx.strokeRect(midX - tubeW * 0.5, midY - tubeH * 0.5, tubeW, tubeH);
+
+      // N/S 极标注
+      if (curSign !== 0) {
+        const topN = curSign > 0;
+        ctx.font = '700 9.5px "JetBrains Mono", monospace';
+        ctx.fillStyle = topN ? '#fb7185' : '#38bdf8';
+        ctx.fillText(topN ? 'N' : 'S', midX + tubeW * 0.5 + 9, midY - tubeH * 0.5 + 4);
+        ctx.fillStyle = topN ? '#38bdf8' : '#fb7185';
+        ctx.fillText(topN ? 'S' : 'N', midX + tubeW * 0.5 + 9, midY + tubeH * 0.5 + 2);
+      }
+
+      // 水平切面指示线 zFrac ∈ [-0.85, 0.85]
+      const clampedZ = Math.max(-0.85, Math.min(0.85, zFrac));
+      const sliceY = midY - clampedZ * tubeH;
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 2.0;
+      ctx.shadowColor = '#f59e0b'; ctx.shadowBlur = 7;
+      ctx.beginPath(); ctx.moveTo(bx + 10, sliceY); ctx.lineTo(bx + boxW - 10, sliceY); ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      // 切面上的探头小红/黄点
+      const prX = midX + Math.min(boxW * 0.36, Math.abs(rFrac) * (tubeW * 0.5));
+      ctx.beginPath(); ctx.arc(prX, sliceY, 3.2, 0, Math.PI * 2);
+      ctx.fillStyle = '#fde68a'; ctx.fill();
+
+      ctx.font = '500 9.5px "JetBrains Mono", monospace';
+      ctx.fillStyle = '#fde68a';
+      ctx.fillText(`z=${zFrac >= 0 ? '+' : ''}${zFrac.toFixed(2)}L`, bx + boxW * 0.5, by + boxH - 5);
+      ctx.restore();
+    }
+
+    /**
+     * 核心俯视图绘制器（可供“竖直俯视图”全屏与“竖直双视对照”右侧复用）
+     */
+    function renderTopViewRegion(ctx, rx, ry, rw, rh, timeSec, opts = {}) {
+      const sim = state.sim;
+      const { L, R } = getSimLR();
+      const curSign = sim.I > 1e-4 ? 1 : (sim.I < -1e-4 ? -1 : 0);
+      const zSlice = sim.probe.zFrac * L;
+      const absZ = Math.abs(zSlice);
+      const inBody = absZ <= L * 0.5 - 0.03 * L;
+      const nearPort = Math.abs(absZ - L * 0.5) <= 0.05 * L;
+
+      const topSafe = opts.topSafe ?? 72;
+      const availH = Math.max(120, rh - topSafe - 16);
+      const cx = rx + rw * 0.5;
+      const cy = ry + topSafe + availH * 0.5;
+      const rMaxWorld = R * 3.35;
+      const pxPerCm = Math.min(rw * 0.44, availH * 0.46) / rMaxWorld;
+      const rPx = R * pxPerCm;
+      const toTopS = (xCm, yCm) => ({ x: cx + xCm * pxPerCm, y: cy - yCm * pxPerCm });
+
+      sim.topGeo.cx = cx;
+      sim.topGeo.cy = cy;
+      sim.topGeo.pxPerCm = pxPerCm;
+      sim.topGeo.rMaxWorld = rMaxWorld;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(rx, ry, rw, rh);
+      ctx.clip();
+
+      // 1. 同心圆场强热力图
+      if (sim.layers.heatmap && curSign !== 0) {
+        ensureSimTopHeatmap(zSlice, L, R, rMaxWorld);
+        const sidePx = rMaxWorld * 2 * pxPerCm;
+        ctx.save();
+        ctx.globalAlpha = 0.85;
+        ctx.drawImage(sim.cache.topHeatCanvas, cx - sidePx * 0.5, cy - sidePx * 0.5, sidePx, sidePx);
+        ctx.restore();
+      }
+
+      // 2. 极坐标参考网格 (x, y 轴与 r=2R, 3R 虚线圆)
+      ctx.save();
+      ctx.strokeStyle = 'rgba(148,163,184,0.16)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([4, 4]);
+      [2, 3].forEach(k => {
+        ctx.beginPath();
+        ctx.arc(cx, cy, k * rPx, 0, Math.PI * 2);
+        ctx.stroke();
+      });
+      ctx.beginPath();
+      ctx.moveTo(cx - rMaxWorld * pxPerCm, cy); ctx.lineTo(cx + rMaxWorld * pxPerCm, cy);
+      ctx.moveTo(cx, cy - rMaxWorld * pxPerCm); ctx.lineTo(cx, cy + rMaxWorld * pxPerCm);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.font = '500 10px "JetBrains Mono", monospace';
+      ctx.fillStyle = '#64748b';
+      ctx.fillText('2R', cx + 2 * rPx + 4, cy - 4);
+      ctx.fillText('3R', cx + 3 * rPx + 4, cy - 4);
+      ctx.fillText('+x', cx + rMaxWorld * pxPerCm - 14, cy - 6);
+      ctx.fillText('+y', cx + 6, cy - rMaxWorld * pxPerCm + 12);
+      ctx.restore();
+
+      // 3. 端口附近径向发散/汇聚流动能量粒子（动态呈现立体磁通张开与收拢）
+      if (curSign !== 0 && sim.layers.particles) {
+        const spokes = 12;
+        for (let i = 0; i < spokes; i++) {
+          const ang = (i / spokes) * Math.PI * 2 + 0.13;
+          for (let k = 0; k < 2; k++) {
+            const sampleR = (0.7 + k * 0.95) * R;
+            const fRef = evalExactSolenoidNorm(zSlice, sampleR, L, R);
+            const brRef = fRef.br * curSign;
+            if (Math.abs(brRef) < 0.025) continue;
+            const dir = brRef >= 0 ? 1 : -1;
+            let phase = (k * 0.5 + timeSec * (0.45 + Math.min(1.2, Math.abs(brRef) * 1.8)) * dir) % 1.0;
+            if (phase < 0) phase += 1.0;
+            const rho = (0.28 + phase * 2.55) * R;
+            const fLoc = evalExactSolenoidNorm(zSlice, rho, L, R);
+            const brLoc = fLoc.br * curSign;
+            if (Math.abs(brLoc) < 0.015) continue;
+            const pt = toTopS(rho * Math.cos(ang), rho * Math.sin(ang));
+            const moveAng = Math.atan2(-Math.sin(ang) * (brLoc >= 0 ? 1 : -1), Math.cos(ang) * (brLoc >= 0 ? 1 : -1));
+            const alpha = Math.min(0.88, Math.pow(Math.abs(brLoc) / 0.35, 0.55));
+            drawArrowHead(ctx, pt.x, pt.y, moveAng, 6.5, `rgba(45, 212, 191, ${alpha.toFixed(2)})`);
+          }
+        }
+      }
+
+      // 4. 轴向磁场符号网格（场强加权透明与尺寸，保证细长管微弱回流区依然清晰可辨）
+      if (curSign !== 0) {
+        const rings = [
+          { rf: 0.0, count: 1 },
+          { rf: 0.38, count: 6 },
+          { rf: 0.74, count: 12 },
+          { rf: 1.36, count: 14 },
+          { rf: 2.02, count: 18 },
+          { rf: 2.72, count: 22 }
+        ];
+        const pulse = sim.layers.particles ? (0.86 + 0.14 * Math.sin(timeSec * 3.2)) : 1.0;
+        for (const rg of rings) {
+          const rho = rg.rf * R;
+          const f = evalExactSolenoidNorm(zSlice, rho, L, R);
+          const bzReal = f.bz * curSign;
+          const brReal = f.br * curSign;
+          const bzAbs = Math.abs(bzReal);
+          const alphaSym = Math.min(1.0, 0.30 + 0.70 * Math.pow(Math.min(1, bzAbs / 0.22), 0.45));
+
+          for (let i = 0; i < rg.count; i++) {
+            const ang = (i / rg.count) * Math.PI * 2 + (rg.rf > 1 ? 0.14 : 0);
+            const pt = toTopS(rho * Math.cos(ang), rho * Math.sin(ang));
+
+            if (bzAbs > 0.0015 && (sim.layers.lines || sim.layers.vectors || sim.layers.particles)) {
+              const baseR = 3.0 + Math.pow(Math.min(1.05, bzAbs), 0.52) * 4.3;
+              const symR = Math.max(3.1, Math.min(7.4, baseR * (rg.rf < 1 ? pulse : 1)));
+              drawWireDotCross(ctx, pt.x, pt.y, symR, bzReal > 0 ? 1 : -1, false, alphaSym);
+            }
+
+            if ((sim.layers.vectors || sim.layers.lines) && Math.abs(brReal) > 0.02 && rg.rf > 0.1) {
+              const len = Math.min(26, 6 + Math.abs(brReal) * 28);
+              const dir = brReal >= 0 ? 1 : -1;
+              const dx = Math.cos(ang) * len * dir;
+              const dy = -Math.sin(ang) * len * dir;
+              drawVectorArrow(ctx, pt.x, pt.y, pt.x + dx, pt.y + dy, 'rgba(20, 184, 166, 0.78)', 1.45, 5.5);
+            }
+          }
+        }
+      }
+
+      // 5. 竖直螺线管俯视圆环（穿管身实线发光，管外投影虚线半透明，物理空间层次分明）
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, rPx, 0, Math.PI * 2);
+      ctx.fillStyle = inBody ? 'rgba(6, 182, 212, 0.07)' : 'rgba(6, 182, 212, 0.025)';
+      ctx.fill();
+
+      if (!inBody && !nearPort) {
+        ctx.setLineDash([6, 4]);
+      }
+      ctx.strokeStyle = sim.layers.coil
+        ? (inBody || nearPort ? '#fbbf24' : 'rgba(251, 191, 36, 0.48)')
+        : 'rgba(148,163,184,0.45)';
+      ctx.lineWidth = sim.layers.coil ? (inBody || nearPort ? 3.2 : 1.9) : 1.5;
+      if (sim.layers.coil && (inBody || nearPort)) {
+        ctx.shadowColor = nearPort ? 'rgba(56, 189, 248, 0.55)' : 'rgba(245, 158, 11, 0.55)';
+        ctx.shadowBlur = 11;
+      }
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.shadowBlur = 0;
+
+      if (sim.layers.coil && curSign !== 0) {
+        const arrowCount = 8;
+        const spin = sim.layers.particles ? (curSign * timeSec * 0.95) : 0;
+        const arrAlpha = (inBody || nearPort) ? 1.0 : 0.45;
+        for (let i = 0; i < arrowCount; i++) {
+          const theta = (i / arrowCount) * Math.PI * 2 + spin;
+          const ax = cx + rPx * Math.cos(theta);
+          const ay = cy - rPx * Math.sin(theta);
+          const tx = -Math.sin(theta) * curSign;
+          const ty = -Math.cos(theta) * curSign;
+          drawArrowHead(ctx, ax, ay, Math.atan2(ty, tx), 8.5, `rgba(253, 230, 138, ${arrAlpha})`);
+        }
+      }
+      ctx.restore();
+
+      // 6. 可拖拽霍尔探头
+      const pr = Math.abs(sim.probe.rFrac) * R;
+      const pAng = sim.probe.angle ?? 0.45;
+      const psc = toTopS(pr * Math.cos(pAng), pr * Math.sin(pAng));
+      const normF = evalExactSolenoidNorm(zSlice, pr, L, R);
+      const b0MT = MU0 * (sim.n * 100) * Math.abs(sim.I) * 1000;
+      const bzR = normF.bz * curSign, brR = normF.br * curSign, magR = Math.hypot(bzR, brR);
+
+      if (curSign !== 0 && Math.abs(brR) > 0.012 && pr > 0.05 * R) {
+        const len = Math.min(46, 12 + Math.abs(brR) * 52);
+        const dir = brR >= 0 ? 1 : -1;
+        drawVectorArrow(ctx, psc.x, psc.y, psc.x + Math.cos(pAng) * len * dir, psc.y - Math.sin(pAng) * len * dir, '#14b8a6', 2.3, 7.5, null, true);
+      }
+
+      ctx.save();
+      ctx.beginPath(); ctx.arc(psc.x, psc.y, 9.5, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(245, 158, 11, 0.18)'; ctx.fill();
+      ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 1.8; ctx.stroke();
+      ctx.beginPath(); ctx.arc(psc.x, psc.y, 3, 0, Math.PI * 2);
+      ctx.fillStyle = '#fef3c7'; ctx.fill();
+      ctx.restore();
+
+      // 7. 截面物理状态角标 + 智能防重叠标注
+      const sliceTag = nearPort
+        ? (zSlice >= 0 ? '上端口截面 (B≈½B₀ · 发散)' : '下端口截面 (B≈½B₀ · 汇聚)')
+        : (inBody ? '管身内部截面 (壁跃变 ΔBz=B₀)' : (zSlice > 0 ? '管口上方空间 (虚线为管口投影)' : '管口下方空间 (虚线为管口投影)'));
+
+      const labels = [
+        {
+          text: curSign > 0 ? '俯视电流: 逆时针 → 内部 ⊙ (+z)' : (curSign < 0 ? '俯视电流: 顺时针 → 内部 ⊗ (−z)' : '无励磁电流 (I = 0)'),
+          x: cx, y: cy - rPx - 20, anchorX: cx, anchorY: cy - rPx,
+          color: '#fde68a', border: '#f59e0b', priority: 9
+        },
+        {
+          text: sliceTag,
+          x: cx, y: cy + rPx + 20, anchorX: cx, anchorY: cy + rPx,
+          color: inBody ? '#7dd3fc' : (nearPort ? '#fde68a' : '#cbd5e1'),
+          border: inBody ? '#38bdf8' : (nearPort ? '#f59e0b' : 'rgba(148,163,184,0.45)'),
+          priority: 8, noLeader: true
+        },
+        {
+          text: `|B|=${(magR * b0MT).toFixed(2)}mT · Bz=${bzR >= 0 ? '+' : ''}${bzR.toFixed(2)}B₀`,
+          x: psc.x + 16, y: psc.y - 24, anchorX: psc.x, anchorY: psc.y,
+          color: '#fde68a', border: 'rgba(245, 158, 11, 0.65)',
+          font: '600 10.5px "JetBrains Mono", monospace', priority: 10
+        }
+      ];
+      drawSmartLabels(ctx, labels, rx + rw, ry + rh, { leftMin: rx + 10, rightMax: rx + rw - 10, topMin: ry + topSafe, botMax: ry + rh - 14 });
+      ctx.restore();
+    }
+
+    function drawSandboxTopView(timeSec) {
+      const sim = state.sim;
+      const { L, R } = getSimLR();
+      const v = sim.view;
+      const ctx = simCanvas.getContext('2d');
+      ctx.clearRect(0, 0, v.w, v.h);
+
+      const curSign = sim.I > 1e-4 ? 1 : (sim.I < -1e-4 ? -1 : 0);
+      renderTopViewRegion(ctx, 0, 0, v.w, v.h, timeSec, { topSafe: 76 });
+      drawTopElevationInset(ctx, v.w, v.h, L, R, sim.probe.zFrac, sim.probe.rFrac, curSign);
+
+      drawSimAxialChart();
+      drawSimRadialChart();
+    }
+
+    /**
+     * 竖直双视对照：左侧竖直放置螺线管纵剖面 (+z 向上) + 右侧同步高度 z 俯视图 (x-y)
+     */
+    function drawSandboxDualView(timeSec) {
+      const sim = state.sim;
+      const { L, R } = getSimLR();
+      const v = sim.view;
+      const ctx = simCanvas.getContext('2d');
+      ctx.clearRect(0, 0, v.w, v.h);
+
+      const curSign = sim.I > 1e-4 ? 1 : (sim.I < -1e-4 ? -1 : 0);
+      const splitX = Math.round(v.w * 0.46);
+      const topSafe = 78;
+      const availH = Math.max(140, v.h - topSafe - 16);
+
+      // 左侧：竖直纵剖面 (x 水平, +z 向上)
+      const spanZ = Math.max(L * 1.88, R * 9.2);
+      const spanR = Math.max(R * 5.6, L * 0.56);
+      const vPx = Math.min((splitX * 0.88) / spanR, (availH * 0.92) / spanZ);
+      const vCx = splitX * 0.5;
+      const vCy = topSafe + availH * 0.5;
+      const toVertS = (xCm, zCm) => ({ x: vCx + xCm * vPx, y: vCy - zCm * vPx });
+
+      sim.dualGeo = {
+        splitX, vCx, vCy, vPxPerCm: vPx,
+        vZHalf: (availH * 0.52) / vPx,
+        vRHalf: (splitX * 0.48) / vPx
+      };
+      sim.topGeo.insetRect = null;
+
+      ctx.save();
+      ctx.beginPath(); ctx.rect(0, 0, splitX, v.h); ctx.clip();
+
+      // 0. 竖直纵剖面场强热力图（复用对称精确热力图逆时针旋转 90°，零额外开销）
+      if (sim.layers.heatmap && curSign !== 0) {
+        ensureSimHeatmap();
+        ctx.save();
+        ctx.globalAlpha = 0.78;
+        ctx.translate(vCx, vCy);
+        ctx.rotate(-Math.PI * 0.5);
+        ctx.drawImage(
+          sim.cache.heatCanvas,
+          -v.zHalf * vPx, -v.rHalf * vPx,
+          2 * v.zHalf * vPx, 2 * v.rHalf * vPx
+        );
+        ctx.restore();
+      }
+
+      // 1. 竖直纵剖面轴线 +z
+      ctx.strokeStyle = 'rgba(148,163,184,0.24)'; ctx.setLineDash([5, 4]);
+      ctx.beginPath(); ctx.moveTo(vCx, v.h - 14); ctx.lineTo(vCx, topSafe); ctx.stroke();
+      ctx.setLineDash([]);
+      drawArrowHead(ctx, vCx, topSafe, -Math.PI * 0.5, 7, 'rgba(148,163,184,0.65)');
+      ctx.font = '600 10.5px "JetBrains Mono", monospace'; ctx.fillStyle = '#94a3b8';
+      ctx.fillText('+z', vCx + 8, topSafe + 8);
+
+      // 2. 竖直磁感线与能量粒子（将 (z, r) 映射为 (x=r, z=z)）
+      if (sim.layers.lines || sim.layers.particles) {
+        const lKey = `${L.toFixed(2)}_${R.toFixed(2)}`;
+        if (sim.cache.linesKey !== lKey) {
+          sim.cache.linesKey = lKey;
+          sim.cache.lines = traceSolenoidFieldLines(L, R);
+        }
+        const mapLineToVert = (z, r) => toVertS(r, z);
+        // 复用追踪结果绘制竖直磁感线
+        for (const line of sim.cache.lines) {
+          const pts = line.pts;
+          if (pts.length < 2) continue;
+          if (sim.layers.lines) {
+            for (let i = 0; i < pts.length - 1; i++) {
+              const a = pts[i], b = pts[i + 1];
+              const pa = mapLineToVert(a.z, a.r), pb = mapLineToVert(b.z, b.r);
+              const isRet = Math.abs(a.r) > R * 1.02 && ((b.z - a.z) < -1e-4);
+              ctx.beginPath(); ctx.moveTo(pa.x, pa.y); ctx.lineTo(pb.x, pb.y);
+              ctx.strokeStyle = isRet ? 'rgba(244,63,94,0.52)' : 'rgba(56,189,248,0.48)';
+              ctx.lineWidth = isRet ? 1.5 : 1.3;
+              ctx.stroke();
+            }
+          }
+          if (sim.layers.particles && curSign !== 0 && line.totalS > 1) {
+            const spacing = Math.max(R * 2.2, L * 0.35);
+            const count = Math.max(2, Math.min(10, Math.floor(line.totalS / spacing)));
+            for (let k = 0; k < count; k++) {
+              let s = ((k / count) * line.totalS + curSign * timeSec * R * 1.45) % line.totalS;
+              if (s < 0) s += line.totalS;
+              const sp = sampleArcLine(line, s);
+              const sc = mapLineToVert(sp.z, sp.r);
+              if (sc.x < 0 || sc.x > splitX || sc.y < topSafe - 12 || sc.y > v.h) continue;
+              const ang = Math.atan2(-(sp.tz * curSign), sp.tr * curSign);
+              const isRet = Math.abs(sp.r) > R * 1.02 && (sp.tz < -0.15);
+              const sz = 4.8 + 2.4 * Math.min(1, sp.mag);
+              drawArrowHead(ctx, sc.x, sc.y, ang, sz, isRet ? 'rgba(251,113,133,0.92)' : 'rgba(125,211,252,0.92)');
+            }
+          }
+        }
+      }
+
+      // 2.5 竖直纵剖面矢量箭头
+      if (sim.layers.vectors && curSign !== 0) {
+        ensureSimVectors();
+        for (const pt of sim.cache.vecs) {
+          if (pt.mag < 1e-4) continue;
+          const sc = toVertS(pt.r, pt.z);
+          if (sc.x < 4 || sc.x > splitX - 4 || sc.y < topSafe - 4 || sc.y > v.h - 4) continue;
+          const bx = pt.br * curSign, bz = pt.bz * curSign;
+          const ang = Math.atan2(-bz, bx);
+          const lenNorm = Math.min(1, Math.log(1 + 8 * pt.mag) / Math.log(9));
+          const lenPx = 6 + lenNorm * 11;
+          const isRev = Math.abs(pt.r) > R && (pt.bz < -0.005);
+          const col = isRev
+            ? `rgba(244, 63, 94, ${(0.42 + lenNorm * 0.50).toFixed(2)})`
+            : `rgba(56, 189, 248, ${(0.28 + lenNorm * 0.62).toFixed(2)})`;
+          drawVectorArrow(ctx, sc.x - Math.cos(ang) * lenPx * 0.45, sc.y - Math.sin(ang) * lenPx * 0.45,
+            sc.x + Math.cos(ang) * lenPx * 0.55, sc.y + Math.sin(ang) * lenPx * 0.55, col, 1.25, 4.4);
+        }
+      }
+
+      // 3. 竖直螺线管外壳与电流符号
+      drawVerticalSolenoidShell(ctx, L, R, toVertS, curSign, sim.layers.coil);
+
+      // 4. 水平截面切割线 z = zSlice（与右侧俯视图 100% 同步）
+      const pz = sim.probe.zFrac * L;
+      const pr = Math.abs(sim.probe.rFrac) * R;
+      const sliceY = toVertS(0, pz).y;
+      ctx.save();
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 2.0;
+      ctx.setLineDash([6, 4]);
+      ctx.shadowColor = '#f59e0b'; ctx.shadowBlur = 8;
+      ctx.beginPath(); ctx.moveTo(14, sliceY); ctx.lineTo(splitX - 10, sliceY); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.shadowBlur = 0;
+
+      // 切面右端连接小箭头指向右侧俯视图
+      drawArrowHead(ctx, splitX - 4, sliceY, 0, 8, '#fbbf24');
+
+      // 竖直侧视上的探头位置（投影到当前方位角 x = r cosθ 或径向 r）
+      const pAng = sim.probe.angle ?? 0.45;
+      const projX = pr * Math.cos(pAng);
+      const pscV = toVertS(projX, pz);
+      ctx.beginPath(); ctx.arc(pscV.x, pscV.y, 7.5, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(245, 158, 11, 0.22)'; ctx.fill();
+      ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 1.6; ctx.stroke();
+      ctx.beginPath(); ctx.arc(pscV.x, pscV.y, 2.6, 0, Math.PI * 2);
+      ctx.fillStyle = '#fef3c7'; ctx.fill();
+      ctx.restore();
+
+      // 左侧极性与标题标注
+      const vLabels = [];
+      if (curSign !== 0) {
+        const topN = curSign > 0;
+        const pTop = toVertS(0, +L * 0.5), pBot = toVertS(0, -L * 0.5);
+        vLabels.push({ text: topN ? 'N 极 (上口)' : 'S 极 (上口)', x: pTop.x + R * vPx + 36, y: pTop.y, color: topN ? '#fb7185' : '#38bdf8', border: topN ? '#f43f5e' : '#38bdf8', priority: 8, noLeader: true });
+        vLabels.push({ text: topN ? 'S 极 (下口)' : 'N 极 (下口)', x: pBot.x + R * vPx + 36, y: pBot.y, color: topN ? '#38bdf8' : '#fb7185', border: topN ? '#38bdf8' : '#f43f5e', priority: 8, noLeader: true });
+      }
+      vLabels.push({ text: `切面 z=${sim.probe.zFrac >= 0 ? '+' : ''}${sim.probe.zFrac.toFixed(2)}L`, x: 64, y: sliceY - 14, color: '#fde68a', border: '#f59e0b', priority: 9, noLeader: true });
+      drawSmartLabels(ctx, vLabels, splitX, v.h, { topMin: topSafe, botMax: v.h - 14 });
+      ctx.restore();
+
+      // 中间分隔线
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(splitX, topSafe - 4); ctx.lineTo(splitX, v.h - 10); ctx.stroke();
+      ctx.restore();
+
+      // 右侧：同步俯视图 (x-y)
+      renderTopViewRegion(ctx, splitX, 0, v.w - splitX, v.h, timeSec, { topSafe: 78 });
+
+      drawSimAxialChart();
+      drawSimRadialChart();
+    }
+
+    function drawSandboxWorkspace(timeSec, dt = 0.016) {
+      const sim = state.sim;
+      if (sim.topScan && (sim.viewMode === 'top' || sim.viewMode === 'dual')) {
+        sim.probe.zFrac += sim.topScanDir * dt * 0.34;
+        if (sim.probe.zFrac >= 0.78) { sim.probe.zFrac = 0.78; sim.topScanDir = -1; }
+        else if (sim.probe.zFrac <= -0.78) { sim.probe.zFrac = -0.78; sim.topScanDir = 1; }
+        sim.cache.topHeatKey = '';
+        const sl = document.getElementById('simTopZSlider');
+        const vl = document.getElementById('simTopZVal');
+        if (sl) sl.value = sim.probe.zFrac;
+        if (vl) vl.textContent = `${sim.probe.zFrac >= 0 ? '+' : ''}${sim.probe.zFrac.toFixed(2)}`;
+        updateSimPanel();
+      }
+      if (sim.viewMode === 'top') {
+        drawSandboxTopView(timeSec);
+        return;
+      }
+      if (sim.viewMode === 'dual') {
+        drawSandboxDualView(timeSec);
+        return;
+      }
+      const { L, R } = getSimLR();
+      const v = sim.view;
+      const ctx = simCanvas.getContext('2d');
+      ctx.clearRect(0, 0, v.w, v.h);
+
+      const curSign = sim.I > 1e-4 ? 1 : (sim.I < -1e-4 ? -1 : 0);
+
+      // 1. 热力图
+      if (sim.layers.heatmap && curSign !== 0) {
+        ensureSimHeatmap();
+        ctx.save();
+        ctx.globalAlpha = 0.82;
+        ctx.drawImage(sim.cache.heatCanvas, 0, v.cy - v.rHalf * v.pxPerCm, v.w, 2 * v.rHalf * v.pxPerCm);
+        ctx.restore();
+      }
+
+      // 2. 轴线
+      ctx.save();
+      ctx.beginPath(); ctx.moveTo(16, v.cy); ctx.lineTo(v.w - 16, v.cy);
+      ctx.strokeStyle = 'rgba(148,163,184,0.24)'; ctx.setLineDash([6, 4]); ctx.stroke(); ctx.setLineDash([]);
+      drawArrowHead(ctx, v.w - 14, v.cy, 0, 7, 'rgba(148,163,184,0.55)');
+      ctx.font = '600 11px "JetBrains Mono", monospace'; ctx.fillStyle = '#94a3b8'; ctx.textAlign = 'right';
+      ctx.fillText('+z', v.w - 16, v.cy - 9);
+      ctx.restore();
+
+      // 3. 磁感线与能量粒子
+      if (sim.layers.lines || sim.layers.particles) {
+        const lKey = `${L.toFixed(2)}_${R.toFixed(2)}`;
+        if (sim.cache.linesKey !== lKey) {
+          sim.cache.linesKey = lKey;
+          sim.cache.lines = traceSolenoidFieldLines(L, R);
+        }
+        drawTracedLinesWithFlow(ctx, sim.cache.lines, simWorldToScreen, timeSec, curSign, R, L, {
+          showLines: sim.layers.lines,
+          showParticles: sim.layers.particles,
+          colorByReturn: true,
+          viewW: v.w,
+          viewH: v.h
+        });
+      }
+
+      // 4. 矢量箭头
+      if (sim.layers.vectors && curSign !== 0) {
+        ensureSimVectors();
+        for (const pt of sim.cache.vecs) {
+          if (pt.mag < 1e-4) continue;
+          const sc = simWorldToScreen(pt.z, pt.r);
+          const bz = pt.bz * curSign, br = pt.br * curSign;
+          const ang = Math.atan2(-br, bz);
+          const lenNorm = Math.min(1, Math.log(1 + 8 * pt.mag) / Math.log(9));
+          const lenPx = 7 + lenNorm * 13;
+          const isRev = Math.abs(pt.r) > R && (pt.bz < -0.005);
+          const col = isRev
+            ? `rgba(244, 63, 94, ${(0.42 + lenNorm * 0.52).toFixed(2)})`
+            : `rgba(56, 189, 248, ${(0.28 + lenNorm * 0.65).toFixed(2)})`;
+          drawVectorArrow(ctx, sc.x - Math.cos(ang) * lenPx * 0.45, sc.y - Math.sin(ang) * lenPx * 0.45,
+            sc.x + Math.cos(ang) * lenPx * 0.55, sc.y + Math.sin(ang) * lenPx * 0.55, col, 1.3, 4.8);
+        }
+      }
+
+      // 5. 螺线管结构与线圈符号
+      drawSolenoidShell(ctx, L, R, simWorldToScreen, curSign, sim.layers.coil);
+
+      // 6. 极性与可拖拽霍尔探头
+      const labels = [];
+      const pTL = simWorldToScreen(-L * 0.5, R), pBR = simWorldToScreen(+L * 0.5, -R);
+      if (curSign !== 0) {
+        const rightN = curSign > 0;
+        labels.push({ text: rightN ? 'S 极' : 'N 极', x: pTL.x - 20, y: pTL.y - 18, color: rightN ? '#38bdf8' : '#f43f5e', border: rightN ? '#38bdf8' : '#f43f5e', priority: 7, noLeader: true });
+        labels.push({ text: rightN ? 'N 极' : 'S 极', x: pBR.x + 20, y: pTL.y - 18, color: rightN ? '#f43f5e' : '#38bdf8', border: rightN ? '#f43f5e' : '#38bdf8', priority: 7, noLeader: true });
+      }
+
+      const pz = sim.probe.zFrac * L, pr = sim.probe.rFrac * R;
+      const psc = simWorldToScreen(pz, pr);
+      const normF = evalExactSolenoidNorm(pz, pr, L, R);
+      const b0MT = MU0 * (sim.n * 100) * Math.abs(sim.I) * 1000;
+      const bzR = normF.bz * curSign, brR = normF.br * curSign, magR = Math.hypot(bzR, brR);
+
+      // 过探头的淡径向截面辅助线
+      ctx.save();
+      ctx.beginPath(); ctx.moveTo(psc.x, 42); ctx.lineTo(psc.x, v.h - 10);
+      ctx.strokeStyle = 'rgba(245, 158, 11, 0.18)'; ctx.setLineDash([3, 4]); ctx.stroke(); ctx.setLineDash([]);
+      ctx.restore();
+
+      if (curSign !== 0 && magR > 0.002) {
+        const ang = Math.atan2(-brR, bzR);
+        const len = 22 + 44 * Math.min(1.15, Math.pow(magR, 0.52));
+        const ex = psc.x + Math.cos(ang) * len, ey = psc.y + Math.sin(ang) * len;
+        ctx.save();
+        ctx.beginPath(); ctx.moveTo(psc.x, psc.y); ctx.lineTo(ex, psc.y); ctx.lineTo(ex, ey);
+        ctx.strokeStyle = 'rgba(20, 184, 166, 0.45)'; ctx.lineWidth = 1; ctx.setLineDash([3, 3]); ctx.stroke();
+        ctx.restore();
+        const isRev = Math.abs(pr) > R && normF.bz < 0;
+        drawVectorArrow(ctx, psc.x, psc.y, ex, ey, isRev ? '#f43f5e' : '#f59e0b', 2.5, 8.5, null, true);
+      }
+
+      // 探头准星
+      ctx.save();
+      ctx.beginPath(); ctx.arc(psc.x, psc.y, 9.5, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(245, 158, 11, 0.16)'; ctx.fill();
+      ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 1.7; ctx.stroke();
+      ctx.beginPath(); ctx.arc(psc.x, psc.y, 3, 0, Math.PI * 2);
+      ctx.fillStyle = '#fef3c7'; ctx.fill();
+      ctx.restore();
+
+      labels.push({
+        text: `|B|=${(magR * b0MT).toFixed(2)}mT (${(magR * 100).toFixed(1)}%B₀)`,
+        x: psc.x + 14, y: psc.y - 26, anchorX: psc.x, anchorY: psc.y,
+        color: '#fde68a', border: 'rgba(245, 158, 11, 0.65)',
+        font: '600 10.5px "JetBrains Mono", monospace', priority: 10
+      });
+      drawSmartLabels(ctx, labels, v.w, v.h, { topMin: 46, botMax: v.h - 14 });
+
+      drawSimAxialChart();
+      drawSimRadialChart();
+    }
+
+    function drawSimAxialChart() {
+      const sim = state.sim;
+      const { L, R } = getSimLR();
+      const { ctx, w, h } = setupCanvasHiDPI(simAxialCanvas, simAxialWrap);
+      ctx.clearRect(0, 0, w, h);
+
+      const padL = 40, padR = 14, padT = 12, padB = 22;
+      const pw = Math.max(60, w - padL - padR), ph = Math.max(40, h - padT - padB);
+      const zMax = sim.view.zHalf, zMin = -zMax;
+      const curSign = sim.I > 1e-4 ? 1 : (sim.I < -1e-4 ? -1 : 0);
+      const yMin = curSign >= 0 ? -0.35 : -1.15;
+      const yMax = curSign >= 0 ? 1.15 : 0.35;
+      const toX = (z) => padL + ((z - zMin) / (zMax - zMin)) * pw;
+      const toY = (v) => padT + ((yMax - v) / (yMax - yMin)) * ph;
+
+      ctx.save();
+      const xL = Math.max(padL, toX(-L * 0.5)), xR = Math.min(w - padR, toX(+L * 0.5));
+      ctx.fillStyle = 'rgba(6, 182, 212, 0.08)';
+      ctx.fillRect(xL, padT, Math.max(0, xR - xL), ph);
+
+      (curSign >= 0 ? [1.0, 0.5, 0.0, -0.25] : [0.25, 0.0, -0.5, -1.0]).forEach(yv => {
+        const y = toY(yv);
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y);
+        ctx.strokeStyle = yv === 0 ? 'rgba(148,163,184,0.42)' : 'rgba(148,163,184,0.14)';
+        ctx.setLineDash(yv === 0 ? [] : [4, 4]); ctx.stroke(); ctx.setLineDash([]);
+        ctx.fillStyle = Math.abs(yv) === 0.5 ? '#fbbf24' : '#94a3b8';
+        ctx.font = '500 9.5px "JetBrains Mono", monospace'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+        ctx.fillText(yv.toFixed(Math.abs(yv) === 0.25 ? 2 : 1), padL - 5, y);
+      });
+
+      // 轴线 r=0 曲线
+      ctx.beginPath();
+      for (let i = 0; i <= 120; i++) {
+        const z = zMin + ((zMax - zMin) * i) / 120;
+        const val = curSign === 0 ? 0 : evalAxisAnalytic(z, L, R) * curSign;
+        const x = toX(z), y = toY(val);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.0; ctx.stroke();
+
+      // 探头高度 r=rp 曲线
+      const rp = Math.abs(sim.probe.rFrac * R);
+      const isOut = rp > R;
+      if (rp > 0.04 * R && curSign !== 0) {
+        ctx.beginPath();
+        for (let i = 0; i <= 110; i++) {
+          const z = zMin + ((zMax - zMin) * i) / 110;
+          const val = evalExactSolenoidNorm(z, rp, L, R).bz * curSign;
+          const x = toX(z), y = toY(Math.max(yMin, Math.min(yMax, val)));
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = isOut ? '#f43f5e' : '#f59e0b'; ctx.lineWidth = 1.8; ctx.setLineDash([4, 3]); ctx.stroke(); ctx.setLineDash([]);
+      }
+
+      // 探头游标点
+      const pz = sim.probe.zFrac * L;
+      if (curSign !== 0 && pz >= zMin && pz <= zMax) {
+        const val = evalExactSolenoidNorm(pz, rp, L, R).bz * curSign;
+        const mx = toX(pz), my = toY(Math.max(yMin, Math.min(yMax, val)));
+        ctx.beginPath(); ctx.arc(mx, my, 4.5, 0, Math.PI * 2);
+        ctx.fillStyle = isOut ? '#f43f5e' : '#fbbf24'; ctx.fill();
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.2; ctx.stroke();
+      }
+
+      ctx.fillStyle = '#94a3b8'; ctx.font = '500 9.5px "JetBrains Mono", monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+      ctx.fillText('-L/2', xL, padT + ph + 5);
+      ctx.fillText('0', toX(0), padT + ph + 5);
+      ctx.fillText('+L/2', xR, padT + ph + 5);
+      ctx.restore();
+    }
+
+    function drawSimRadialChart() {
+      const sim = state.sim;
+      const { L, R } = getSimLR();
+      const { ctx, w, h } = setupCanvasHiDPI(simRadialCanvas, simRadialWrap);
+      ctx.clearRect(0, 0, w, h);
+
+      const padL = 40, padR = 14, padT = 12, padB = 22;
+      const pw = Math.max(60, w - padL - padR), ph = Math.max(40, h - padT - padB);
+      const curSign = sim.I > 1e-4 ? 1 : (sim.I < -1e-4 ? -1 : 0);
+      const yMin = curSign >= 0 ? -0.35 : -1.15;
+      const yMax = curSign >= 0 ? 1.15 : 0.35;
+      const toX = (rf) => padL + (rf / 3.5) * pw;
+      const toY = (v) => padT + ((yMax - v) / (yMax - yMin)) * ph;
+
+      const pz = sim.probe.zFrac * L;
+      const prFrac = Math.abs(sim.probe.rFrac);
+      const inTube = Math.abs(pz) <= L * 0.5;
+
+      ctx.save();
+      const xWall = toX(1.0);
+      ctx.fillStyle = 'rgba(6, 182, 212, 0.07)';
+      ctx.fillRect(padL, padT, xWall - padL, ph);
+
+      (curSign >= 0 ? [1.0, 0.5, 0.0, -0.25] : [0.25, 0.0, -0.5, -1.0]).forEach(yv => {
+        const y = toY(yv);
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y);
+        ctx.strokeStyle = yv === 0 ? 'rgba(148,163,184,0.42)' : 'rgba(148,163,184,0.14)';
+        ctx.setLineDash(yv === 0 ? [] : [4, 4]); ctx.stroke(); ctx.setLineDash([]);
+        ctx.fillStyle = '#94a3b8'; ctx.font = '500 9.5px "JetBrains Mono", monospace'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+        ctx.fillText(yv.toFixed(Math.abs(yv) === 0.25 ? 2 : 1), padL - 5, y);
+      });
+
+      ctx.beginPath(); ctx.moveTo(xWall, padT); ctx.lineTo(xWall, padT + ph);
+      ctx.strokeStyle = 'rgba(245, 158, 11, 0.45)'; ctx.setLineDash([4, 3]); ctx.stroke(); ctx.setLineDash([]);
+
+      // 内段 (0 -> 0.99R) 与外段 (1.01R -> 3.5R)
+      ctx.beginPath();
+      for (let i = 0; i <= 40; i++) {
+        const rf = (0.992 * i) / 40;
+        const val = curSign === 0 ? 0 : evalExactSolenoidNorm(pz, rf * R, L, R).bz * curSign;
+        const x = toX(rf), y = toY(Math.max(yMin, Math.min(yMax, val)));
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.0; ctx.stroke();
+
+      ctx.beginPath();
+      for (let i = 0; i <= 75; i++) {
+        const rf = 1.008 + ((3.5 - 1.008) * i) / 75;
+        const val = curSign === 0 ? 0 : evalExactSolenoidNorm(pz, rf * R, L, R).bz * curSign;
+        const x = toX(rf), y = toY(Math.max(yMin, Math.min(yMax, val)));
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = '#f43f5e'; ctx.lineWidth = 2.0; ctx.stroke();
+
+      // 管壁跃变指示
+      if (inTube && curSign !== 0) {
+        const bIn = evalExactSolenoidNorm(pz, 0.998 * R, L, R).bz * curSign;
+        const bOut = evalExactSolenoidNorm(pz, 1.002 * R, L, R).bz * curSign;
+        const y1 = toY(Math.max(yMin, Math.min(yMax, bIn)));
+        const y2 = toY(Math.max(yMin, Math.min(yMax, bOut)));
+        ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2.0;
+        ctx.beginPath(); ctx.moveTo(xWall, y1); ctx.lineTo(xWall, y2); ctx.stroke();
+      }
+
+      // 探头点
+      if (curSign !== 0 && prFrac <= 3.5) {
+        const val = evalExactSolenoidNorm(pz, prFrac * R, L, R).bz * curSign;
+        const mx = toX(prFrac), my = toY(Math.max(yMin, Math.min(yMax, val)));
+        ctx.beginPath(); ctx.arc(mx, my, 4.5, 0, Math.PI * 2);
+        ctx.fillStyle = prFrac > 1 ? '#f43f5e' : '#fbbf24'; ctx.fill();
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.2; ctx.stroke();
+      }
+
+      ctx.fillStyle = '#94a3b8'; ctx.font = '500 9.5px "JetBrains Mono", monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+      [0, 1, 2, 3].forEach(rv => ctx.fillText(rv === 1 ? 'R(壁)' : `${rv}R`, toX(rv), padT + ph + 5));
+      ctx.restore();
+    }
+
+    function updateSimPanel() {
+      const sim = state.sim;
+      const { L, R } = getSimLR();
+      const curSign = sim.I > 1e-4 ? 1 : (sim.I < -1e-4 ? -1 : 0);
+      const b0MT = MU0 * (sim.n * 100) * Math.abs(sim.I) * 1000;
+
+      document.getElementById('simAspectBadge').textContent = `L / R = ${sim.aspect.toFixed(1)}`;
+      document.getElementById('simValAR').textContent = `${sim.aspect.toFixed(1)} (L=${L.toFixed(1)} cm)`;
+      document.getElementById('simValI').textContent = `${sim.I > 0 ? '+' : ''}${sim.I.toFixed(1)} A`;
+      document.getElementById('simValI').className = `font-mono font-semibold ${sim.I < 0 ? 'text-rose-300' : 'text-cyan-300'}`;
+      document.getElementById('simValN').textContent = `${sim.n} 匝/cm`;
+      document.getElementById('simB0Badge').textContent = `B₀ = ${b0MT.toFixed(2)} mT`;
+      if (curSign === 0) {
+        document.getElementById('simRightHandHint').textContent = '励磁电流 I = 0（无磁场）';
+      } else if (sim.viewMode === 'side') {
+        document.getElementById('simRightHandHint').textContent = curSign > 0 ? '右手螺旋：内部磁场指向 +z (向右)' : '右手螺旋：内部磁场指向 −z (向左)';
+      } else {
+        document.getElementById('simRightHandHint').textContent = curSign > 0 ? '右手螺旋：俯视逆时针电流 → 内部 ⊙ (+z 向上)' : '右手螺旋：俯视顺时针电流 → 内部 ⊗ (−z 向下)';
+      }
+
+      const pz = sim.probe.zFrac * L, pr = sim.probe.rFrac * R;
+      const f = evalExactSolenoidNorm(pz, pr, L, R);
+      const bzR = f.bz * curSign, brR = f.br * curSign, magR = Math.hypot(bzR, brR);
+
+      document.getElementById('simProbeCoord').textContent =
+        `(${(pz / R >= 0 ? '+' : '') + (pz / R).toFixed(2)}, ${(sim.probe.rFrac >= 0 ? '+' : '') + sim.probe.rFrac.toFixed(2)})`;
+      document.getElementById('simProbeMag').textContent = `${magR.toFixed(3)} (${(magR * b0MT).toFixed(2)} mT)`;
+      document.getElementById('simProbeBz').textContent = `${bzR >= 0 ? '+' : '−'}${Math.abs(bzR).toFixed(3)} (${(bzR * b0MT).toFixed(2)} mT)`;
+      document.getElementById('simProbeBr').textContent = `${brR >= 0 ? '+' : '−'}${Math.abs(brR).toFixed(3)} (${(brR * b0MT).toFixed(2)} mT)`;
+
+      const isOut = Math.abs(pr) > R;
+      const nearEnd = Math.abs(Math.abs(pz) - L * 0.5) < R * 0.55 && Math.abs(pr) < R * 1.3;
+      const regEl = document.getElementById('simProbeRegion');
+      const hintEl = document.getElementById('simRegionHint');
+      if (curSign === 0) {
+        regEl.textContent = '无励磁电流';
+        regEl.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-md bg-slate-500/20 text-slate-300 border border-slate-400/35';
+        hintEl.textContent = '当前励磁电流 I = 0，全空间磁感应强度为零；向右或向左拖动电流滑块即可激发螺线管磁场。';
+      } else if (nearEnd) {
+        regEl.textContent = '端口边缘发散区';
+        regEl.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-md bg-amber-500/18 text-amber-200 border border-amber-400/40';
+        hintEl.textContent = '端口边缘处磁感线迅速向外张开，径向分量 B_r 达到最大，轴心场强约为内部的一半。';
+      } else if (!isOut && Math.abs(pz) <= L * 0.5) {
+        regEl.textContent = '内部匀强区';
+        regEl.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-md bg-cyan-500/15 text-cyan-200 border border-cyan-400/35';
+        hintEl.textContent = '管内磁感线密集且平行于 z 轴，径向分量 B_r ≈ 0；右下径向剖面图中管内近似水平高台。';
+      } else {
+        regEl.textContent = '外部反向回流区';
+        regEl.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-md bg-rose-500/18 text-rose-200 border border-rose-400/40';
+        hintEl.textContent = '管外存在与内部反向的弱回流磁场（见左下与右下玫瑰红负值曲线），随 L/R 增大按 −2(R/L)² 衰减。';
+      }
+
+      // 更新双图表图例
+      document.getElementById('simAxialOffTxt').textContent = `r=${Math.abs(sim.probe.rFrac).toFixed(2)}R`;
+      document.getElementById('simAxialOffLegend').className = `inline-flex items-center gap-1 ${isOut ? 'text-rose-300' : 'text-amber-300'}`;
+      document.getElementById('simAxialOffDash').className = `w-3 h-0.5 border-t-2 border-dashed ${isOut ? 'border-rose-400' : 'border-amber-400'}`;
+      document.getElementById('simRadialSliceTxt').textContent =
+        Math.abs(pz) <= L * 0.5 ? `截面 z=${sim.probe.zFrac.toFixed(2)}L · 管壁跃变 ΔBz=B₀` : `管外截面 z=${sim.probe.zFrac.toFixed(2)}L`;
+
+      // 图层按钮状态
+      const map = { lines: 'lyrLines', particles: 'lyrParticles', heatmap: 'lyrHeatmap', vectors: 'lyrVectors', coil: 'lyrCoil' };
+      Object.entries(map).forEach(([k, id]) => {
+        const on = sim.layers[k];
+        document.getElementById(id).className = on
+          ? 'px-2.5 py-1.5 rounded-lg text-[11px] font-medium border transition text-sky-100 bg-cyan-500/20 border-cyan-400/45'
+          : 'px-2.5 py-1.5 rounded-lg text-[11px] font-medium border transition text-slate-400 bg-white/[0.03] border-white/[0.08] hover:text-slate-100';
+      });
+    }
+
+    function onSimParam(k, v) {
+      state.sim[k] = parseFloat(v);
+      if (k === 'aspect') {
+        state.sim.cache.linesKey = '';
+        state.sim.cache.heatKey = '';
+        state.sim.cache.topHeatKey = '';
+        state.sim.cache.vecKey = '';
+        resizeSandboxCanvases();
+      }
+      updateSimPanel();
+    }
+
+    function setSimPreset(ar) {
+      state.sim.aspect = ar;
+      document.getElementById('simSliderAR').value = ar;
+      onSimParam('aspect', ar);
+    }
+
+    function reverseSimCurrent() {
+      state.sim.I = Math.abs(state.sim.I) < 0.1 ? -4.0 : -state.sim.I;
+      document.getElementById('simSliderI').value = state.sim.I;
+      updateSimPanel();
+    }
+
+    function toggleSimLayer(k) {
+      state.sim.layers[k] = !state.sim.layers[k];
+      updateSimPanel();
+    }
+
+    function moveSimProbe(zFrac, rFrac) {
+      state.sim.probe.zFrac = zFrac;
+      state.sim.probe.rFrac = rFrac;
+      state.sim.cache.topHeatKey = '';
+      const sl = document.getElementById('simTopZSlider');
+      const vl = document.getElementById('simTopZVal');
+      if (sl && vl) {
+        const clamped = Math.max(-0.85, Math.min(0.85, zFrac));
+        sl.value = clamped;
+        vl.textContent = `${zFrac >= 0 ? '+' : ''}${zFrac.toFixed(2)}`;
+      }
+      updateSimPanel();
+    }
+
+    // 霍尔探头与竖直切面标尺鼠标/触摸拖拽交互
+    let dragMode = null; // null | 'side' | 'topProbe' | 'topInset' | 'dualVert' | 'dualTop'
+
+    function detectSimDragMode(clientX, clientY) {
+      const rect = simCanvas.getBoundingClientRect();
+      const x = clientX - rect.left;
+      const y = clientY - rect.top;
+      const sim = state.sim;
+      if (sim.viewMode === 'side') return 'side';
+      if (sim.viewMode === 'top') {
+        const ir = sim.topGeo.insetRect;
+        if (ir && x >= ir.x && x <= ir.x + ir.w && y >= ir.y && y <= ir.y + ir.h) {
+          return 'topInset';
+        }
+        return 'topProbe';
+      }
+      return x < sim.dualGeo.splitX ? 'dualVert' : 'dualTop';
+    }
+
+    function updateSimProbeFromPointer(clientX, clientY) {
+      const rect = simCanvas.getBoundingClientRect();
+      const x = clientX - rect.left;
+      const y = clientY - rect.top;
+      const sim = state.sim;
+      const v = sim.view;
+      const { L, R } = getSimLR();
+
+      if (dragMode === 'topInset') {
+        const ir = sim.topGeo.insetRect;
+        if (!ir) return;
+        const innerT = ir.y + 26;
+        const innerB = ir.y + ir.h - 18;
+        const midY = (innerT + innerB) * 0.5;
+        const tubeH = (innerB - innerT) * 0.54;
+        const zf = (midY - y) / tubeH;
+        onSimTopZ(zf, true);
+        return;
+      }
+
+      if (dragMode === 'topProbe' || dragMode === 'dualTop') {
+        const g = sim.topGeo;
+        const dxCm = (x - g.cx) / g.pxPerCm;
+        const dyCm = (g.cy - y) / g.pxPerCm;
+        const rCm = Math.min(g.rMaxWorld * 0.96, Math.hypot(dxCm, dyCm));
+        sim.probe.rFrac = rCm / R;
+        sim.probe.angle = Math.atan2(dyCm, dxCm);
+        updateSimPanel();
+        return;
+      }
+
+      if (dragMode === 'dualVert') {
+        if (sim.topScan) { sim.topScan = false; updateTopScanBtn(); }
+        const dg = sim.dualGeo;
+        const xCm = (x - dg.vCx) / dg.vPxPerCm;
+        const zCm = (dg.vCy - y) / dg.vPxPerCm;
+        const zf = Math.max(-0.85, Math.min(0.85, zCm / L));
+        sim.probe.zFrac = zf;
+        sim.probe.rFrac = Math.min(3.3, Math.abs(xCm) / R);
+        sim.probe.angle = xCm >= 0 ? 0 : Math.PI;
+        sim.cache.topHeatKey = '';
+        const sl = document.getElementById('simTopZSlider');
+        const vl = document.getElementById('simTopZVal');
+        if (sl) sl.value = zf;
+        if (vl) vl.textContent = `${zf >= 0 ? '+' : ''}${zf.toFixed(2)}`;
+        updateSimPanel();
+        return;
+      }
+
+      const zCm = (x - v.cx) / v.pxPerCm;
+      const rCm = (v.cy - y) / v.pxPerCm;
+      sim.probe.zFrac = Math.max(-v.zHalf * 0.94, Math.min(v.zHalf * 0.94, zCm)) / L;
+      sim.probe.rFrac = Math.max(-v.rHalf * 0.90, Math.min(v.rHalf * 0.90, rCm)) / R;
+      updateSimPanel();
+    }
+
+    simCanvas.addEventListener('mousedown', (e) => {
+      if (e.button !== 0) return;
+      dragMode = detectSimDragMode(e.clientX, e.clientY);
+      updateSimProbeFromPointer(e.clientX, e.clientY);
+    });
+    simCanvas.addEventListener('mousemove', (e) => {
+      if (dragMode) return;
+      const mode = detectSimDragMode(e.clientX, e.clientY);
+      simCanvas.style.cursor = mode === 'topInset' ? 'ns-resize' : 'crosshair';
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (dragMode) updateSimProbeFromPointer(e.clientX, e.clientY);
+    });
+    window.addEventListener('mouseup', () => { dragMode = null; });
+
+    simCanvas.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 1) {
+        dragMode = detectSimDragMode(e.touches[0].clientX, e.touches[0].clientY);
+        updateSimProbeFromPointer(e.touches[0].clientX, e.touches[0].clientY);
+      }
+    }, { passive: true });
+    simCanvas.addEventListener('touchmove', (e) => {
+      if (dragMode && e.touches.length === 1) {
+        e.preventDefault();
+        updateSimProbeFromPointer(e.touches[0].clientX, e.touches[0].clientY);
+      }
+    }, { passive: false });
+    simCanvas.addEventListener('touchend', () => { dragMode = null; });
+
+    /* =========================================================================
+       八、主动画循环与初始化
+       ========================================================================= */
+    let lastTs = performance.now();
+    let globalTime = 0;
+
+    function mainLoop(now) {
+      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      lastTs = now;
+      globalTime += dt;
+
+      if (state.workspace === 'derivation') {
+        drawDerivationWorkspace(globalTime, dt);
+      } else {
+        drawSandboxWorkspace(globalTime, dt);
+      }
+      requestAnimationFrame(mainLoop);
+    }
+
+    function initApp() {
+      renderAllFormulas();
+      updateDerivStepUI();
+      buildDerivControls();
+      updateSimPanel();
+
+      if (window.ResizeObserver) {
+        const ro = new ResizeObserver(() => {
+          if (state.workspace === 'sandbox') resizeSandboxCanvases();
+        });
+        ro.observe(simCanvasWrap);
+        ro.observe(derivCanvasWrap);
+      }
+      window.addEventListener('resize', () => {
+        if (state.workspace === 'sandbox') resizeSandboxCanvases();
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+        if (state.workspace === 'derivation') {
+          if (e.key === 'ArrowRight') stepDeriv(1);
+          else if (e.key === 'ArrowLeft') stepDeriv(-1);
+          else if (e.code === 'Space') { e.preventDefault(); toggleDerivPlay(); }
+        } else {
+          if (e.key === '1') setSimViewMode('side');
+          else if (e.key === '2') setSimViewMode('top');
+          else if (e.key === '3') setSimViewMode('dual');
+          else if (e.code === 'Space' && state.sim.viewMode !== 'side') { e.preventDefault(); toggleSimTopScan(); }
+        }
+      });
+
+      lastTs = performance.now();
+      requestAnimationFrame(mainLoop);
+    }
+
+    window.onload = initApp;
+  </script>
+</body>
+</html>

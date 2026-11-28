@@ -1,0 +1,1253 @@
+ <!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>剪纸条法 vs 常规描点法 同步对比及“长度-面积”释疑演示</title>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --panel: #ffffff;
+    --border: #cbd5e1;
+    --text-main: #0f172a;
+    --text-sub: #475569;
+    --primary: #1d4ed8;
+    --primary-light: #eff6ff;
+    --emerald: #047857;
+    --emerald-light: #ecfdf5;
+    --crimson: #be123c;
+    --amber: #b45309;
+    --purple: #6d28d9;
+  }
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    background-color: var(--bg);
+    color: var(--text-main);
+    padding: 14px;
+    line-height: 1.5;
+  }
+  .container {
+    max-width: 1360px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .header {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 18px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+  }
+  .header h1 {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text-main);
+  }
+  .header p {
+    font-size: 13px;
+    color: var(--text-sub);
+    margin-top: 2px;
+  }
+  .controls-bar {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+  }
+  .step-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .btn {
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    color: #334155;
+    padding: 7px 12px;
+    border-radius: 6px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .btn:hover {
+    background: #e2e8f0;
+    color: #0f172a;
+  }
+  .btn.active {
+    background: var(--primary);
+    color: #ffffff;
+    border-color: var(--primary);
+    box-shadow: 0 2px 5px rgba(29, 78, 216, 0.25);
+  }
+  .btn-play {
+    background: var(--emerald);
+    color: #ffffff;
+    border-color: var(--emerald);
+  }
+  .btn-play:hover {
+    background: #065f46;
+    color: #ffffff;
+  }
+  .btn-play.playing {
+    background: var(--amber);
+    border-color: var(--amber);
+  }
+  .slider-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-sub);
+  }
+  .slider-group input[type="range"] {
+    width: 115px;
+    cursor: pointer;
+    accent-color: var(--primary);
+  }
+  .checkbox-row {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #0f172a;
+    cursor: pointer;
+    user-select: none;
+    background: #f8fafc;
+    padding: 5px 9px;
+    border-radius: 6px;
+    border: 1px solid #cbd5e1;
+  }
+  .checkbox-row input {
+    accent-color: var(--primary);
+    width: 14px;
+    height: 14px;
+    cursor: pointer;
+  }
+  .canvas-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+  }
+  .canvas-wrapper {
+    width: 100%;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .bottom-grid {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr 1.1fr;
+    gap: 12px;
+  }
+  @media (max-width: 1100px) {
+    .bottom-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+  .info-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+  }
+  .info-card h2 {
+    font-size: 14.5px;
+    font-weight: 700;
+    margin-bottom: 8px;
+    color: var(--primary);
+    border-bottom: 1px solid #f1f5f9;
+    padding-bottom: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .info-card p, .info-card li {
+    font-size: 12.8px;
+    color: #334155;
+    margin-bottom: 5px;
+    line-height: 1.55;
+  }
+  .info-card ul {
+    padding-left: 18px;
+  }
+  .formula-box {
+    background: var(--primary-light);
+    border-left: 3.5px solid var(--primary);
+    padding: 7px 10px;
+    border-radius: 4px;
+    font-family: "Cambria Math", "Times New Roman", serif;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #1e3a8a;
+    margin: 6px 0;
+  }
+  .qa-card {
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+  }
+  .qa-card h2 {
+    color: #92400e;
+    border-bottom-color: #fef3c7;
+  }
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    text-align: center;
+  }
+  .data-table th, .data-table td {
+    border: 1px solid #e2e8f0;
+    padding: 5px 4px;
+  }
+  .data-table th {
+    background: #f8fafc;
+    color: #334155;
+    font-weight: 600;
+  }
+  .highlight-red { color: var(--crimson); font-weight: 700; }
+  .highlight-blue { color: var(--primary); font-weight: 700; }
+  .highlight-green { color: var(--emerald); font-weight: 700; }
+  .highlight-purple { color: var(--purple); font-weight: 700; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <div>
+      <h1>“剪纸条法 (方法A)” vs “常规计算描点法 (方法B)” 同屏同步对比 & 长度-面积关系彻底释疑</h1>
+      <p>左图：直接剪下纸条竖直贴好连中心 &nbsp;|&nbsp; 右图：尺量长度 Δx ➔ 除以 0.1s 算平均速度 v̄ ➔ 对应中间时刻 t_中 描点连线</p>
+    </div>
+    <div class="slider-group">
+      <label for="accSlider">小车加速度 a = <span id="accVal" class="highlight-blue">1.00</span> m/s²</label>
+      <input type="range" id="accSlider" min="0.60" max="1.40" step="0.05" value="1.00">
+    </div>
+  </div>
+
+  <div class="controls-bar">
+    <div class="step-buttons">
+      <button class="btn active" data-step="0">步骤1：获取纸带 vs 尺量距离</button>
+      <button class="btn" data-step="1">步骤2：每隔0.1s剪开 vs 列表算速度</button>
+      <button class="btn" data-step="2">步骤3：纸条直接立起 vs 建空白坐标轴</button>
+      <button class="btn" data-step="3">步骤4：取上端正中心 vs 按(t_中, v)描点</button>
+      <button class="btn" data-step="4">步骤5：连线&面积对比 (两图100%重合)</button>
+    </div>
+    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+      <button class="btn btn-play" id="playBtn">▶ 自动播放同步对比</button>
+      <div class="slider-group">
+        <span>进度：</span>
+        <input type="range" id="progressSlider" min="0" max="4" step="0.01" value="0">
+      </div>
+      <label class="checkbox-row">
+        <input type="checkbox" id="alignLaserToggle" checked>
+        <span>显示跨图等高对齐线</span>
+      </label>
+      <label class="checkbox-row">
+        <input type="checkbox" id="areaToggle">
+        <span>显示割补法面积 & 长度等价验证</span>
+      </label>
+    </div>
+  </div>
+
+  <!-- 核心双视图同步对比大画布 -->
+  <div class="canvas-card">
+    <div class="canvas-wrapper">
+      <canvas id="simCanvas"></canvas>
+    </div>
+  </div>
+
+  <!-- 底部三栏说明：当前步骤双方法对比 + 为什么长度变成面积释疑 + 完整数据表 -->
+  <div class="bottom-grid">
+    <div class="info-card">
+      <h2 id="explainTitle">步骤1：获取原始纸带 vs 刻度尺测量</h2>
+      <div id="explainBody"></div>
+    </div>
+
+    <div class="info-card qa-card">
+      <h2>💡 深度释疑：纸带“长度”本身就是位移，为什么图上又说“面积”是位移？</h2>
+      <p><strong>1. 在真实纸带上：</strong>每段纸条的<strong>真实长度 Δx_i</strong>（如第1段 3.0 cm = 0.03 m）本身确实就是这段时间的位移！5 段纸条长度直接相加（3+4+5+6+7 = <strong>25.0 cm</strong>）就是总位移。</p>
+      <p><strong>2. 为什么到了 v-t 图上变成“面积”？</strong>因为您把纵轴从“长度 Δx”改写成“速度 v”时，<strong>把高度除以了时间 Δt (0.1 s)</strong>：</p>
+      <div class="formula-box" style="background:#fef3c7; border-color:#d97706; color:#92400e;">
+        纵坐标高 v_i = Δx_i ÷ Δt &nbsp;⟹&nbsp; 矩形坐标面积 S_i = 高 v_i × 宽 Δt = (Δx_i ÷ Δt) × Δt = Δx_i
+      </div>
+      <p><strong>结论：</strong>先除以 Δt 变成速度高度，算面积时再乘以横轴宽度 Δt，<strong>一除一乘刚好抵消，还原回了纸条最初的长度 Δx_i！</strong>所以 v-t 图里纸条的“坐标面积 (m/s × s = m)”在数值上就等于纸条本身的“真实长度 (m)”！</p>
+    </div>
+
+    <div class="info-card">
+      <h2>方法A 与 方法B 物理量及面积-长度恒等对照表</h2>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>段号</th>
+            <th>方法A：纸条长 Δx</th>
+            <th>方法B：算速度 v=Δx/0.1</th>
+            <th>方法B：描点坐标 (t_中, v)</th>
+            <th>坐标面积 S = v×0.1s</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const canvas = document.getElementById('simCanvas');
+  const ctx = canvas.getContext('2d');
+
+  // 双栏宽屏逻辑画布：左栏 [0 ~ 640] 为方法A（剪纸条法），右栏 [640 ~ 1280] 为方法B（常规描点法）
+  const LOGICAL_WIDTH = 1280;
+  const LOGICAL_HEIGHT = 510;
+
+  function setupHiDPICanvas() {
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = LOGICAL_WIDTH * dpr;
+    canvas.height = LOGICAL_HEIGHT * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  setupHiDPICanvas();
+  window.addEventListener('resize', () => {
+    setupHiDPICanvas();
+    draw();
+  });
+
+  const stepBtns = document.querySelectorAll('.step-buttons .btn');
+  const playBtn = document.getElementById('playBtn');
+  const progressSlider = document.getElementById('progressSlider');
+  const accSlider = document.getElementById('accSlider');
+  const accValSpan = document.getElementById('accVal');
+  const alignLaserToggle = document.getElementById('alignLaserToggle');
+  const areaToggle = document.getElementById('areaToggle');
+  const explainTitle = document.getElementById('explainTitle');
+  const explainBody = document.getElementById('explainBody');
+  const tableBody = document.getElementById('tableBody');
+
+  // 物理参数：初速度 v0 = 0.25 m/s, 默认 a = 1.00 m/s², dt = 0.1 s
+  // 此时 5 段纸条长度为：3.0cm, 4.0cm, 5.0cm, 6.0cm, 7.0cm，总长 = 25.0 cm = 0.250 m
+  const v0 = 0.25;
+  const dt = 0.1;
+  const numStrips = 5;
+  let acc = 1.00;
+
+  let progress = 0;
+  let targetProgress = 0;
+  let isAutoPlaying = false;
+  let lastTimestamp = 0;
+
+  const stripColors = [
+    { fill: '#dbeafe', stroke: '#2563eb', text: '#1e40af' },
+    { fill: '#e0f2fe', stroke: '#0284c7', text: '#075985' },
+    { fill: '#d1fae5', stroke: '#059669', text: '#065f46' },
+    { fill: '#fef3c7', stroke: '#d97706', text: '#92400e' },
+    { fill: '#ede9fe', stroke: '#7c3aed', text: '#5b21b6' }
+  ];
+
+  const stepTexts = [
+    {
+      title: '步骤1：获取打点纸带 (方法A) vs 刻度尺测量位移 (方法B)',
+      html: `
+        <p><span class="highlight-blue">【左图 · 方法A 剪纸条法】</span>：拿到实验打出的纸带，每隔 5 个打点间隔（即 <strong>Δt = 0.1 s</strong>）标出计数点 C₀ ~ C₅，准备一把剪刀。</p>
+        <p><span class="highlight-purple">【右图 · 方法B 常规作图法】</span>：拿到同一条纸带，不剪断，而是拿<strong>毫米刻度尺</strong>量出相邻计数点间的距离：Δx₁ = 3.0 cm, Δx₂ = 4.0 cm, Δx₃ = 5.0 cm...</p>
+      `
+    },
+    {
+      title: '步骤2：剪成短纸条 (方法A) vs 代入公式算平均速度 (方法B)',
+      html: `
+        <p><span class="highlight-blue">【左图 · 方法A】</span>：直接沿计数点把纸带剪成 5 段短纸条。<strong>不用按计算器算速度</strong>，因为纸条本身的长度已经携带了速度信息！</p>
+        <p><span class="highlight-purple">【右图 · 方法B】</span>：在草稿纸上列公式 <strong style="color:#1e3a8a">v_i = Δx_i ÷ 0.1 s</strong>，逐个算出 5 段时间的平均速度：v₁ = 0.30 m/s, v₂ = 0.40 m/s...</p>
+      `
+    },
+    {
+      title: '步骤3：纸条立起当坐标 (方法A) vs 画空白坐标轴定比例尺 (方法B)',
+      html: `
+        <p><span class="highlight-blue">【左图 · 方法A】</span>：把 5 根纸条竖直并排贴好。规定纵轴<strong>“每 1 cm 纸条高度代表 0.10 m/s”</strong>，3.0 cm 长的纸条顶端自然就停在 0.30 m/s 处！</p>
+        <p><span class="highlight-purple">【右图 · 方法B】</span>：在坐标纸上画好空白的 v-t 坐标轴，同样采用<strong>“每 1 cm 高代表 0.10 m/s”</strong>的比例尺，准备描点。</p>
+      `
+    },
+    {
+      title: '步骤4：取纸条上端正中心 (方法A) vs 找中间时刻坐标描点 (方法B)',
+      html: `
+        <p><span class="highlight-blue">【左图 · 方法A】</span>：直接在每根纸条<strong>上端宽度的正中心</strong>点上红点。因为纸条宽代表 0.1 s，正中心天生就位于 0.05 s、0.15 s、0.25 s...！</p>
+        <p><span class="highlight-purple">【右图 · 方法B】</span>：根据“匀变速某段平均速度 = 中间时刻瞬时速度”，在空白坐标纸上找到 <strong>(0.05s, 0.30)、(0.15s, 0.40)...</strong> 描出紫点。</p>
+        <p class="highlight-green">👉 请看横穿左右两图的绿色对齐虚线：左图的纸条上端中心，与右图算出来描的点，高度和位置 100% 一模一样！</p>
+      `
+    },
+    {
+      title: '步骤5：连线得 v-t 图 & 验证“纸条总长度 = v-t 图面积 = 总位移”',
+      html: `
+        <p><span class="highlight-blue">【斜率完全相同】</span>：左右两图连出的直线方程都是 <strong>v = v₀ + at</strong>，斜率都等于加速度 a。</p>
+        <p><span class="highlight-red">【为什么长度变成了面积？】</span>：请看画面下方的汇总公式——左图把 5 根纸条的<strong>真实长度直接相加</strong>得总位移；而在 v-t 图里，每根纸条的<strong>坐标面积 = 高 v_i × 宽 0.1s = (Δx_i / 0.1s) × 0.1s = Δx_i</strong>！而且通过割补法，5 个矩形的面积之和严格等于右图直线下方的<strong>梯形面积</strong>！</p>
+      `
+    }
+  ];
+
+  function getStripData() {
+    const list = [];
+    let totalLenCm = 0;
+    for (let i = 0; i < numStrips; i++) {
+      const tStart = i * dt;
+      const tEnd = (i + 1) * dt;
+      const tMid = (tStart + tEnd) / 2;
+      const vMid = v0 + acc * tMid;
+      const dx_cm = vMid * dt * 100;
+      const dx_m = vMid * dt;
+      totalLenCm += dx_cm;
+      list.push({
+        index: i,
+        tStart,
+        tEnd,
+        tMid,
+        vMid,
+        dx_cm,
+        dx_m,
+        totalLenCm
+      });
+    }
+    return list;
+  }
+
+  function updateTableAndUI() {
+    const data = getStripData();
+    const currentStep = Math.min(4, Math.floor(progress + 0.45));
+
+    stepBtns.forEach((btn, idx) => {
+      btn.classList.toggle('active', idx === currentStep);
+    });
+
+    explainTitle.textContent = stepTexts[currentStep].title;
+    explainBody.innerHTML = stepTexts[currentStep].html;
+
+    let rowsHtml = '';
+    let sumCm = 0;
+    let sumArea = 0;
+    data.forEach((d, idx) => {
+      sumCm += d.dx_cm;
+      sumArea += d.dx_m;
+      rowsHtml += `
+        <tr>
+          <td style="font-weight:700; color:${stripColors[idx].stroke}">第${idx + 1}段</td>
+          <td class="highlight-green">${d.dx_cm.toFixed(1)} cm (${d.dx_m.toFixed(3)} m)</td>
+          <td class="highlight-blue">${d.vMid.toFixed(2)} m/s</td>
+          <td class="highlight-purple">(${d.tMid.toFixed(2)}s, ${d.vMid.toFixed(2)})</td>
+          <td class="highlight-red">${d.vMid.toFixed(2)}×0.1 = ${d.dx_m.toFixed(3)} m</td>
+        </tr>
+      `;
+    });
+    rowsHtml += `
+      <tr style="background:#fef3c7; font-weight:700;">
+        <td>总计</td>
+        <td class="highlight-green">总长 ∑Δx = ${sumCm.toFixed(1)} cm</td>
+        <td>—</td>
+        <td>5 个中间时刻点</td>
+        <td class="highlight-red">总面积 ∑S = ${sumArea.toFixed(3)} m (${sumCm.toFixed(1)}cm)</td>
+      </tr>
+    `;
+    tableBody.innerHTML = rowsHtml;
+  }
+
+  function lerp(a, b, t) {
+    return a + (b - a) * t;
+  }
+
+  function easeInOutCubic(t) {
+    return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  }
+
+  function fillRoundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // 绘制坐标轴通用函数
+  function drawCoordinateSystem(ctx, origX, origY, stripW, vScale, showGreenRuler, greenX, alpha) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    const axisTopY = origY - 300;
+    const axisRightX = origX + numStrips * stripW + 48;
+
+    // 水平网格线
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.lineWidth = 1;
+    for (let v = 0.2; v <= 1.15; v += 0.2) {
+      const y = origY - v * vScale;
+      ctx.beginPath();
+      ctx.moveTo(origX, y);
+      ctx.lineTo(origX + numStrips * stripW + 25, y);
+      ctx.stroke();
+    }
+
+    // 如果需要左侧绿色“真实纸条长度标尺”
+    if (showGreenRuler) {
+      ctx.strokeStyle = '#059669';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(greenX, axisTopY + 8);
+      ctx.lineTo(greenX, origY);
+      ctx.stroke();
+
+      ctx.fillStyle = '#059669';
+      ctx.beginPath();
+      ctx.moveTo(greenX, axisTopY);
+      ctx.lineTo(greenX - 4, axisTopY + 10);
+      ctx.lineTo(greenX + 4, axisTopY + 10);
+      ctx.closePath();
+      ctx.fill();
+
+      // 绿色标题胶囊
+      ctx.fillStyle = '#ecfdf5';
+      ctx.strokeStyle = '#6ee7b7';
+      ctx.lineWidth = 1;
+      fillRoundRect(ctx, greenX - 52, axisTopY - 24, 96, 20, 4);
+      ctx.stroke();
+      ctx.fillStyle = '#047857';
+      ctx.font = 'bold 11.5px "Microsoft YaHei", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('纸条长 Δx(cm)', greenX - 4, axisTopY - 10);
+    }
+
+    // 主坐标系：纵轴 v 与横轴 t
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(origX, axisTopY + 8);
+    ctx.lineTo(origX, origY);
+    ctx.lineTo(axisRightX, origY);
+    ctx.stroke();
+
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath();
+    ctx.moveTo(origX, axisTopY);
+    ctx.lineTo(origX - 4.5, axisTopY + 11);
+    ctx.lineTo(origX + 4.5, axisTopY + 11);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(axisRightX + 7, origY);
+    ctx.lineTo(axisRightX - 4, origY - 4.5);
+    ctx.lineTo(axisRightX - 4, origY + 4.5);
+    ctx.closePath();
+    ctx.fill();
+
+    // 速度轴顶部胶囊
+    ctx.fillStyle = '#eff6ff';
+    ctx.strokeStyle = '#93c5fd';
+    ctx.lineWidth = 1;
+    fillRoundRect(ctx, origX - 38, axisTopY - 24, 90, 20, 4);
+    ctx.stroke();
+    ctx.fillStyle = '#1d4ed8';
+    ctx.font = 'bold 11.5px "Microsoft YaHei", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('速度 v (m/s)', origX + 7, axisTopY - 10);
+
+    // 纵轴刻度
+    ctx.font = '600 11.5px sans-serif';
+    for (let v = 0; v <= 1.15; v += 0.2) {
+      const y = origY - v * vScale;
+
+      if (showGreenRuler) {
+        ctx.strokeStyle = '#059669';
+        ctx.beginPath();
+        ctx.moveTo(greenX - 4, y);
+        ctx.lineTo(greenX, y);
+        ctx.stroke();
+        ctx.fillStyle = '#047857';
+        ctx.textAlign = 'right';
+        ctx.fillText((v * 10).toFixed(1) + 'cm', greenX - 6, y + 4);
+
+        if (v > 0) {
+          ctx.strokeStyle = '#cbd5e1';
+          ctx.setLineDash([2, 3]);
+          ctx.beginPath();
+          ctx.moveTo(greenX + 3, y);
+          ctx.lineTo(origX - 34, y);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+      }
+
+      ctx.strokeStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.moveTo(origX - 4, y);
+      ctx.lineTo(origX, y);
+      ctx.stroke();
+
+      ctx.fillStyle = '#1d4ed8';
+      ctx.textAlign = 'right';
+      ctx.fillText(v.toFixed(2), origX - 6, y + 4);
+    }
+
+    // 横轴主刻度 (0.0s ~ 0.5s)
+    ctx.fillStyle = '#0f172a';
+    ctx.textAlign = 'center';
+    ctx.font = '600 11.5px sans-serif';
+    for (let i = 0; i <= numStrips; i++) {
+      const x = origX + i * stripW;
+      const tVal = (i * dt).toFixed(1);
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(x, origY);
+      ctx.lineTo(x, origY + 5);
+      ctx.stroke();
+      ctx.fillText(tVal + 's', x, origY + 18);
+    }
+
+    ctx.fillStyle = '#334155';
+    ctx.font = 'bold 12px "Microsoft YaHei", sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText('时间 t (s)', axisRightX + 5, origY + 34);
+
+    ctx.restore();
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+
+    const data = getStripData();
+    const totalDispCm = data[data.length - 1].totalLenCm;
+    const totalDispM = totalDispCm / 100;
+
+    // 统一比例尺：1.0 m/s = 235 px，每段宽 stripW = 72 px (代表 0.1s)
+    const vScale = 235;
+    const stripW = 72;
+
+    // 左右双视图坐标原点（严格处于同一水平线 originY = 415，方便拉水平激光线对比！）
+    const originY = 415;
+    const leftGreenX = 72;
+    const leftOriginX = 175;
+    const rightOriginX = 765;
+
+    const p1 = easeInOutCubic(Math.max(0, Math.min(1, progress)));     // 0->1
+    const p2 = easeInOutCubic(Math.max(0, Math.min(1, progress - 1))); // 1->2
+    const p3 = easeInOutCubic(Math.max(0, Math.min(1, progress - 2))); // 2->3
+    const p4 = easeInOutCubic(Math.max(0, Math.min(1, progress - 3))); // 3->4
+
+    // 中间分界线
+    ctx.save();
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([6, 6]);
+    ctx.beginPath();
+    ctx.moveTo(640, 10);
+    ctx.lineTo(640, LOGICAL_HEIGHT - 55);
+    ctx.stroke();
+    ctx.restore();
+
+    // 左右分栏顶部标题横幅
+    ctx.save();
+    // 左栏标题
+    ctx.fillStyle = '#eff6ff';
+    ctx.strokeStyle = '#bfdbfe';
+    fillRoundRect(ctx, 16, 10, 608, 34, 6);
+    ctx.stroke();
+    ctx.fillStyle = '#1e40af';
+    ctx.font = 'bold 14px "Microsoft YaHei", sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('【方法 A：剪纸条直接贴图法】 不算速度数值，直接用纸条长度充当 v 轴高度', 28, 32);
+
+    // 右栏标题
+    ctx.fillStyle = '#f5f3ff';
+    ctx.strokeStyle = '#ddd6fe';
+    fillRoundRect(ctx, 656, 10, 608, 34, 6);
+    ctx.stroke();
+    ctx.fillStyle = '#5b21b6';
+    ctx.fillText('【方法 B：常规计算描点法】 量出 Δx ➔ 除以 0.1s 算出速度 v ➔ 在(t_中, v)描点', 668, 32);
+    ctx.restore();
+
+    // =========================================================================
+    // 第一部分：绘制左图（方法 A：剪纸条法）
+    // =========================================================================
+    if (p2 > 0.05) {
+      drawCoordinateSystem(ctx, leftOriginX, originY, stripW, vScale, true, leftGreenX, p2);
+    }
+
+    const leftHorizStartX = 45;
+    const horizCenterY = 235;
+    let accumLenPx = 0;
+
+    data.forEach((d, i) => {
+      const lenPx = d.vMid * vScale;
+
+      const hLeftX = leftHorizStartX + accumLenPx + i * (14 * p1);
+      const hCenterX = hLeftX + lenPx / 2;
+      const hCenterY = horizCenterY;
+      accumLenPx += lenPx;
+
+      const vCenterX = leftOriginX + (i + 0.5) * stripW;
+      const vCenterY = originY - lenPx / 2;
+
+      const curCenterX = lerp(hCenterX, vCenterX, p2);
+      const curCenterY = lerp(hCenterY, vCenterY, p2);
+      const curAngle = lerp(0, -Math.PI / 2, p2);
+
+      ctx.save();
+      ctx.translate(curCenterX, curCenterY);
+      ctx.rotate(curAngle);
+
+      ctx.fillStyle = stripColors[i].fill;
+      ctx.strokeStyle = stripColors[i].stroke;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.rect(-lenPx / 2, -stripW / 2, lenPx, stripW);
+      ctx.fill();
+      ctx.stroke();
+
+      // 纸带点迹
+      const dotAlpha = 1 - 0.65 * p3;
+      ctx.fillStyle = `rgba(30, 41, 59, ${dotAlpha})`;
+      for (let k = 0; k <= 5; k++) {
+        const subT = d.tStart + k * 0.02;
+        const xStart = v0 * d.tStart + 0.5 * acc * d.tStart * d.tStart;
+        const xSub = v0 * subT + 0.5 * acc * subT * subT;
+        const subFrac = (xSub - xStart) / (d.vMid * dt);
+        const dotX = -lenPx / 2 + subFrac * lenPx;
+        const isCountPoint = (k === 0 || k === 5);
+        ctx.beginPath();
+        ctx.arc(dotX, 0, isCountPoint ? 2.8 : 1.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      if (p2 < 0.6) {
+        ctx.save();
+        ctx.globalAlpha = 1 - p2 / 0.6;
+        ctx.fillStyle = stripColors[i].text;
+        ctx.font = 'bold 11px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`Δx${i + 1}=${d.dx_cm.toFixed(1)}cm`, 0, -stripW / 2 + 15);
+        ctx.restore();
+      }
+      ctx.restore();
+
+      // 立起后纸条内部下方的胶囊标签
+      if (p2 >= 0.6) {
+        ctx.save();
+        ctx.globalAlpha = (p2 - 0.6) / 0.4;
+        const labelX = vCenterX;
+        const labelY = originY - 26;
+
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+        ctx.strokeStyle = stripColors[i].stroke;
+        ctx.lineWidth = 1;
+        fillRoundRect(ctx, labelX - 32, labelY - 16, 64, 31, 4);
+        ctx.stroke();
+
+        ctx.fillStyle = '#047857';
+        ctx.font = 'bold 10.5px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`长${d.dx_cm.toFixed(1)}cm`, labelX, labelY - 3);
+
+        ctx.fillStyle = '#1d4ed8';
+        ctx.fillText(`面积${d.dx_m.toFixed(2)}m`, labelX, labelY + 10);
+        ctx.restore();
+      }
+
+      // 水平剪断阶段剪刀线
+      if (p2 < 0.3) {
+        ctx.save();
+        ctx.globalAlpha = 1 - p2 / 0.3;
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'bold 12px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`C${i}`, hLeftX, hCenterY - stripW / 2 - 10);
+        if (i === numStrips - 1) {
+          ctx.fillText(`C${i + 1}`, hLeftX + lenPx, hCenterY - stripW / 2 - 10);
+        }
+        if (p1 > 0.05 && i > 0) {
+          const cutX = hLeftX - 7 * p1;
+          ctx.strokeStyle = '#dc2626';
+          ctx.setLineDash([4, 3]);
+          ctx.beginPath();
+          ctx.moveTo(cutX, hCenterY - stripW / 2 - 20);
+          ctx.lineTo(cutX, hCenterY + stripW / 2 + 20);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = '#dc2626';
+          ctx.fillText('✂', cutX, hCenterY - stripW / 2 - 24);
+        }
+        ctx.restore();
+      }
+    });
+
+    // =========================================================================
+    // 第二部分：绘制右图（方法 B：常规计算描点法）
+    // =========================================================================
+    // 当 p2 < 0.5 时（步骤1 & 步骤2），在右半屏展示“用刻度尺量纸带 + 列表除以 0.1s 算速度”
+    if (p2 < 0.7) {
+      ctx.save();
+      ctx.globalAlpha = 1 - Math.max(0, (p2 - 0.1) / 0.6);
+
+      const rTapeStartX = 685;
+      const rTapeY = 145;
+      let rAccum = 0;
+
+      // 标题提示
+      ctx.fillStyle = '#475569';
+      ctx.font = 'bold 13px "Microsoft YaHei", sans-serif';
+      ctx.fillText('① 用毫米刻度尺测量每 0.1 s 内的位移 Δx_i：', rTapeStartX, rTapeY - 52);
+
+      data.forEach((d, i) => {
+        const lenPx = d.vMid * vScale;
+        const xLeft = rTapeStartX + rAccum;
+        rAccum += lenPx;
+
+        ctx.fillStyle = '#f8fafc';
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 1.5;
+        ctx.fillRect(xLeft, rTapeY - 22, lenPx, 44);
+        ctx.strokeRect(xLeft, rTapeY - 22, lenPx, 44);
+
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'bold 11px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`C${i}`, xLeft, rTapeY - 28);
+        if (i === numStrips - 1) ctx.fillText(`C${i + 1}`, xLeft + lenPx, rTapeY - 28);
+
+        ctx.fillStyle = '#047857';
+        ctx.fillText(`${d.dx_cm.toFixed(1)}cm`, xLeft + lenPx / 2, rTapeY + 4);
+      });
+
+      // 绘制一把黄色仿真刻度尺贴在纸带下方
+      ctx.fillStyle = '#fef08a';
+      ctx.strokeStyle = '#ca8a04';
+      ctx.lineWidth = 1.5;
+      ctx.fillRect(rTapeStartX, rTapeY + 24, rAccum, 24);
+      ctx.strokeRect(rTapeStartX, rTapeY + 24, rAccum, 24);
+      ctx.fillStyle = '#854d0e';
+      ctx.font = '10px sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('0 cm (刻度尺)', rTapeStartX + 4, rTapeY + 41);
+
+      // 当进入步骤2 (p1 > 0.1) 时，在刻度尺下方展示“除以 0.1s 算出瞬时速度卡片”
+      if (p1 > 0.05) {
+        ctx.globalAlpha *= p1;
+        ctx.fillStyle = '#1e3a8a';
+        ctx.font = 'bold 13px "Microsoft YaHei", sans-serif';
+        ctx.fillText('② 代入公式 v_i = Δx_i ÷ 0.1 s 计算各段中间时刻瞬时速度：', rTapeStartX, rTapeY + 80);
+
+        data.forEach((d, i) => {
+          const cardX = rTapeStartX + i * 112;
+          const cardY = rTapeY + 95;
+          ctx.fillStyle = '#ffffff';
+          ctx.strokeStyle = stripColors[i].stroke;
+          ctx.lineWidth = 1.5;
+          fillRoundRect(ctx, cardX, cardY, 104, 86, 6);
+          ctx.stroke();
+
+          ctx.fillStyle = stripColors[i].text;
+          ctx.font = 'bold 12px "Microsoft YaHei", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(`第 ${i + 1} 段`, cardX + 52, cardY + 18);
+
+          ctx.fillStyle = '#334155';
+          ctx.font = '11px sans-serif';
+          ctx.fillText(`Δx=${d.dx_cm.toFixed(1)}cm`, cardX + 52, cardY + 36);
+          ctx.fillText(`÷ 0.1 s ⇓`, cardX + 52, cardY + 52);
+
+          ctx.fillStyle = '#be123c';
+          ctx.font = 'bold 11.5px sans-serif';
+          ctx.fillText(`v=${d.vMid.toFixed(2)}m/s`, cardX + 52, cardY + 70);
+          ctx.fillStyle = '#6d28d9';
+          ctx.font = '10.5px sans-serif';
+          ctx.fillText(`(t=${d.tMid.toFixed(2)}s)`, cardX + 52, cardY + 83);
+        });
+      }
+      ctx.restore();
+    }
+
+    // 当 p2 > 0.05 时，右半屏同步建立空白标准 v-t 坐标系
+    if (p2 > 0.05) {
+      drawCoordinateSystem(ctx, rightOriginX, originY, stripW, vScale, false, 0, p2);
+    }
+
+    // 当勾选“割补法面积 & 长度等价验证”且已进入坐标系时
+    if (areaToggle.checked && p2 > 0.9) {
+      // 左图绘制割补三角形
+      ctx.save();
+      data.forEach((d, i) => {
+        const leftX = leftOriginX + i * stripW;
+        const midX = leftOriginX + (i + 0.5) * stripW;
+        const rightX = leftOriginX + (i + 1) * stripW;
+
+        const yMid = originY - d.vMid * vScale;
+        const yLeft = originY - (v0 + acc * d.tStart) * vScale;
+        const yRight = originY - (v0 + acc * d.tEnd) * vScale;
+
+        ctx.fillStyle = 'rgba(249, 115, 22, 0.55)';
+        ctx.beginPath();
+        ctx.moveTo(leftX, yMid);
+        ctx.lineTo(midX, yMid);
+        ctx.lineTo(leftX, yLeft);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = 'rgba(16, 185, 129, 0.55)';
+        ctx.beginPath();
+        ctx.moveTo(midX, yMid);
+        ctx.lineTo(rightX, yMid);
+        ctx.lineTo(rightX, yRight);
+        ctx.closePath();
+        ctx.fill();
+      });
+      ctx.restore();
+
+      // 右图绘制 v-t 直线下方的完整梯形面积阴影
+      ctx.save();
+      const rStartX = rightOriginX;
+      const rEndX = rightOriginX + numStrips * stripW;
+      const rStartY = originY - v0 * vScale;
+      const rEndY = originY - (v0 + acc * numStrips * dt) * vScale;
+
+      ctx.fillStyle = 'rgba(109, 40, 217, 0.16)';
+      ctx.strokeStyle = '#7c3aed';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(rStartX, originY);
+      ctx.lineTo(rStartX, rStartY);
+      ctx.lineTo(rEndX, rEndY);
+      ctx.lineTo(rEndX, originY);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // 右图梯形内部中央标注梯形面积计算
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+      fillRoundRect(ctx, rightOriginX + 85, originY - 105, 210, 48, 6);
+      ctx.strokeStyle = '#8b5cf6';
+      ctx.stroke();
+      ctx.fillStyle = '#5b21b6';
+      ctx.font = 'bold 12px "Microsoft YaHei", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`右图梯形面积 S = ½(v₀+v₅)×0.5s`, rightOriginX + 190, originY - 85);
+      ctx.fillStyle = '#be123c';
+      ctx.fillText(`= ${totalDispM.toFixed(3)} m = 纸带总长 ${totalDispCm.toFixed(1)} cm！`, rightOriginX + 190, originY - 65);
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // 步骤4 (p3 > 0.02)：左图取纸条上端中心 vs 右图按坐标 (t_中, v_i) 描点 + 跨图激光对齐线
+    // =========================================================================
+    if (p3 > 0.02) {
+      ctx.save();
+      ctx.globalAlpha = p3;
+
+      data.forEach((d, i) => {
+        const leftCX = leftOriginX + (i + 0.5) * stripW;
+        const rightCX = rightOriginX + (i + 0.5) * stripW;
+        const topY = originY - d.vMid * vScale;
+
+        // 若开启“跨图等高对齐线”，拉一条浅绿色虚线从左图纸条上端中心直通右图描点处！
+        if (alignLaserToggle.checked) {
+          ctx.strokeStyle = 'rgba(5, 150, 105, 0.45)';
+          ctx.lineWidth = 1.3;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.moveTo(leftCX, topY);
+          ctx.lineTo(rightCX, topY);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        // 左图中垂红虚线与底部中间时刻胶囊
+        ctx.strokeStyle = 'rgba(225, 29, 72, 0.75)';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        ctx.moveTo(leftCX, topY + 5);
+        ctx.lineTo(leftCX, originY - 44);
+        ctx.moveTo(leftCX, originY - 10);
+        ctx.lineTo(leftCX, originY + 22);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        const tagY = originY + 32;
+        ctx.fillStyle = '#fff1f2';
+        ctx.strokeStyle = '#fecdd3';
+        ctx.lineWidth = 1;
+        fillRoundRect(ctx, leftCX - 21, tagY - 11, 42, 16, 3);
+        ctx.stroke();
+        ctx.fillStyle = '#be123c';
+        ctx.font = 'bold 10.5px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`${d.tMid.toFixed(2)}s`, leftCX, tagY + 1);
+
+        // 右图常规坐标描点：从横轴 t_中 和纵轴 v_i 引出十字正交坐标虚线交汇于 (rightCX, topY)
+        ctx.strokeStyle = 'rgba(109, 40, 217, 0.65)';
+        ctx.lineWidth = 1.4;
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        // 水平坐标寻址线
+        ctx.moveTo(rightOriginX, topY);
+        ctx.lineTo(rightCX, topY);
+        // 竖直坐标寻址线
+        ctx.moveTo(rightCX, topY);
+        ctx.lineTo(rightCX, originY + 22);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // 右图底部中间时刻胶囊
+        ctx.fillStyle = '#f5f3ff';
+        ctx.strokeStyle = '#ddd6fe';
+        fillRoundRect(ctx, rightCX - 21, tagY - 11, 42, 16, 3);
+        ctx.stroke();
+        ctx.fillStyle = '#6d28d9';
+        ctx.fillText(`${d.tMid.toFixed(2)}s`, rightCX, tagY + 1);
+
+        // 右图描点旁标出坐标值 (t_中, v_i)
+        ctx.fillStyle = '#5b21b6';
+        ctx.font = 'bold 10.5px sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(`(${d.tMid.toFixed(2)}, ${d.vMid.toFixed(2)})`, rightCX + 7, topY + 13);
+      });
+
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // 步骤5 (p4 > 0.02)：左右两图同步连线，展示完全一致的 v-t 直线
+    // =========================================================================
+    if (p4 > 0.02) {
+      const maxT = numStrips * dt + 0.03;
+      const endV = v0 + acc * maxT;
+      const startY = originY - v0 * vScale;
+      const endY = originY - endV * vScale;
+
+      // 左图红色 v-t 直线
+      ctx.save();
+      const lStartX = leftOriginX;
+      const lEndX = leftOriginX + (maxT / dt) * stripW;
+      ctx.strokeStyle = '#e11d48';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(lStartX, startY);
+      ctx.lineTo(lerp(lStartX, lEndX, p4), lerp(startY, endY, p4));
+      ctx.stroke();
+
+      ctx.fillStyle = '#e11d48';
+      ctx.beginPath();
+      ctx.arc(lStartX, startY, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 左图顶部信息框（无遮挡安全位置）
+      if (p4 > 0.6) {
+        ctx.globalAlpha = (p4 - 0.6) / 0.4;
+        ctx.fillStyle = '#fff1f2';
+        ctx.strokeStyle = '#fda4af';
+        ctx.lineWidth = 1.2;
+        fillRoundRect(ctx, leftOriginX + 12, 54, 245, 28, 5);
+        ctx.stroke();
+        ctx.fillStyle = '#be123c';
+        ctx.font = 'bold 12.5px "Microsoft YaHei", sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(`方法A 直线：v = ${v0.toFixed(2)} + ${acc.toFixed(2)}t (m/s)`, leftOriginX + 22, 73);
+      }
+      ctx.restore();
+
+      // 右图紫色 v-t 直线
+      ctx.save();
+      const rStartX = rightOriginX;
+      const rEndX = rightOriginX + (maxT / dt) * stripW;
+      ctx.strokeStyle = '#7c3aed';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(rStartX, startY);
+      ctx.lineTo(lerp(rStartX, rEndX, p4), lerp(startY, endY, p4));
+      ctx.stroke();
+
+      ctx.fillStyle = '#7c3aed';
+      ctx.beginPath();
+      ctx.arc(rStartX, startY, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 右图顶部信息框
+      if (p4 > 0.6) {
+        ctx.globalAlpha = (p4 - 0.6) / 0.4;
+        ctx.fillStyle = '#f5f3ff';
+        ctx.strokeStyle = '#c4b5fd';
+        ctx.lineWidth = 1.2;
+        fillRoundRect(ctx, rightOriginX + 12, 54, 245, 28, 5);
+        ctx.stroke();
+        ctx.fillStyle = '#5b21b6';
+        ctx.font = 'bold 12.5px "Microsoft YaHei", sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(`方法B 直线：v = ${v0.toFixed(2)} + ${acc.toFixed(2)}t (m/s)`, rightOriginX + 22, 73);
+      }
+      ctx.restore();
+    }
+
+    // 最顶层绘制左右两图的数据圆点
+    if (p3 > 0.02) {
+      ctx.save();
+      ctx.globalAlpha = p3;
+      data.forEach((d, i) => {
+        const leftCX = leftOriginX + (i + 0.5) * stripW;
+        const rightCX = rightOriginX + (i + 0.5) * stripW;
+        const topY = originY - d.vMid * vScale;
+
+        // 左图红点
+        ctx.fillStyle = '#e11d48';
+        ctx.beginPath();
+        ctx.arc(leftCX, topY, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+
+        // 右图紫点
+        ctx.fillStyle = '#7c3aed';
+        ctx.beginPath();
+        ctx.arc(rightCX, topY, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+      });
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // 画布最底部通栏：实时展示“纸条总长度 = 矩形总坐标面积 = 梯形面积 = 总位移”恒等式
+    // =========================================================================
+    ctx.save();
+    const botY = LOGICAL_HEIGHT - 44;
+    ctx.fillStyle = '#fffbeb';
+    ctx.strokeStyle = '#fde68a';
+    ctx.lineWidth = 1.2;
+    fillRoundRect(ctx, 16, botY, LOGICAL_WIDTH - 32, 34, 6);
+    ctx.stroke();
+
+    ctx.fillStyle = '#92400e';
+    ctx.font = 'bold 13px "Microsoft YaHei", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(
+      `【长度与面积等价恒等式】 5段纸条真实总长度 ∑Δx = ${totalDispCm.toFixed(1)} cm (${totalDispM.toFixed(3)} m)  ⟺  左图5个矩形坐标面积之和 ∑(v_i × 0.1s) = ${totalDispM.toFixed(3)} m  ⟺  右图 v-t 直线下梯形面积 S = ${totalDispM.toFixed(3)} m`,
+      LOGICAL_WIDTH / 2,
+      botY + 22
+    );
+    ctx.restore();
+  }
+
+  function tick(timestamp) {
+    if (!lastTimestamp) lastTimestamp = timestamp;
+    const delta = Math.min(0.05, (timestamp - lastTimestamp) / 1000);
+    lastTimestamp = timestamp;
+
+    if (isAutoPlaying) {
+      progress += delta * 0.6;
+      if (progress >= 4) {
+        progress = 4;
+        isAutoPlaying = false;
+        playBtn.textContent = '▶ 重新自动播放';
+        playBtn.classList.remove('playing');
+      }
+      targetProgress = progress;
+      progressSlider.value = progress.toFixed(2);
+      updateTableAndUI();
+    } else if (Math.abs(progress - targetProgress) > 0.002) {
+      const diff = targetProgress - progress;
+      progress += diff * Math.min(1, delta * 8);
+      if (Math.abs(progress - targetProgress) <= 0.002) {
+        progress = targetProgress;
+      }
+      progressSlider.value = progress.toFixed(2);
+      updateTableAndUI();
+    }
+
+    draw();
+    requestAnimationFrame(tick);
+  }
+
+  stepBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      isAutoPlaying = false;
+      playBtn.textContent = '▶ 自动播放同步对比';
+      playBtn.classList.remove('playing');
+      targetProgress = parseFloat(btn.getAttribute('data-step'));
+    });
+  });
+
+  playBtn.addEventListener('click', () => {
+    if (isAutoPlaying) {
+      isAutoPlaying = false;
+      playBtn.textContent = '▶ 继续自动播放';
+      playBtn.classList.remove('playing');
+    } else {
+      if (progress >= 3.98) {
+        progress = 0;
+        targetProgress = 0;
+      }
+      isAutoPlaying = true;
+      playBtn.textContent = '⏸ 暂停播放';
+      playBtn.classList.add('playing');
+    }
+  });
+
+  progressSlider.addEventListener('input', (e) => {
+    isAutoPlaying = false;
+    playBtn.textContent = '▶ 自动播放同步对比';
+    playBtn.classList.remove('playing');
+    progress = parseFloat(e.target.value);
+    targetProgress = progress;
+    updateTableAndUI();
+  });
+
+  accSlider.addEventListener('input', (e) => {
+    acc = parseFloat(e.target.value);
+    accValSpan.textContent = acc.toFixed(2);
+    updateTableAndUI();
+  });
+
+  areaToggle.addEventListener('change', () => {
+    if (areaToggle.checked && progress < 3.5) {
+      isAutoPlaying = false;
+      targetProgress = 4;
+    }
+  });
+
+  updateTableAndUI();
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

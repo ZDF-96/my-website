@@ -43,7 +43,7 @@ export async function GET() {
         const parts = item.Key.split('/');
         const fileName = parts.pop() || '';
         
-        const category = parts.length > 1 ? parts[parts.length - 1] : '未分类';
+        const category = parts.length > 1 ? parts.slice(1).join(' / ') : '未分类';
         const title = fileName.replace(/\.(pdf|doc|docx)$/i, '').replace(/-/g, ' ');
         const link = `${R2_PUBLIC_DOMAIN}/${item.Key}`;
 

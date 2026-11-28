@@ -1,0 +1,1773 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>匀变速直线运动特殊规律专练 · 交互讲解与仿真</title>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', '"PingFang SC"', '"Microsoft YaHei"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <!-- KaTeX -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="if(window.renderMath) window.renderMath();"></script>
+  <style>
+    :root {
+      --bg-page: #f4f7fb;
+      --bg-card: #ffffff;
+      --bg-sub: #f8fafc;
+      --border-subtle: #e2e8f0;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --accent: #2563eb;
+    }
+    html.dark {
+      --bg-page: #070d19;
+      --bg-card: #0f172a;
+      --bg-sub: #131e33;
+      --border-subtle: #1e293b;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+    }
+    body {
+      background-color: var(--bg-page);
+      background-image: radial-gradient(rgba(100, 116, 139, 0.12) 1px, transparent 1px);
+      background-size: 20px 20px;
+      color: var(--text-main);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      transition: background-color 0.25s ease, color 0.25s ease;
+      -webkit-font-smoothing: antialiased;
+    }
+    .flat-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03), 0 1px 2px rgba(15, 23, 42, 0.04);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.25s ease;
+    }
+    html.dark .flat-card {
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
+    }
+
+    /* 挖空交互槽：HTML 与 KaTeX 严格分离，保留精确占位避免布局跳动 */
+    .blank-slot {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 175px;
+      min-height: 36px;
+      padding: 4px 16px;
+      border: 1.5px dashed #3b82f6;
+      background: linear-gradient(135deg, rgba(37, 99, 235, 0.05), rgba(59, 130, 246, 0.09));
+      border-radius: 8px;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+      vertical-align: middle;
+    }
+    .blank-slot:hover {
+      border-color: #1d4ed8;
+      background: rgba(37, 99, 235, 0.12);
+      transform: translateY(-1px);
+    }
+    .blank-slot.block-slot {
+      display: flex;
+      width: 100%;
+      min-height: 48px;
+    }
+    .blank-slot > span {
+      opacity: 0;
+      visibility: hidden;
+      transform: scale(0.97);
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+    .blank-slot::after {
+      content: "点击揭晓公式";
+      position: absolute;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      color: #2563eb;
+      opacity: 0.88;
+      pointer-events: none;
+    }
+    html.dark .blank-slot {
+      border-color: #38bdf8;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.07), rgba(14, 165, 233, 0.12));
+    }
+    html.dark .blank-slot:hover {
+      background: rgba(56, 189, 248, 0.18);
+    }
+    html.dark .blank-slot::after {
+      color: #38bdf8;
+    }
+    .blank-slot.revealed {
+      background: rgba(37, 99, 235, 0.09);
+      border-style: solid;
+      border-color: rgba(37, 99, 235, 0.45);
+      color: #1e40af;
+    }
+    html.dark .blank-slot.revealed {
+      background: rgba(56, 189, 248, 0.13);
+      border-color: rgba(56, 189, 248, 0.45);
+      color: #7dd3fc;
+    }
+    .blank-slot.revealed > span {
+      opacity: 1;
+      visibility: visible;
+      transform: scale(1);
+    }
+    .blank-slot.revealed::after {
+      display: none;
+    }
+
+    /* 导航选项卡 */
+    .tab-btn {
+      position: relative;
+      border-bottom: 2.5px solid transparent;
+      color: var(--text-muted);
+      transition: all 0.18s ease;
+    }
+    .tab-btn:hover {
+      color: var(--text-main);
+    }
+    .tab-btn.active {
+      border-bottom-color: #2563eb;
+      color: #2563eb;
+      font-weight: 600;
+    }
+    html.dark .tab-btn.active {
+      border-bottom-color: #38bdf8;
+      color: #38bdf8;
+    }
+
+    /* 题目选项按钮 */
+    .option-btn {
+      border: 1.5px solid var(--border-subtle);
+      background-color: var(--bg-card);
+      border-radius: 10px;
+      transition: all 0.16s ease;
+    }
+    .option-btn:hover {
+      border-color: #3b82f6;
+      background-color: rgba(59, 130, 246, 0.04);
+      transform: translateY(-1px);
+    }
+    .option-btn.selected {
+      border-color: #6366f1;
+      background-color: rgba(99, 102, 241, 0.1);
+      box-shadow: 0 0 0 1px rgba(99, 102, 241, 0.25);
+    }
+    .option-btn.correct {
+      border-color: #10b981 !important;
+      background-color: rgba(16, 185, 129, 0.12) !important;
+      color: #047857;
+      font-weight: 600;
+    }
+    html.dark .option-btn.correct {
+      color: #34d399;
+    }
+    .option-btn.wrong {
+      border-color: #ef4444 !important;
+      background-color: rgba(239, 68, 68, 0.12) !important;
+      color: #b91c1c;
+    }
+    html.dark .option-btn.wrong {
+      color: #f87171;
+    }
+
+    /* 仿真画布样式 */
+    canvas {
+      display: block;
+      width: 100%;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- 顶部粘性导航栏 -->
+  <header class="sticky top-0 z-30 border-b border-slate-200/90 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <span class="px-2.5 py-1 text-xs font-semibold rounded-md bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-sm shrink-0">
+          必修第一册 · 第二章
+        </span>
+        <div class="truncate">
+          <h1 class="text-sm sm:text-lg font-bold tracking-tight truncate">第8课时：匀变速直线运动特殊规律专练</h1>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <span id="blank-counter" class="hidden md:inline-flex items-center px-2.5 py-1 text-xs font-mono rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+          公式揭晓：0 / 9
+        </span>
+        <button id="toggle-all-blanks" class="px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg border border-blue-600/80 text-blue-600 hover:bg-blue-50 dark:border-sky-400/80 dark:text-sky-400 dark:hover:bg-sky-950/60 transition">
+          显示全部填空
+        </button>
+        <button id="theme-toggle" class="px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition" aria-label="切换深浅色主题">
+          深色模式
+        </button>
+      </div>
+    </div>
+
+    <!-- 模块切换 Tabs -->
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 flex gap-6 text-sm overflow-x-auto">
+      <button class="tab-btn active py-2.5 whitespace-nowrap" data-tab="tab-theory">一、二 自主学习与规律推演</button>
+      <button class="tab-btn py-2.5 whitespace-nowrap" data-tab="tab-problems">三、过关训练【A组】全题精讲</button>
+      <button class="tab-btn py-2.5 whitespace-nowrap" data-tab="tab-summary">四、知识小结与模型速查</button>
+    </div>
+  </header>
+
+  <main class="max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6 flex-1">
+
+    <!-- ==================== TAB 1: 知识导学与规律推演 ==================== -->
+    <section id="tab-theory" class="space-y-6">
+      <!-- 目标导学 -->
+      <div class="flat-card p-5 border-l-4 border-l-blue-600 dark:border-l-sky-400 bg-gradient-to-r from-blue-50/50 via-transparent to-transparent dark:from-sky-950/30">
+        <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-sky-400 mb-1.5">
+          <span class="w-2 h-2 rounded-full bg-blue-600 dark:bg-sky-400"></span>
+          <span>一、目标导学</span>
+        </div>
+        <p class="text-sm sm:text-base leading-relaxed text-slate-700 dark:text-slate-200">
+          进一步熟悉初速度为零的匀变速直线运动比例规律及匀变速直线运动普遍适用推论，熟练运用<strong class="text-blue-700 dark:text-sky-300">逆向思维法</strong>、<strong class="text-emerald-700 dark:text-emerald-300">时间中点法</strong>与<strong class="text-amber-700 dark:text-amber-300">判别式法</strong>解决典型物理情境问题。
+        </p>
+      </div>
+
+      <!-- 交互Canvas：初速度为零规律动态可视化 -->
+      <div class="flat-card p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold flex items-center gap-2">
+              <span class="inline-block w-1.5 h-5 rounded-full bg-blue-600 dark:bg-sky-400"></span>
+              <span>交互仿真：初速度为零 ($v_0 = 0$) 的匀加速比例可视化</span>
+            </h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">同步对比“等时间间隔刻度 ($1T, 2T, 3T, 4T$)”与“等位移刻度 ($1x, 2x, 3x, 4x$)”</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="inline-flex rounded-lg border border-slate-200 dark:border-slate-700 p-0.5 bg-slate-50 dark:bg-slate-800/80 text-xs">
+              <button type="button" class="sim1-speed px-2 py-1 rounded-md font-medium text-slate-600 dark:text-slate-300" data-spd="0.4">0.4× 慢放</button>
+              <button type="button" class="sim1-speed px-2 py-1 rounded-md font-semibold bg-white dark:bg-slate-700 text-blue-600 dark:text-sky-400 shadow-sm" data-spd="1">1× 正常</button>
+            </div>
+            <button id="sim1-play" class="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-blue-600 text-white hover:bg-blue-700 shadow-sm transition">播放 / 暂停</button>
+            <button id="sim1-reset" class="px-3.5 py-1.5 text-xs font-medium rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">重置</button>
+          </div>
+        </div>
+        <canvas id="canvas-theory" height="285"></canvas>
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 text-xs bg-slate-50/90 dark:bg-slate-900/70 p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-800">
+          <div class="flex items-start gap-2">
+            <span class="mt-0.5 w-2 h-2 rounded-full bg-blue-500 shrink-0"></span>
+            <div><span class="font-semibold text-blue-600 dark:text-sky-400">等时点瞬时速度：</span>$v_1:v_2:v_3:v_4 = 1:2:3:4$</div>
+          </div>
+          <div class="flex items-start gap-2">
+            <span class="mt-0.5 w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+            <div><span class="font-semibold text-emerald-600 dark:text-emerald-400">相邻等时间内位移：</span>$s_{\text{Ⅰ}}:s_{\text{Ⅱ}}:s_{\text{Ⅲ}}:s_{\text{Ⅳ}} = 1:3:5:7$</div>
+          </div>
+          <div class="flex items-start gap-2">
+            <span class="mt-0.5 w-2 h-2 rounded-full bg-amber-500 shrink-0"></span>
+            <div><span class="font-semibold text-amber-600 dark:text-amber-400">相邻等位移用时：</span>$t_{\text{Ⅰ}}:t_{\text{Ⅱ}}:t_{\text{Ⅲ}}:t_{\text{Ⅳ}} = 1:(\sqrt{2}-1):(\sqrt{3}-\sqrt{2}):(2-\sqrt{3})$</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 知识点1 -->
+      <div class="flat-card p-5 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
+          <h2 class="text-base sm:text-lg font-bold">【知识点1】初速度为零 ($v_0=0$) 时的特殊规律</h2>
+          <span class="text-xs px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 dark:bg-sky-950 dark:text-sky-300 font-medium">点击虚线框可逐条自测揭晓</span>
+        </div>
+
+        <div class="space-y-4 text-sm sm:text-base leading-relaxed">
+          <!-- (1) -->
+          <div class="p-4 rounded-xl bg-slate-50/80 dark:bg-slate-900/50 border border-slate-200/80 dark:border-slate-800 space-y-2">
+            <div class="font-semibold text-slate-800 dark:text-slate-100">(1) 速度比例：</div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span>$1T$ 末、$2T$ 末、$3T$ 末 $\dots\dots$ $nT$ 末的速度之比：</span>
+              <span>$v_1 : v_2 : v_3 : \dots : v_n =$</span>
+              <span class="blank-slot" onclick="toggleBlank(this)"><span>$1 : 2 : 3 : \dots : n$</span></span>
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+              <strong>推导依据：</strong>由 $v = v_0 + at$ 且 $v_0 = 0$，得 $v_n = a(nT) \propto n$。
+            </p>
+          </div>
+
+          <!-- (2) -->
+          <div class="p-4 rounded-xl bg-slate-50/80 dark:bg-slate-900/50 border border-slate-200/80 dark:border-slate-800 space-y-3">
+            <div class="font-semibold text-slate-800 dark:text-slate-100">(2) 位移比例：</div>
+            <div class="space-y-1.5">
+              <div class="flex flex-wrap items-center gap-2">
+                <span>① $1T$ 内、$2T$ 内、$3T$ 内 $\dots\dots$ $nT$ 内的总位移之比：</span>
+                <span>$s_1 : s_2 : s_3 : \dots : s_n =$</span>
+                <span class="blank-slot" onclick="toggleBlank(this)"><span>$1^2 : 2^2 : 3^2 : \dots : n^2 = 1 : 4 : 9 : \dots : n^2$</span></span>
+              </div>
+              <p class="text-xs text-slate-500 dark:text-slate-400"><strong>推导依据：</strong>由 $s = \dfrac{1}{2}at^2$，得 $s_n = \dfrac{1}{2}a(nT)^2 \propto n^2$。</p>
+            </div>
+            <div class="pt-3 border-t border-slate-200/80 dark:border-slate-800 space-y-1.5">
+              <div class="flex flex-wrap items-center gap-2">
+                <span>② 第一个 $T$ 内、第二个 $T$ 内、第三个 $T$ 内 $\dots\dots$ 第 $n$ 个 $T$ 内的位移之比：</span>
+                <span>$s_{\text{Ⅰ}} : s_{\text{Ⅱ}} : s_{\text{Ⅲ}} : \dots : s_n =$</span>
+                <span class="blank-slot" onclick="toggleBlank(this)"><span>$1 : 3 : 5 : \dots : (2n - 1)$</span></span>
+              </div>
+              <p class="text-xs text-slate-500 dark:text-slate-400"><strong>推导依据：</strong>第 $n$ 个 $T$ 内位移 $\Delta s_n = s_n - s_{n-1} = \dfrac{1}{2}aT^2[n^2 - (n-1)^2] = (2n-1)\cdot \dfrac{1}{2}aT^2$。</p>
+            </div>
+          </div>
+
+          <!-- (3) -->
+          <div class="p-4 rounded-xl bg-slate-50/80 dark:bg-slate-900/50 border border-slate-200/80 dark:border-slate-800 space-y-3">
+            <div class="font-semibold text-slate-800 dark:text-slate-100">(3) 时间比例：</div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span>① 通过前 $1x$、前 $2x$、前 $3x$ $\dots\dots$ 前 $nx$ 所用总时间之比：</span>
+              <span>$t_1 : t_2 : t_3 : \dots : t_n =$</span>
+              <span class="blank-slot" onclick="toggleBlank(this)"><span>$1 : \sqrt{2} : \sqrt{3} : \dots : \sqrt{n}$</span></span>
+            </div>
+            <div class="pt-3 border-t border-slate-200/80 dark:border-slate-800 space-y-1.5">
+              <div class="flex flex-wrap items-center gap-2">
+                <span>② 通过<strong>连续相等的位移</strong>所用时间之比：</span>
+                <span>$t_{\text{Ⅰ}} : t_{\text{Ⅱ}} : t_{\text{Ⅲ}} : \dots : t_n =$</span>
+                <span class="blank-slot" onclick="toggleBlank(this)"><span>$1 : (\sqrt{2}-1) : (\sqrt{3}-\sqrt{2}) : \dots : (\sqrt{n}-\sqrt{n-1})$</span></span>
+              </div>
+              <p class="text-xs text-slate-500 dark:text-slate-400"><strong>推导依据：</strong>由 $x = \dfrac{1}{2}at^2 \Rightarrow t = \sqrt{\dfrac{2x}{a}} \propto \sqrt{x}$，相邻两段总时间之差即为第 $n$ 段位移所用时间。</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 知识点2 -->
+      <div class="flat-card p-5 space-y-4">
+        <div class="border-b border-slate-200 dark:border-slate-800 pb-3">
+          <h2 class="text-base sm:text-lg font-bold">【知识点2】普遍适用的规律（任意初速度 $v_0$ 均成立）</h2>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+          <div class="p-4 rounded-xl bg-slate-50/80 dark:bg-slate-900/50 border border-slate-200/80 dark:border-slate-800 space-y-2.5 flex flex-col justify-between">
+            <div class="space-y-2.5">
+              <div class="font-bold text-blue-600 dark:text-sky-400">(1) 平均速度推论</div>
+              <div class="blank-slot block-slot" onclick="toggleBlank(this)">
+                <span>$\bar{v} = \dfrac{x}{t} = \dfrac{v_0 + v}{2} = v_{t/2}$</span>
+              </div>
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+              <strong>物理含义：</strong>某段时间内平均速度等于该段<strong>中间时刻的瞬时速度</strong>。此外，中间位置速度 $v_{x/2} = \sqrt{\dfrac{v_0^2+v^2}{2}} > v_{t/2}$。
+            </p>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-50/80 dark:bg-slate-900/50 border border-slate-200/80 dark:border-slate-800 space-y-2.5 flex flex-col justify-between">
+            <div class="space-y-2.5">
+              <div class="font-bold text-emerald-600 dark:text-emerald-400">(2) 匀变速直线运动判别式</div>
+              <div class="blank-slot block-slot" onclick="toggleBlank(this)">
+                <span>$\Delta x = x_2 - x_1 = x_3 - x_2 = aT^2$</span>
+              </div>
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+              <strong>推广公式：</strong>不相邻两段位移差 $x_m - x_n = (m - n)aT^2$，常用于判断是否为匀变速运动及求加速度。
+            </p>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-50/80 dark:bg-slate-900/50 border border-slate-200/80 dark:border-slate-800 space-y-2.5 flex flex-col justify-between">
+            <div class="space-y-2.5">
+              <div class="font-bold text-amber-600 dark:text-amber-400">(3) 逐差法求加速度</div>
+              <div class="blank-slot block-slot" onclick="toggleBlank(this)">
+                <span>$a = \dfrac{(x_4+x_5+x_6)-(x_1+x_2+x_3)}{9T^2}$</span>
+              </div>
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+              <strong>一般 $2n$ 段形式：</strong>$a = \dfrac{(x_{n+1}+\dots+x_{2n})-(x_1+\dots+x_n)}{n^2 T^2}$，能充分利用全部实验数据减小偶然误差。
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: 过关训练【A组】全题精讲 ==================== -->
+    <section id="tab-problems" class="hidden space-y-6">
+      <div class="flat-card p-4 flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="px-2.5 py-0.5 rounded-md bg-amber-100 text-amber-800 dark:bg-amber-950/80 dark:text-amber-300 font-semibold border border-amber-200 dark:border-amber-800">学案原题号说明</span>
+          <span class="text-slate-600 dark:text-slate-400">原学案题号依次为 1、2、3、5、6、7、8、9、10（原卷缺第4题），以下按原卷题号逐题精讲。</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="reset-all-choices" class="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 font-medium transition">
+            重置作答
+          </button>
+          <button id="toggle-all-solutions" class="px-3.5 py-1.5 rounded-lg bg-blue-600 text-white hover:bg-blue-700 font-medium shadow-sm transition">
+            展开 / 收起全部解析
+          </button>
+        </div>
+      </div>
+
+      <!-- 第1题 -->
+      <article class="flat-card p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-2.5 py-0.5 text-xs font-bold rounded-md bg-slate-800 text-white dark:bg-slate-700">第 1 题</span>
+            <span class="px-2.5 py-0.5 text-xs rounded-md bg-blue-50 text-blue-700 dark:bg-blue-950/80 dark:text-sky-300 font-medium">逆向思维法</span>
+            <span class="px-2.5 py-0.5 text-xs rounded-md bg-emerald-50 text-emerald-700 dark:bg-emerald-950/80 dark:text-emerald-300 font-medium">1:3:5:7 比例</span>
+          </div>
+          <span class="text-xs text-slate-400 font-medium">单选题</span>
+        </div>
+        <p class="text-sm sm:text-base font-medium leading-relaxed">
+          1. 做匀减速直线运动的物体经 $4\text{ s}$ 停止，若在第 $1\text{ s}$ 内的位移是 $14\text{ m}$，则最后 $1\text{ s}$ 内位移是（ &nbsp; ）
+        </p>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-sm" data-answer="B">
+          <button class="option-btn p-3 text-left" onclick="checkChoice(this, 'A')">A. $3.5\text{ m}$</button>
+          <button class="option-btn p-3 text-left" onclick="checkChoice(this, 'B')">B. $2\text{ m}$</button>
+          <button class="option-btn p-3 text-left" onclick="checkChoice(this, 'C')">C. $1\text{ m}$</button>
+          <button class="option-btn p-3 text-left" onclick="checkChoice(this, 'D')">D. $0$</button>
+        </div>
+        <div class="pt-1">
+          <button class="text-xs font-semibold text-blue-600 dark:text-sky-400 hover:underline" onclick="toggleSolution(this)">▼ 查看详细解析与模型分析</button>
+          <div class="solution-box hidden mt-3 p-4 rounded-xl bg-slate-50 dark:bg-slate-900/75 border border-slate-200 dark:border-slate-800 text-sm space-y-2 leading-relaxed">
+            <div class="font-bold text-emerald-600 dark:text-emerald-400">【正确答案】B</div>
+            <p><strong>【审题破题】</strong>物体做匀减速直线运动直至速度为零，可将整个过程<strong>逆向看作初速度为零的匀加速直线运动</strong>。</p>
+            <ul class="list-disc pl-5 space-y-1">
+              <li>总时间为 $4\text{ s}$，按逆向时间顺序，第1个 $1\text{ s}$（即原运动最后 $1\text{ s}$）、第2个 $1\text{ s}$、第3个 $1\text{ s}$、第4个 $1\text{ s}$（即原运动第 $1\text{ s}$）的位移之比为：$x_{\text{末1}} : x_{\text{倒2}} : x_{\text{倒3}} : x_{\text{初1}} = 1 : 3 : 5 : 7$。</li>
+              <li>已知第 $1\text{ s}$ 内位移 $x_{\text{初1}} = 14\text{ m}$ 对应 $7$ 份，则每 $1$ 份位移为 $\dfrac{14}{7} = 2\text{ m}$。</li>
+              <li>最后 $1\text{ s}$ 内位移对应 $1$ 份，故 $x_{\text{末1}} = 2\text{ m}$。</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <!-- 第2题 -->
+      <article class="flat-card p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-2.5 py-0.5 text-xs font-bold rounded-md bg-slate-800 text-white dark:bg-slate-700">第 2 题</span>
+            <span class="px-2.5 py-0.5 text-xs rounded-md bg-blue-50 text-blue-700 dark:bg-blue-950/80 dark:text-sky-300 font-medium">等时位移比 vs 等位速度比</span>
+          </div>
+          <span class="text-xs text-slate-400 font-medium">单选题</span>
+        </div>
+        <p class="text-sm sm:text-base font-medium leading-relaxed">
+          2. 一个物体从静止开始做匀加速直线运动，它在第 $1\text{ s}$ 内与第 $2\text{ s}$ 内的位移之比为 $x_1 : x_2$，在走完第 $1\text{ m}$ 时与走完第 $2\text{ m}$ 时的速度之比为 $v_1 : v_2$；以下说法正确的是（ &nbsp; ）
+        </p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-sm" data-answer="A">
+          <button class="option-btn p-3 text-left" onclick="checkChoice(this, 'A')">A. $x_1 : x_2 = 1 : 3$，$v_1 : v_2 = 1 : \sqrt{2}$</button>
+          <button class="option-btn p-3 text-left" onclick="checkChoice(this, 'B')">B. $x_1 : x_2 = 1 : 3$，$v_1 : v_2 = 1 : 2$</button>
+          <button class="option-btn p-3 text-left" onclick="checkChoice(this, 'C')">C. $x_1 : x_2 = 1 : 4$，$v_1 : v_2 = 1 : \sqrt{2}$</button>
+          <button class="option-btn p-3 text-left" onclick="checkChoice(this, 'D')">D. $x_1 : x_2 = 1 : 4$，$v_1 : v_2 = 1 : 2$</button>
+        </div>
+        <div class="pt-1">
+          <button class="text-xs font-semibold text-blue-600 dark:text-sky-400 hover:underline" onclick="toggleSolution(this)">▼ 查看详细解析</button>
+          <div class="solution-box hidden mt-3 p-4 rounded-xl bg-slate-50 dark:bg-slate-900/75 border border-slate-200 dark:border-slate-800 text-sm space-y-2 leading-relaxed">
+            <div class="font-bold text-emerald-600 dark:text-emerald-400">【正确答案】A</div>
+            <ul class="list-disc pl-5 space-y-1">
+              <li><strong>位移之比：</strong>“第 $1\text{ s}$ 内”与“第 $2\text{ s}$ 内”属于连续相等时间间隔（注意不是前 $1\text{ s}$ 与前 $2\text{ s}$），因此 $x_1 : x_2 = 1 : 3$。</li>
+              <li><strong>速度之比：</strong>“走完第 $1\text{ m}$ 时”总位移为 $1\text{ m}$，“走完第 $2\text{ m}$ 时”总位移为 $2\text{ m}$。由 $v^2 = 2ax \Rightarrow v = \sqrt{2ax} \propto \sqrt{x}$，得 $v_1 : v_2 = \sqrt{1} : \sqrt{2} = 1 : \sqrt{2}$。</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <!-- 第3题 -->
+      <article class="flat-card p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-2.5 py-0.5 text-xs font-bold rounded-md bg-slate-800 text-white dark:bg-slate-700">第 3 题</span>
+            <span class="px-2.5 py-0.5 text-xs rounded-md bg-blue-50 text-blue-700 dark:bg-blue-950/80 dark:text-sky-300 font-medium">平均速度定义式</span>
+          </div>
+          <span class="text-xs text-slate-400 font-medium">单选题</span>
+        </div>
+        <p class="text-sm sm:text-base font-medium leading-relaxed">
+          3. 从静止开始做匀加速直线运动的物体，在第 $1\text{ s}$ 内、第 $2\text{ s}$ 内、第 $3\text{ s}$ 内的平均速度之比为（ &nbsp; ）
+        </p>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-sm" data-answer="A">
+          <button class="option-btn p-3 text-left" onclick="checkChoice(this, 'A')">A. $1 : 3 : 5$</button>
+          <button class="option-btn p-3 text-left" onclick="checkChoice(this, 'B')">B. $1 : 4 : 9$</button>
+          <button class="option-btn p-3 text-left" onclick="checkChoice(this, 'C')">C. $1 : 2 : 3$</button>
+          <button class="option-btn p-3 text-left" onclick="checkChoice(this, 'D')">D. $1 : \sqrt{2} : \sqrt{3}$</button>
+        </div>
+        <div class="pt-1">
+          <button class="text-xs font-semibold text-blue-600 dark:text-sky-400 hover:underline" onclick="toggleSolution(this)">▼ 查看详细解析</button>
+          <div class="solution-box hidden mt-3 p-4 rounded-xl bg-slate-50 dark:bg-slate-900/75 border border-slate-200 dark:border-slate-800 text-sm space-y-2 leading-relaxed">
+            <div class="font-bold text-emerald-600 dark:text-emerald-400">【正确答案】A</div>
+            <p><strong>【解析】</strong>三段时间间隔均为 $\Delta t = 1\text{ s}$，根据平均速度定义 $\bar{v} = \dfrac{\Delta x}{\Delta t}$，时间相同则平均速度之比等于对应位移之比：$\bar{v}_1 : \bar{v}_2 : \bar{v}_3 = x_1 : x_2 : x_3 = 1 : 3 : 5$。</p>
+          </div>
+        </div>
+      </article>
+
+      <!-- 第5题 + 交互仿真 -->
+      <article class="flat-card p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-2.5 py-0.5 text-xs font-bold rounded-md bg-slate-800 text-white dark:bg-slate-700">第 5 题</span>
+            <span class="px-2.5 py-0.5 text-xs rounded-md bg-blue-50 text-blue-700 dark:bg-blue-950/80 dark:text-sky-300 font-medium">光滑斜面上滑与往返对称性</span>
+            <span class="px-2.5 py-0.5 text-xs rounded-md bg-amber-50 text-amber-700 dark:bg-amber-950/80 dark:text-amber-300 font-medium">含交互仿真</span>
+          </div>
+          <span class="text-xs text-slate-400 font-medium">单选题</span>
+        </div>
+        <p class="text-sm sm:text-base font-medium leading-relaxed">
+          5. 一物块（可看成质点）以一定的初速度从一光滑斜面底端 $A$ 点上滑，最高可滑到 $C$ 点，已知 $AB$ 是 $BC$ 的 $3$ 倍，如图所示，已知物块从 $A$ 至 $B$ 所需时间为 $t_0$，则它从 $B$ 经 $C$ 再回到 $B$，需要的时间是（ &nbsp; ）
+        </p>
+
+        <!-- 第5题交互Canvas -->
+        <div class="space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs text-slate-500 dark:text-slate-400">动态演示：观察物块从 $A \to B \to C \to B \to A$ 往返运动的时间对称性（$AB = 3BC$）</span>
+            <div class="flex gap-2">
+              <button id="q5-play" class="px-3 py-1 text-xs font-medium rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition">演示往返 / 暂停</button>
+              <button id="q5-reset" class="px-3 py-1 text-xs font-medium rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">重置</button>
+            </div>
+          </div>
+          <canvas id="canvas-q5" height="205"></canvas>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-sm" data-answer="C">
+          <button class="option-btn p-3 text-left" onclick="checkChoice(this, 'A')">A. $t_0$</button>
+          <button class="option-btn p-3 text-left" onclick="checkChoice(this, 'B')">B. $\dfrac{t_0}{4}$</button>
+          <button class="option-btn p-3 text-left" onclick="checkChoice(this, 'C')">C. $2t_0$</button>
+          <button class="option-btn p-3 text-left" onclick="checkChoice(this, 'D')">D. $\dfrac{t_0}{2}$</button>
+        </div>
+        <div class="pt-1">
+          <button class="text-xs font-semibold text-blue-600 dark:text-sky-400 hover:underline" onclick="toggleSolution(this)">▼ 查看详细解析</button>
+          <div class="solution-box hidden mt-3 p-4 rounded-xl bg-slate-50 dark:bg-slate-900/75 border border-slate-200 dark:border-slate-800 text-sm space-y-2 leading-relaxed">
+            <div class="font-bold text-emerald-600 dark:text-emerald-400">【正确答案】C</div>
+            <ul class="list-disc pl-5 space-y-1">
+              <li><strong>逆向分析：</strong>物块上滑至最高点 $C$ 速度为零，逆向看作从 $C$ 点静止释放沿光滑斜面向下做匀加速直线运动。</li>
+              <li><strong>比例匹配：</strong>已知 $x_{CB} : x_{BA} = 1 : 3$，恰好符合初速度为零的匀加速直线运动在<strong>连续相等时间内</strong>的位移之比 $1 : 3$！这说明 $t_{CB} = t_{BA}$。</li>
+              <li><strong>往返对称：</strong>由于斜面光滑，上滑与下滑加速度大小均为 $a = g\sin\theta$，运动具有严格时间对称性：上滑 $t_{AB} = t_0 \Rightarrow$ 上滑 $t_{BC} = t_0$，下滑 $t_{CB} = t_0$。</li>
+              <li>故从 $B$ 经 $C$ 再回到 $B$ 的总时间为 $t_{BCB} = t_{BC} + t_{CB} = 2t_0$。</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <!-- 第6题 + 交互仿真 -->
+      <article class="flat-card p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-2.5 py-0.5 text-xs font-bold rounded-md bg-purple-700 text-white">第 6 题 [多选]</span>
+            <span class="px-2.5 py-0.5 text-xs rounded-md bg-blue-50 text-blue-700 dark:bg-blue-950/80 dark:text-sky-300 font-medium">冰壶穿过三矩形区域模型</span>
+            <span class="px-2.5 py-0.5 text-xs rounded-md bg-amber-50 text-amber-700 dark:bg-amber-950/80 dark:text-amber-300 font-medium">含交互仿真</span>
+          </div>
+          <span class="text-xs text-purple-600 dark:text-purple-400 font-semibold">多选题（点击勾选后核对）</span>
+        </div>
+        <p class="text-sm sm:text-base font-medium leading-relaxed">
+          6. [多选] 如图所示，一冰壶以速度 $v$ 垂直进入三个完全相同的矩形区域做匀减速运动，且刚要离开第三个矩形区域时速度恰好为零，则冰壶依次进入每个矩形区域时的速度之比和穿过每个矩形区域所用的时间分别是（ &nbsp; ）
+        </p>
+
+        <!-- 第6题交互Canvas -->
+        <div class="space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs text-slate-500 dark:text-slate-400">动态演示：冰壶穿过三个等宽矩形区域并恰好停在右边界</span>
+            <div class="flex gap-2">
+              <button id="q6-play" class="px-3 py-1 text-xs font-medium rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition">推出冰壶 / 暂停</button>
+              <button id="q6-reset" class="px-3 py-1 text-xs font-medium rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">重置</button>
+            </div>
+          </div>
+          <canvas id="canvas-q6" height="185"></canvas>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-sm" id="q6-options" data-answer="BD">
+          <button class="option-btn p-3 text-left" data-opt="A" onclick="toggleMultiSelect(this)">A. $v_1 : v_2 : v_3 = 3 : 2 : 1$</button>
+          <button class="option-btn p-3 text-left" data-opt="B" onclick="toggleMultiSelect(this)">B. $v_1 : v_2 : v_3 = \sqrt{3} : \sqrt{2} : 1$</button>
+          <button class="option-btn p-3 text-left" data-opt="C" onclick="toggleMultiSelect(this)">C. $t_1 : t_2 : t_3 = 1 : \sqrt{2} : \sqrt{3}$</button>
+          <button class="option-btn p-3 text-left" data-opt="D" onclick="toggleMultiSelect(this)">D. $t_1 : t_2 : t_3 = (\sqrt{3}-\sqrt{2}) : (\sqrt{2}-1) : 1$</button>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <button class="text-xs font-semibold text-blue-600 dark:text-sky-400 hover:underline" onclick="toggleSolution(this)">▼ 查看详细解析</button>
+          <div class="flex items-center gap-2">
+            <span id="q6-feedback" class="text-xs font-medium"></span>
+            <button type="button" onclick="gradeMultiChoice('q6-options', 'q6-feedback')" class="px-3 py-1 text-xs font-semibold rounded-lg bg-purple-600 text-white hover:bg-purple-700 transition">
+              核对多选答案
+            </button>
+          </div>
+        </div>
+        <div class="solution-box hidden mt-2 p-4 rounded-xl bg-slate-50 dark:bg-slate-900/75 border border-slate-200 dark:border-slate-800 text-sm space-y-2 leading-relaxed">
+          <div class="font-bold text-emerald-600 dark:text-emerald-400">【正确答案】BD</div>
+          <ul class="list-disc pl-5 space-y-1">
+            <li><strong>逆向思维转化：</strong>将冰壶向右匀减速至零，等效为从最右端边界由静止向左做匀加速直线运动，依次穿过宽度均为 $d$ 的第3、第2、第1个矩形区域。</li>
+            <li><strong>进入速度之比：</strong>逆向通过 $1d, 2d, 3d$ 时的瞬时速度之比为 $1 : \sqrt{2} : \sqrt{3}$，故正向依次进入第1、2、3个矩形区域时的速度之比为 $v_1 : v_2 : v_3 = \sqrt{3} : \sqrt{2} : 1$（B正确，A错误）。</li>
+            <li><strong>穿过时间之比：</strong>逆向通过连续相等位移 $d$ 所用时间之比为 $1 : (\sqrt{2}-1) : (\sqrt{3}-\sqrt{2})$，倒序写出正向穿过三个区域的时间之比即为 $t_1 : t_2 : t_3 = (\sqrt{3}-\sqrt{2}) : (\sqrt{2}-1) : 1$（D正确，C错误）。</li>
+          </ul>
+        </div>
+      </article>
+
+      <!-- 第7题 + 交互仿真 -->
+      <article class="flat-card p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-2.5 py-0.5 text-xs font-bold rounded-md bg-slate-800 text-white dark:bg-slate-700">第 7 题</span>
+            <span class="px-2.5 py-0.5 text-xs rounded-md bg-blue-50 text-blue-700 dark:bg-blue-950/80 dark:text-sky-300 font-medium">斜面四等分综合辨析</span>
+            <span class="px-2.5 py-0.5 text-xs rounded-md bg-amber-50 text-amber-700 dark:bg-amber-950/80 dark:text-amber-300 font-medium">含交互仿真</span>
+          </div>
+          <span class="text-xs text-rose-500 font-semibold">单选题（选不正确）</span>
+        </div>
+        <p class="text-sm sm:text-base font-medium leading-relaxed">
+          7. 如图所示，光滑斜面 $AE$ 被分成四个相等的部分，一物体由 $A$ 点从静止释放，下列结论中<strong>不正确</strong>的是（ &nbsp; ）
+        </p>
+
+        <!-- 第7题交互Canvas -->
+        <div class="space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs text-slate-500 dark:text-slate-400">动态演示：观察滑块经过 $B, C, D, E$ 四等分点的时刻与速率</span>
+            <div class="flex gap-2">
+              <button id="q7-play" class="px-3 py-1 text-xs font-medium rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition">释放滑块 / 暂停</button>
+              <button id="q7-reset" class="px-3 py-1 text-xs font-medium rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">重置</button>
+            </div>
+          </div>
+          <canvas id="canvas-q7" height="220"></canvas>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-sm" data-answer="D">
+          <button class="option-btn p-3 text-left" onclick="checkChoice(this, 'A')">A. 物体到达各点的速率 $v_B : v_C : v_D : v_E = 1 : \sqrt{2} : \sqrt{3} : 2$</button>
+          <button class="option-btn p-3 text-left" onclick="checkChoice(this, 'B')">B. 物体到达各点所经历的时间 $t_E = 2t_B = \sqrt{2}t_C = \dfrac{2}{\sqrt{3}}t_D$</button>
+          <button class="option-btn p-3 text-left" onclick="checkChoice(this, 'C')">C. 物体从 $A$ 到 $E$ 的平均速度 $\bar{v} = v_B$</button>
+          <button class="option-btn p-3 text-left" onclick="checkChoice(this, 'D')">D. 物体通过每一部分时，其速度增量 $v_B - v_A = v_C - v_B = v_D - v_C = v_E - v_D$</button>
+        </div>
+        <div class="pt-1">
+          <button class="text-xs font-semibold text-blue-600 dark:text-sky-400 hover:underline" onclick="toggleSolution(this)">▼ 查看详细解析</button>
+          <div class="solution-box hidden mt-3 p-4 rounded-xl bg-slate-50 dark:bg-slate-900/75 border border-slate-200 dark:border-slate-800 text-sm space-y-2 leading-relaxed">
+            <div class="font-bold text-emerald-600 dark:text-emerald-400">【正确答案】D</div>
+            <ul class="list-disc pl-5 space-y-1">
+              <li><strong>A 正确：</strong>位移之比 $x_{AB}:x_{AC}:x_{AD}:x_{AE} = 1:2:3:4$，由 $v = \sqrt{2ax} \propto \sqrt{x}$，速率比为 $1:\sqrt{2}:\sqrt{3}:2$。</li>
+              <li><strong>B 正确：</strong>由 $t = \sqrt{\dfrac{2x}{a}} \propto \sqrt{x}$，时间之比 $t_B:t_C:t_D:t_E = 1:\sqrt{2}:\sqrt{3}:2$，整理即得 $t_E = 2t_B = \sqrt{2}t_C = \dfrac{2}{\sqrt{3}}t_D$。</li>
+              <li><strong>C 正确（高频易错点）：</strong>因为 $t_E = 2t_B$，所以 $B$ 点虽然是位移的四等分点，但恰好是全程 $AE$ 的<strong>时间中点</strong>！根据 $\bar{v} = v_{t/2}$，全程平均速度 $\bar{v} = v_B$。</li>
+              <li><strong>D 错误（符合题意）：</strong>速度增量 $\Delta v = a\Delta t$，由于滑块速度越来越快，通过每段相等位移的时间 $\Delta t$ 越来越短，因此速度增量越来越小，即 $(v_B - v_A) > (v_C - v_B) > (v_D - v_C) > (v_E - v_D)$。</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <!-- 第8题 -->
+      <article class="flat-card p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-2.5 py-0.5 text-xs font-bold rounded-md bg-slate-800 text-white dark:bg-slate-700">第 8 题</span>
+            <span class="px-2.5 py-0.5 text-xs rounded-md bg-emerald-50 text-emerald-700 dark:bg-emerald-950/80 dark:text-emerald-300 font-medium">判别式 $\Delta x = aT^2$ &amp; 中间时刻速度</span>
+          </div>
+          <span class="text-xs text-slate-400 font-medium">计算题</span>
+        </div>
+        <p class="text-sm sm:text-base font-medium leading-relaxed">
+          8. 一个做匀加速直线运动的质点，在连续相等的两个时间间隔内，通过的位移分别是 $24\text{ m}$ 和 $64\text{ m}$，每一个时间间隔为 $4\text{ s}$，求质点的初速度和加速度。
+        </p>
+        <div class="pt-1">
+          <button class="text-xs font-semibold text-blue-600 dark:text-sky-400 hover:underline" onclick="toggleSolution(this)">▼ 查看规范解答（双解法）</button>
+          <div class="solution-box hidden mt-3 p-4 rounded-xl bg-slate-50 dark:bg-slate-900/75 border border-slate-200 dark:border-slate-800 text-sm space-y-2.5 leading-relaxed">
+            <div class="font-bold text-emerald-600 dark:text-emerald-400">【答案】初速度 $v_0 = 1\text{ m/s}$，加速度 $a = 2.5\text{ m/s}^2$</div>
+            <p><strong>（1）求加速度 $a$：</strong></p>
+            <p class="pl-4">由匀变速直线运动判别式 $\Delta x = x_2 - x_1 = aT^2$，代入 $x_1 = 24\text{ m}$，$x_2 = 64\text{ m}$，$T = 4\text{ s}$：
+              $$a = \frac{x_2 - x_1}{T^2} = \frac{64 - 24}{4^2}\text{ m/s}^2 = \frac{40}{16}\text{ m/s}^2 = 2.5\text{ m/s}^2$$
+            </p>
+            <p><strong>（2）求初速度 $v_0$（两种方法）：</strong></p>
+            <ul class="list-disc pl-5 space-y-1">
+              <li><strong>方法一（中间时刻瞬时速度法 · 推荐）：</strong>两段总时间 $2T = 8\text{ s}$，第 $4\text{ s}$ 末恰好为总时间的中间时刻，其瞬时速度等于全程平均速度：
+                $$v_4 = \frac{x_1 + x_2}{2T} = \frac{24 + 64}{8}\text{ m/s} = 11\text{ m/s}$$
+                再由 $v_4 = v_0 + aT$，得 $v_0 = 11 - 2.5 \times 4 = 1\text{ m/s}$。
+              </li>
+              <li><strong>方法二（基本位移公式法）：</strong>由 $x_1 = v_0 T + \dfrac{1}{2}aT^2$，代入数据得：
+                $$24 = 4v_0 + \frac{1}{2} \times 2.5 \times 4^2 = 4v_0 + 20 \implies v_0 = 1\text{ m/s}$$
+              </li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <!-- 第9题 + 屋檐滴水仿真 -->
+      <article class="flat-card p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-2.5 py-0.5 text-xs font-bold rounded-md bg-slate-800 text-white dark:bg-slate-700">第 9 题</span>
+            <span class="px-2.5 py-0.5 text-xs rounded-md bg-blue-50 text-blue-700 dark:bg-blue-950/80 dark:text-sky-300 font-medium">经典屋檐滴水模型</span>
+            <span class="px-2.5 py-0.5 text-xs rounded-md bg-amber-50 text-amber-700 dark:bg-amber-950/80 dark:text-amber-300 font-medium">含交互仿真</span>
+          </div>
+          <span class="text-xs text-slate-400 font-medium">计算题</span>
+        </div>
+        <p class="text-sm sm:text-base font-medium leading-relaxed">
+          9. 屋檐上每隔相同的时间间隔滴下一滴水，当第 $5$ 滴正欲滴下时，第 $1$ 滴已刚好到达地面，而第 $3$ 滴与第 $2$ 滴分别位于高为 $1\text{ m}$ 的窗户的上、下沿，如图所示，问：<br/>
+          （1）此屋檐离地面多高？（2）滴水的时间间隔是多少？（$g$ 取 $10\text{ m/s}^2$）
+        </p>
+
+        <!-- 第9题交互Canvas -->
+        <div class="space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs text-slate-500 dark:text-slate-400">动态演示：连续滴水过程（可切换“定格题设瞬间”观察第5滴欲滴、第1滴落地时刻）</span>
+            <div class="flex gap-2">
+              <button id="q9-freeze" class="px-3 py-1 text-xs font-medium rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition">定格题设瞬间</button>
+              <button id="q9-play" class="px-3 py-1 text-xs font-medium rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">连续滴水动画</button>
+            </div>
+          </div>
+          <canvas id="canvas-q9" height="260"></canvas>
+        </div>
+
+        <div class="pt-1">
+          <button class="text-xs font-semibold text-blue-600 dark:text-sky-400 hover:underline" onclick="toggleSolution(this)">▼ 查看规范解答</button>
+          <div class="solution-box hidden mt-3 p-4 rounded-xl bg-slate-50 dark:bg-slate-900/75 border border-slate-200 dark:border-slate-800 text-sm space-y-2 leading-relaxed">
+            <div class="font-bold text-emerald-600 dark:text-emerald-400">【答案】（1）$3.2\text{ m}$；（2）$0.2\text{ s}$</div>
+            <p><strong>【模型建构】</strong>将空中同时存在的 $5$ 滴水等效为<strong>同一滴水</strong>每隔时间 $T$ 依次下落的频闪位置，从上到下相邻两滴水之间共有 $4$ 个相等的时间间隔。</p>
+            <ul class="list-disc pl-5 space-y-1">
+              <li><strong>（1）求屋檐高度 $H$：</strong>自上而下，第5与第4、第4与第3、第3与第2、第2与第1滴水之间的距离之比为：
+                $$h_1 : h_2 : h_3 : h_4 = 1 : 3 : 5 : 7$$
+                总高度共占 $1 + 3 + 5 + 7 = 16$ 份。第3滴与第2滴之间为窗户高度 $\Delta h = 1\text{ m}$，对应 $5$ 份，故每 $1$ 份高度为：
+                $$h_1 = \frac{1\text{ m}}{5} = 0.2\text{ m}$$
+                因此屋檐离地面总高度为：
+                $$H = 16 h_1 = 16 \times 0.2\text{ m} = 3.2\text{ m}$$
+              </li>
+              <li><strong>（2）求滴水时间间隔 $T$：</strong>由自由落体公式 $h_1 = \dfrac{1}{2}gT^2$（或 $H = \dfrac{1}{2}g(4T)^2$），得：
+                $$0.2 = \frac{1}{2} \times 10 \times T^2 \implies T^2 = 0.04 \implies T = 0.2\text{ s}$$
+              </li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <!-- 第10题 + 火车车厢仿真 -->
+      <article class="flat-card p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-2.5 py-0.5 text-xs font-bold rounded-md bg-slate-800 text-white dark:bg-slate-700">第 10 题</span>
+            <span class="px-2.5 py-0.5 text-xs rounded-md bg-blue-50 text-blue-700 dark:bg-blue-950/80 dark:text-sky-300 font-medium">火车车厢通过站台模型</span>
+            <span class="px-2.5 py-0.5 text-xs rounded-md bg-amber-50 text-amber-700 dark:bg-amber-950/80 dark:text-amber-300 font-medium">含交互仿真</span>
+          </div>
+          <span class="text-xs text-slate-400 font-medium">计算题</span>
+        </div>
+        <p class="text-sm sm:text-base font-medium leading-relaxed">
+          10. 一列火车由静止开始做匀加速直线运动，一个人站在第一节车厢的前端旁的站台上观察，第一节车厢通过他历时 $2\text{ s}$，列车一共有 $20$ 节车厢，若每节车厢的长度都相等且不计车厢间的间隙。求：<br/>
+          （1）那么第 $5$ 节车厢通过他的时间为多少？（2）整列火车通过他需要多长时间？（3）从第 $5$ 节至第 $16$ 节车厢通过他的时间。
+        </p>
+
+        <!-- 第10题交互Canvas -->
+        <div class="space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs text-slate-500 dark:text-slate-400">动态演示：观察 $20$ 节车厢匀加速驶过站台观察者（$t_1 = 2\text{ s}$）</span>
+            <div class="flex gap-2">
+              <button id="q10-play" class="px-3 py-1 text-xs font-medium rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition">发车 / 暂停</button>
+              <button id="q10-reset" class="px-3 py-1 text-xs font-medium rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">重置</button>
+            </div>
+          </div>
+          <canvas id="canvas-q10" height="205"></canvas>
+        </div>
+
+        <div class="pt-1">
+          <button class="text-xs font-semibold text-blue-600 dark:text-sky-400 hover:underline" onclick="toggleSolution(this)">▼ 查看规范解答</button>
+          <div class="solution-box hidden mt-3 p-4 rounded-xl bg-slate-50 dark:bg-slate-900/75 border border-slate-200 dark:border-slate-800 text-sm space-y-2 leading-relaxed">
+            <div class="font-bold text-emerald-600 dark:text-emerald-400">【答案】（1）$(2\sqrt{5}-4)\text{ s}$；（2）$4\sqrt{5}\text{ s}$；（3）$4\text{ s}$</div>
+            <p><strong>【参考系转化】</strong>以火车为参考系，观察者从静止开始沿列车做初速度为零的匀加速直线运动，每节车厢长度为 $L$。通过前 $n$ 节车厢的总位移为 $nL$，由 $nL = \dfrac{1}{2}at_n^2$ 得通项公式：
+              $$t_n = \sqrt{n}\,t_1 \quad (\text{已知 } t_1 = 2\text{ s})$$
+            </p>
+            <ul class="list-disc pl-5 space-y-1">
+              <li><strong>（1）第 $5$ 节车厢通过时间：</strong>即前 $5$ 节总时间减去前 $4$ 节总时间：
+                $$\Delta t_5 = t_5 - t_4 = (\sqrt{5} - \sqrt{4})t_1 = (2\sqrt{5} - 4)\text{ s} \approx 0.47\text{ s}$$
+              </li>
+              <li><strong>（2）整列火车（共 $20$ 节）通过时间：</strong>
+                $$t_{20} = \sqrt{20}\,t_1 = 2\sqrt{5} \times 2\text{ s} = 4\sqrt{5}\text{ s} \approx 8.94\text{ s}$$
+              </li>
+              <li><strong>（3）从第 $5$ 节至第 $16$ 节车厢通过时间（易错审题点）：</strong>“从第 $5$ 节至第 $16$ 节”包含第 $5$ 节前端进入至第 $16$ 节后端离开，即前 $16$ 节总时间减去前 $4$ 节总时间：
+                $$\Delta t_{5\sim 16} = t_{16} - t_4 = (\sqrt{16} - \sqrt{4})t_1 = (4 - 2) \times 2\text{ s} = 4\text{ s}$$
+              </li>
+            </ul>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- ==================== TAB 3: 知识小结与模型速查 ==================== -->
+    <section id="tab-summary" class="hidden space-y-6">
+      <div class="flat-card p-5 space-y-4">
+        <h2 class="text-base sm:text-lg font-bold flex items-center gap-2">
+          <span class="inline-block w-1.5 h-5 rounded-full bg-indigo-600 dark:bg-indigo-400"></span>
+          <span>四、知识小结：匀变速直线运动解题“四大策略”</span>
+        </h2>
+        <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+          <table class="w-full text-sm text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/80">
+                <th class="p-3.5 font-semibold">题型特征</th>
+                <th class="p-3.5 font-semibold">首选方法</th>
+                <th class="p-3.5 font-semibold">核心公式 / 比例</th>
+                <th class="p-3.5 font-semibold">对应本讲义例题</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
+              <tr class="hover:bg-slate-50/60 dark:hover:bg-slate-800/30 transition">
+                <td class="p-3.5 font-medium">从静止开始的匀加速运动</td>
+                <td class="p-3.5 text-blue-600 dark:text-sky-400 font-semibold">正用比例法</td>
+                <td class="p-3.5">等时位移 $1:3:5:\dots$；等位时间 $1:(\sqrt{2}-1):(\sqrt{3}-\sqrt{2}):\dots$</td>
+                <td class="p-3.5 text-slate-600 dark:text-slate-300">第2题、第3题、第7题、第9题、第10题</td>
+              </tr>
+              <tr class="hover:bg-slate-50/60 dark:hover:bg-slate-800/30 transition">
+                <td class="p-3.5 font-medium">末速度为零的匀减速运动（刹车、上滑、冰壶减速）</td>
+                <td class="p-3.5 text-emerald-600 dark:text-emerald-400 font-semibold">逆向思维法</td>
+                <td class="p-3.5">转化为反向 $v_0=0$ 匀加速，直接套用 $1:3:5$ 或 $1:\sqrt{2}:\sqrt{3}$</td>
+                <td class="p-3.5 text-slate-600 dark:text-slate-300">第1题、第5题、第6题</td>
+              </tr>
+              <tr class="hover:bg-slate-50/60 dark:hover:bg-slate-800/30 transition">
+                <td class="p-3.5 font-medium">已知某段时间内的位移，求瞬时速度或初速度</td>
+                <td class="p-3.5 text-amber-600 dark:text-amber-400 font-semibold">时间中点推论</td>
+                <td class="p-3.5">$\bar{v} = \dfrac{x}{t} = \dfrac{v_0+v}{2} = v_{t/2}$</td>
+                <td class="p-3.5 text-slate-600 dark:text-slate-300">第7题(C选项)、第8题</td>
+              </tr>
+              <tr class="hover:bg-slate-50/60 dark:hover:bg-slate-800/30 transition">
+                <td class="p-3.5 font-medium">连续相等时间间隔 $T$ 内的多段位移（纸带问题）</td>
+                <td class="p-3.5 text-purple-600 dark:text-purple-400 font-semibold">判别式与逐差法</td>
+                <td class="p-3.5">$\Delta x = aT^2$；$x_m - x_n = (m-n)aT^2$</td>
+                <td class="p-3.5 text-slate-600 dark:text-slate-300">第8题</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="flat-card p-5 border-l-4 border-l-amber-500 space-y-2.5 text-sm bg-gradient-to-r from-amber-50/40 via-transparent to-transparent dark:from-amber-950/20">
+        <div class="font-bold text-amber-600 dark:text-amber-400 flex items-center gap-2">
+          <span>⚠️ 易错审题避坑清单：</span>
+        </div>
+        <ul class="list-disc pl-5 space-y-1.5 text-slate-700 dark:text-slate-300 leading-relaxed">
+          <li><strong>看清“前 $n$ 秒内”还是“第 $n$ 秒内”：</strong>前 $1\text{ s}$、前 $2\text{ s}$、前 $3\text{ s}$ 位移比为 $1:4:9$；第 $1\text{ s}$、第 $2\text{ s}$、第 $3\text{ s}$ 位移比为 $1:3:5$。</li>
+          <li><strong>看清“从第 $m$ 节至第 $n$ 节”的区间端点：</strong>例如第10题“从第5节至第16节”，包含第5节本身，应减去前 $4$ 节时间 $t_4$，而非 $t_5$。</li>
+          <li><strong>区分时间中点与位移中点：</strong>匀变速运动中恒有 $v_{x/2} > v_{t/2}$（无论加速还是减速，中间位置速度总大于中间时刻速度）。</li>
+        </ul>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="max-w-6xl w-full mx-auto px-4 sm:px-6 py-5 text-center text-xs text-slate-400 dark:text-slate-500">
+    高中物理必修第一册 · 第二章匀变速直线运动规律交互式数字化讲义
+  </footer>
+
+  <script>
+    // ==================== KaTeX 初始化 ====================
+    window.renderMath = function (root = document.body) {
+      if (window.renderMathInElement) {
+        try {
+          window.renderMathInElement(root, {
+            delimiters: [
+              { left: "$$", right: "$$", display: true },
+              { left: "$", right: "$", display: false }
+            ],
+            throwOnError: false
+          });
+        } catch (err) {
+          console.warn("KaTeX render warning:", err);
+        }
+      }
+    };
+
+    function bootPage() {
+      window.renderMath();
+      updateBlankCounter();
+      initTheorySim();
+      initQ5Sim();
+      initQ6Sim();
+      initQ7Sim();
+      initQ9Sim();
+      initQ10Sim();
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", bootPage);
+    } else {
+      bootPage();
+    }
+    window.addEventListener("load", () => window.renderMath());
+
+    // ==================== 深色模式切换（同步 html.dark 与系统偏好） ====================
+    const themeBtn = document.getElementById("theme-toggle");
+    const rootHtml = document.documentElement;
+
+    function applyTheme(dark) {
+      rootHtml.classList.toggle("dark", dark);
+      themeBtn.textContent = dark ? "浅色模式" : "深色模式";
+    }
+
+    if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
+      applyTheme(true);
+    }
+
+    themeBtn.addEventListener("click", () => {
+      applyTheme(!rootHtml.classList.contains("dark"));
+    });
+
+    // ==================== 模块 Tab 切换 ====================
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const target = btn.dataset.tab;
+        ["tab-theory", "tab-problems", "tab-summary"].forEach(id => {
+          document.getElementById(id).classList.toggle("hidden", id !== target);
+        });
+        window.dispatchEvent(new Event("resize"));
+      });
+    });
+
+    // ==================== 挖空公式交互与计数 ====================
+    function updateBlankCounter() {
+      const slots = document.querySelectorAll(".blank-slot");
+      const revealed = document.querySelectorAll(".blank-slot.revealed").length;
+      const counterEl = document.getElementById("blank-counter");
+      if (counterEl) {
+        counterEl.textContent = `公式揭晓：${revealed} / ${slots.length}`;
+      }
+      const toggleBtn = document.getElementById("toggle-all-blanks");
+      if (toggleBtn) {
+        allBlanksShown = revealed === slots.length && slots.length > 0;
+        toggleBtn.textContent = allBlanksShown ? "隐藏全部填空" : "显示全部填空";
+      }
+    }
+
+    function toggleBlank(el) {
+      el.classList.toggle("revealed");
+      updateBlankCounter();
+    }
+
+    let allBlanksShown = false;
+    document.getElementById("toggle-all-blanks").addEventListener("click", function () {
+      allBlanksShown = !allBlanksShown;
+      document.querySelectorAll(".blank-slot").forEach(el => {
+        el.classList.toggle("revealed", allBlanksShown);
+      });
+      updateBlankCounter();
+    });
+
+    // ==================== 题目作答与解析交互 ====================
+    function toggleSolution(btn) {
+      const box = btn.nextElementSibling;
+      const isHidden = box.classList.contains("hidden");
+      box.classList.toggle("hidden");
+      btn.textContent = isHidden ? "▲ 收起解析" : "▼ 查看详细解析";
+    }
+
+    let allSolutionsShown = false;
+    document.getElementById("toggle-all-solutions").addEventListener("click", () => {
+      allSolutionsShown = !allSolutionsShown;
+      document.querySelectorAll(".solution-box").forEach(box => {
+        box.classList.toggle("hidden", !allSolutionsShown);
+        const btn = box.previousElementSibling;
+        if (btn) btn.textContent = allSolutionsShown ? "▲ 收起解析" : "▼ 查看详细解析";
+      });
+    });
+
+    function checkChoice(btn, selected) {
+      const group = btn.parentElement;
+      const correct = group.dataset.answer;
+      group.querySelectorAll(".option-btn").forEach(b => b.classList.remove("correct", "wrong", "selected"));
+      if (selected === correct) {
+        btn.classList.add("correct");
+      } else {
+        btn.classList.add("wrong");
+        group.querySelectorAll(".option-btn").forEach(b => {
+          if (b.textContent.trim().startsWith(correct)) b.classList.add("correct");
+        });
+      }
+    }
+
+    function toggleMultiSelect(btn) {
+      btn.classList.remove("correct", "wrong");
+      btn.classList.toggle("selected");
+    }
+
+    function gradeMultiChoice(groupId, feedbackId) {
+      const group = document.getElementById(groupId);
+      const fb = document.getElementById(feedbackId);
+      const correctSet = group.dataset.answer || "";
+      const buttons = Array.from(group.querySelectorAll(".option-btn"));
+      const picked = buttons.filter(b => b.classList.contains("selected")).map(b => b.dataset.opt);
+
+      if (picked.length === 0) {
+        fb.textContent = "请先勾选你认为正确的选项";
+        fb.className = "text-xs font-medium text-amber-600 dark:text-amber-400";
+        return;
+      }
+
+      buttons.forEach(b => {
+        const opt = b.dataset.opt;
+        const isCorrectOpt = correctSet.includes(opt);
+        const isSelected = b.classList.contains("selected");
+        b.classList.remove("selected", "correct", "wrong");
+        if (isCorrectOpt) {
+          b.classList.add("correct");
+        } else if (isSelected && !isCorrectOpt) {
+          b.classList.add("wrong");
+        }
+      });
+
+      const pickedStr = picked.sort().join("");
+      if (pickedStr === correctSet) {
+        fb.textContent = "完全正确！已选出全部正确项 BD";
+        fb.className = "text-xs font-semibold text-emerald-600 dark:text-emerald-400";
+      } else {
+        fb.textContent = `已核对：正确答案为 ${correctSet}（绿色为正确项）`;
+        fb.className = "text-xs font-semibold text-rose-600 dark:text-rose-400";
+      }
+    }
+
+    document.getElementById("reset-all-choices").addEventListener("click", () => {
+      document.querySelectorAll(".option-btn").forEach(b => {
+        b.classList.remove("correct", "wrong", "selected");
+      });
+      const fb = document.getElementById("q6-feedback");
+      if (fb) fb.textContent = "";
+    });
+
+    // ==================== 高清 Canvas 辅助函数（仅在尺寸变化时重设缓冲区，避免 60fps 闪烁） ====================
+    function setupHiDPICanvas(canvas) {
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width <= 0) return null;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const cssW = Math.round(rect.width);
+      const cssH = parseInt(canvas.getAttribute("height"), 10) || 200;
+      const targetW = Math.round(cssW * dpr);
+      const targetH = Math.round(cssH * dpr);
+
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w: cssW, h: cssH };
+    }
+
+    function isDark() {
+      return rootHtml.classList.contains("dark");
+    }
+
+    function drawVectorArrow(ctx, x1, y1, x2, y2, color, width = 2) {
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const len = Math.hypot(dx, dy);
+      if (len < 4) return;
+      const ang = Math.atan2(dy, dx);
+      const head = Math.min(9, len * 0.35);
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = width;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2 - Math.cos(ang) * head * 0.6, y2 - Math.sin(ang) * head * 0.6);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - head * Math.cos(ang - 0.45), y2 - head * Math.sin(ang - 0.45));
+      ctx.lineTo(x2 - head * Math.cos(ang + 0.45), y2 - head * Math.sin(ang + 0.45));
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // ==================== 仿真 1：初速度为零比例演示 ====================
+    function initTheorySim() {
+      const canvas = document.getElementById("canvas-theory");
+      let t = 0;
+      let playing = true;
+      let speedMul = 1.0;
+      const tMax = 4.0;
+
+      document.getElementById("sim1-play").onclick = () => { playing = !playing; };
+      document.getElementById("sim1-reset").onclick = () => { t = 0; playing = true; };
+
+      document.querySelectorAll(".sim1-speed").forEach(btn => {
+        btn.addEventListener("click", () => {
+          speedMul = parseFloat(btn.dataset.spd) || 1.0;
+          document.querySelectorAll(".sim1-speed").forEach(b => {
+            b.className = "sim1-speed px-2 py-1 rounded-md font-medium text-slate-600 dark:text-slate-300";
+          });
+          btn.className = "sim1-speed px-2 py-1 rounded-md font-semibold bg-white dark:bg-slate-700 text-blue-600 dark:text-sky-400 shadow-sm";
+        });
+      });
+
+      function draw() {
+        const env = setupHiDPICanvas(canvas);
+        if (env) {
+          const { ctx, w, h } = env;
+          const dark = isDark();
+          const compact = w < 520;
+          ctx.fillStyle = dark ? "#0b1222" : "#ffffff";
+          ctx.fillRect(0, 0, w, h);
+
+          const padL = compact ? 24 : 44;
+          const padR = compact ? 24 : 44;
+          const trackW = w - padL - padR;
+
+          // 顶部实时仪表条
+          ctx.fillStyle = dark ? "#f8fafc" : "#0f172a";
+          ctx.font = "600 12px 'JetBrains Mono', monospace";
+          ctx.textAlign = "right";
+          const vRatio = t;
+          const sRatio = t * t;
+          ctx.fillText(`t = ${t.toFixed(2)} T  |  v = ${vRatio.toFixed(2)} v₁  |  s = ${sRatio.toFixed(2)} s₁`, w - padR, 26);
+
+          // 上轨道：等时间刻度 (1T, 2T, 3T, 4T -> 位移 1, 4, 9, 16)
+          const y1 = 82;
+          ctx.textAlign = "left";
+          ctx.fillStyle = dark ? "#cbd5e1" : "#334155";
+          ctx.font = compact ? "bold 11px sans-serif" : "bold 12px sans-serif";
+          ctx.fillText("① 等时间刻度 (1T~4T) —— 相邻等时位移比 1 : 3 : 5 : 7", padL, 48);
+
+          const segColors = ["#3b82f6", "#10b981", "#f59e0b", "#8b5cf6"];
+          const segLabels = ["1份", "3份 (sⅡ)", "5份 (sⅢ)", "7份 (sⅣ)"];
+          const cumRatios = [0, 1 / 16, 4 / 16, 9 / 16, 16 / 16];
+
+          for (let i = 0; i < 4; i++) {
+            const xStart = padL + cumRatios[i] * trackW;
+            const xEnd = padL + cumRatios[i + 1] * trackW;
+            const segW = xEnd - xStart;
+
+            ctx.fillStyle = segColors[i] + (dark ? "30" : "1c");
+            ctx.fillRect(xStart, y1 - 14, segW, 28);
+            ctx.strokeStyle = segColors[i];
+            ctx.lineWidth = 1.2;
+            ctx.strokeRect(xStart, y1 - 14, segW, 28);
+
+            if (segW > 46) {
+              ctx.fillStyle = dark ? "#e2e8f0" : "#1e293b";
+              ctx.font = "500 11px sans-serif";
+              ctx.textAlign = "center";
+              ctx.fillText(segLabels[i], xStart + segW / 2, y1 + 4);
+            }
+
+            // 刻度竖线
+            ctx.beginPath();
+            ctx.moveTo(xEnd, y1 - 20);
+            ctx.lineTo(xEnd, y1 + 22);
+            ctx.strokeStyle = dark ? "#64748b" : "#94a3b8";
+            ctx.stroke();
+
+            // 底部时刻与速度标签（第1刻度错开高度防重叠）
+            ctx.fillStyle = dark ? "#38bdf8" : "#2563eb";
+            ctx.font = "600 10.5px 'JetBrains Mono', monospace";
+            ctx.textAlign = i === 3 ? "right" : "center";
+            const lblY = (i === 0 && compact) ? y1 + 46 : y1 + 35;
+            ctx.fillText(`${i + 1}T(v=${i + 1}v₁)`, xEnd, lblY);
+          }
+
+          const curRatio1 = (t / tMax) * (t / tMax);
+          const ballX1 = padL + curRatio1 * trackW;
+          // 瞬时速度矢量箭头
+          const vecLen1 = (t / tMax) * Math.min(54, trackW * 0.14);
+          if (vecLen1 > 5) {
+            drawVectorArrow(ctx, ballX1, y1 - 22, ballX1 + vecLen1, y1 - 22, "#ef4444", 2);
+          }
+          ctx.beginPath();
+          ctx.arc(ballX1, y1, 8, 0, Math.PI * 2);
+          ctx.fillStyle = "#ef4444";
+          ctx.fill();
+          ctx.strokeStyle = "#ffffff";
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+
+          // 下轨道：等位移刻度 (1x, 2x, 3x, 4x -> 时间 1, √2, √3, 2)
+          const y2 = 198;
+          ctx.textAlign = "left";
+          ctx.fillStyle = dark ? "#cbd5e1" : "#334155";
+          ctx.font = compact ? "bold 11px sans-serif" : "bold 12px sans-serif";
+          ctx.fillText("② 等位移刻度 (1x~4x) —— 累积用时比 1 : √2 : √3 : 2", padL, 160);
+
+          const timeLabels = ["1.00t₁", "1.41t₁", "1.73t₁", "2.00t₁"];
+          for (let i = 0; i < 4; i++) {
+            const xStart = padL + (i / 4) * trackW;
+            const xEnd = padL + ((i + 1) / 4) * trackW;
+            const segW = xEnd - xStart;
+
+            ctx.fillStyle = segColors[i] + (dark ? "28" : "16");
+            ctx.fillRect(xStart, y2 - 14, segW, 28);
+            ctx.strokeStyle = segColors[i];
+            ctx.lineWidth = 1.2;
+            ctx.strokeRect(xStart, y2 - 14, segW, 28);
+
+            ctx.fillStyle = dark ? "#e2e8f0" : "#1e293b";
+            ctx.font = "500 11px sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText(`第${i + 1}段 x`, xStart + segW / 2, y2 + 4);
+
+            ctx.fillStyle = dark ? "#fbbf24" : "#d97706";
+            ctx.font = "600 10.5px 'JetBrains Mono', monospace";
+            ctx.textAlign = i === 3 ? "right" : "center";
+            ctx.fillText(`t=${timeLabels[i]}`, xEnd, y2 + 35);
+          }
+
+          const ballX2 = padL + curRatio1 * trackW;
+          ctx.beginPath();
+          ctx.arc(ballX2, y2, 8, 0, Math.PI * 2);
+          ctx.fillStyle = "#ef4444";
+          ctx.fill();
+          ctx.strokeStyle = "#ffffff";
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+        }
+
+        if (playing) {
+          t += 0.022 * speedMul;
+          if (t > tMax) t = 0;
+        }
+        requestAnimationFrame(draw);
+      }
+      requestAnimationFrame(draw);
+    }
+
+    // ==================== 仿真：第5题光滑斜面上滑往返 ====================
+    function initQ5Sim() {
+      const canvas = document.getElementById("canvas-q5");
+      let t = 0; // 0 ~ 4 (A->B: 0~1, B->C: 1~2, C->B: 2~3, B->A: 3~4)
+      let playing = false;
+
+      document.getElementById("q5-play").onclick = () => {
+        if (t >= 4) t = 0;
+        playing = !playing;
+      };
+      document.getElementById("q5-reset").onclick = () => { t = 0; playing = false; };
+
+      function draw() {
+        const env = setupHiDPICanvas(canvas);
+        if (env) {
+          const { ctx, w, h } = env;
+          const dark = isDark();
+          const compact = w < 560;
+          ctx.fillStyle = dark ? "#0b1222" : "#ffffff";
+          ctx.fillRect(0, 0, w, h);
+
+          const ax = compact ? 32 : 58;
+          const ay = h - 26;
+          const cx = compact ? w * 0.54 : Math.min(w * 0.56, 440);
+          const cy = 34;
+
+          // 斜面三角形
+          ctx.beginPath();
+          ctx.moveTo(ax, ay);
+          ctx.lineTo(cx, cy);
+          ctx.lineTo(cx, ay);
+          ctx.closePath();
+          ctx.fillStyle = dark ? "#1e293b" : "#f1f5f9";
+          ctx.fill();
+          ctx.strokeStyle = dark ? "#475569" : "#94a3b8";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          // A, B(3/4处), C(1处)
+          const pts = [
+            { name: "A", frac: 0, note: "底端出发" },
+            { name: "B", frac: 0.75, note: "AB:BC = 3:1" },
+            { name: "C", frac: 1, note: "最高点 v=0" }
+          ];
+          pts.forEach(p => {
+            const px = ax + (cx - ax) * p.frac;
+            const py = ay + (cy - ay) * p.frac;
+            ctx.beginPath();
+            ctx.arc(px, py, 4.5, 0, Math.PI * 2);
+            ctx.fillStyle = p.name === "B" ? "#ef4444" : "#2563eb";
+            ctx.fill();
+
+            ctx.fillStyle = dark ? "#f1f5f9" : "#0f172a";
+            ctx.font = "bold 11.5px sans-serif";
+            ctx.textAlign = "left";
+            ctx.fillText(`${p.name} (${p.note})`, px + 8, py + 13);
+          });
+
+          // 位置与瞬时速度公式：以最高点 C 为时间零点 tau = t - 2
+          const tau = t - 2;
+          const sFrac = 1 - (tau * tau) / 4;
+          const bx = ax + (cx - ax) * sFrac;
+          const by = ay + (cy - ay) * sFrac;
+          const angle = Math.atan2(cy - ay, cx - ax);
+
+          // 瞬时速度矢量（上滑沿斜面向上，下滑沿斜面向下）
+          const vSigned = -tau; // +2 at A(up) -> 0 at C -> -2 at A(down)
+          const vArrowLen = Math.abs(vSigned) * 20;
+          if (vArrowLen > 4) {
+            const dir = vSigned > 0 ? 1 : -1;
+            const vx1 = bx - Math.sin(angle) * 18;
+            const vy1 = by - Math.cos(angle) * 18;
+            const vx2 = vx1 + dir * Math.cos(angle) * vArrowLen;
+            const vy2 = vy1 + dir * Math.sin(angle) * vArrowLen;
+            drawVectorArrow(ctx, vx1, vy1, vx2, vy2, vSigned > 0 ? "#3b82f6" : "#f59e0b", 2.2);
+          }
+
+          ctx.save();
+          ctx.translate(bx, by);
+          ctx.rotate(angle);
+          ctx.fillStyle = "#10b981";
+          ctx.fillRect(-11, -14, 22, 14);
+          ctx.strokeStyle = "#ecfdf5";
+          ctx.lineWidth = 1;
+          ctx.strokeRect(-11, -14, 22, 14);
+          ctx.restore();
+
+          // 右侧阶段提示面板
+          const rx = cx + (compact ? 18 : 34);
+          const stageIdx = t < 1 ? 0 : (t < 2 ? 1 : (t < 3 ? 2 : 3));
+          const stages = [
+            "A → B (3份位移): 1.00 t₀",
+            "B → C (1份位移): 1.00 t₀",
+            "C → B (1份位移): 1.00 t₀",
+            "B → A (3份位移): 1.00 t₀"
+          ];
+          ctx.textAlign = "left";
+          ctx.fillStyle = dark ? "#e2e8f0" : "#1e293b";
+          ctx.font = compact ? "bold 11px sans-serif" : "bold 12px sans-serif";
+          ctx.fillText("分段计时（单位：t₀）：", rx, 38);
+
+          ctx.font = compact ? "10.5px 'JetBrains Mono', monospace" : "11.5px 'JetBrains Mono', monospace";
+          stages.forEach((st, idx) => {
+            const isCur = idx === stageIdx;
+            ctx.fillStyle = isCur
+              ? (dark ? "#38bdf8" : "#2563eb")
+              : (dark ? "#94a3b8" : "#475569");
+            ctx.font = isCur ? "bold 11px 'JetBrains Mono', monospace" : "11px 'JetBrains Mono', monospace";
+            ctx.fillText((isCur ? "▶ " : "  ") + st, rx, 62 + idx * 22);
+          });
+
+          ctx.fillStyle = "#ef4444";
+          ctx.font = "bold 12px 'JetBrains Mono', monospace";
+          ctx.fillText(`当前时刻: t = ${t.toFixed(2)} t₀`, rx, 162);
+        }
+
+        if (playing) {
+          t += 0.02;
+          if (t >= 4) { t = 4; playing = false; }
+        }
+        requestAnimationFrame(draw);
+      }
+      requestAnimationFrame(draw);
+    }
+
+    // ==================== 仿真：第6题冰壶三矩形区域 ====================
+    function initQ6Sim() {
+      const canvas = document.getElementById("canvas-q6");
+      let t = 0;
+      let playing = false;
+      const tMax = Math.sqrt(3);
+
+      document.getElementById("q6-play").onclick = () => {
+        if (t >= tMax) t = 0;
+        playing = !playing;
+      };
+      document.getElementById("q6-reset").onclick = () => { t = 0; playing = false; };
+
+      function draw() {
+        const env = setupHiDPICanvas(canvas);
+        if (env) {
+          const { ctx, w, h } = env;
+          const dark = isDark();
+          const compact = w < 520;
+          ctx.fillStyle = dark ? "#0b1222" : "#ffffff";
+          ctx.fillRect(0, 0, w, h);
+
+          const startX = compact ? 36 : 84;
+          const boxW = Math.min(145, (w - startX * 2) / 3);
+          const boxH = 58;
+          const topY = 56;
+          const colors = ["#3b82f6", "#10b981", "#f59e0b"];
+          const vLabels = ["v₁=√3v₃", "v₂=√2v₃", "v₃", "v=0"];
+
+          for (let i = 0; i < 3; i++) {
+            const x = startX + i * boxW;
+            ctx.fillStyle = colors[i] + (dark ? "26" : "16");
+            ctx.fillRect(x, topY, boxW, boxH);
+            ctx.strokeStyle = colors[i];
+            ctx.lineWidth = 1.6;
+            ctx.strokeRect(x, topY, boxW, boxH);
+
+            ctx.fillStyle = dark ? "#e2e8f0" : "#1e293b";
+            ctx.font = "600 12px sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText(`第 ${i + 1} 区域 (d)`, x + boxW / 2, topY + boxH / 2 + 4);
+          }
+
+          for (let i = 0; i <= 3; i++) {
+            const x = startX + i * boxW;
+            ctx.fillStyle = i === 3 ? "#ef4444" : (dark ? "#38bdf8" : "#2563eb");
+            ctx.font = "bold 11px 'JetBrains Mono', monospace";
+            ctx.textAlign = "center";
+            ctx.fillText(vLabels[i], x, topY - 12);
+          }
+
+          // 正向运动：速度随剩余时间线性减小
+          const tau = Math.max(0, tMax - t);
+          const progress = 1 - (tau * tau) / 3;
+          const puckX = startX + progress * (3 * boxW);
+          const puckY = topY + boxH / 2;
+
+          // 瞬时速度箭头
+          const vLen = (tau / tMax) * 44;
+          if (vLen > 4) {
+            drawVectorArrow(ctx, puckX + 12, puckY, puckX + 12 + vLen, puckY, "#ef4444", 2.2);
+          }
+
+          // 冰壶造型
+          ctx.beginPath();
+          ctx.arc(puckX, puckY, 11, 0, Math.PI * 2);
+          ctx.fillStyle = "#64748b";
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(puckX, puckY, 7, 0, Math.PI * 2);
+          ctx.fillStyle = "#ef4444";
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(puckX, puckY, 2.5, 0, Math.PI * 2);
+          ctx.fillStyle = "#f8fafc";
+          ctx.fill();
+
+          ctx.textAlign = "left";
+          ctx.fillStyle = dark ? "#94a3b8" : "#475569";
+          ctx.font = compact ? "10.5px sans-serif" : "11.5px sans-serif";
+          ctx.fillText("逆向等效：从右端静止向左匀加速穿过 1d、2d、3d，进入速度比 √3 : √2 : 1", startX, topY + boxH + 28);
+        }
+
+        if (playing) {
+          t += 0.014;
+          if (t >= tMax) { t = tMax; playing = false; }
+        }
+        requestAnimationFrame(draw);
+      }
+      requestAnimationFrame(draw);
+    }
+
+    // ==================== 仿真：第7题斜面四等分 ====================
+    function initQ7Sim() {
+      const canvas = document.getElementById("canvas-q7");
+      let t = 0;
+      let playing = false;
+      const tMax = 2.0;
+
+      document.getElementById("q7-play").onclick = () => {
+        if (t >= tMax) t = 0;
+        playing = !playing;
+      };
+      document.getElementById("q7-reset").onclick = () => { t = 0; playing = false; };
+
+      function draw() {
+        const env = setupHiDPICanvas(canvas);
+        if (env) {
+          const { ctx, w, h } = env;
+          const dark = isDark();
+          const compact = w < 560;
+          ctx.fillStyle = dark ? "#0b1222" : "#ffffff";
+          ctx.fillRect(0, 0, w, h);
+
+          const ax = compact ? 32 : 58;
+          const ay = 34;
+          const ex = compact ? w * 0.54 : Math.min(w * 0.56, 440);
+          const ey = h - 26;
+
+          ctx.beginPath();
+          ctx.moveTo(ax, ay);
+          ctx.lineTo(ex, ey);
+          ctx.lineTo(ax, ey);
+          ctx.closePath();
+          ctx.fillStyle = dark ? "#1e293b" : "#f1f5f9";
+          ctx.fill();
+          ctx.strokeStyle = dark ? "#475569" : "#94a3b8";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          const labels = ["A", "B", "C", "D", "E"];
+          const tRatios = ["0", "1.00 tB", "1.41 tB", "1.73 tB", "2.00 tB"];
+          const vRatios = ["0", "1.00 vB", "1.41 vB", "1.73 vB", "2.00 vB"];
+
+          for (let i = 0; i <= 4; i++) {
+            const frac = i / 4;
+            const px = ax + (ex - ax) * frac;
+            const py = ay + (ey - ay) * frac;
+
+            ctx.beginPath();
+            ctx.arc(px, py, 4.5, 0, Math.PI * 2);
+            ctx.fillStyle = i === 1 ? "#ef4444" : "#2563eb";
+            ctx.fill();
+
+            ctx.textAlign = "left";
+            ctx.fillStyle = dark ? "#f1f5f9" : "#0f172a";
+            ctx.font = "bold 12px sans-serif";
+            ctx.fillText(labels[i], px + 8, py - 5);
+
+            if (i === 1) {
+              ctx.fillStyle = "#ef4444";
+              ctx.font = "600 10.5px sans-serif";
+              ctx.fillText("← 时间中点 (vB = v̄)", px + 22, py - 5);
+            }
+          }
+
+          const sFrac = Math.min(1, (t / tMax) * (t / tMax));
+          const bx = ax + (ex - ax) * sFrac;
+          const by = ay + (ey - ay) * sFrac;
+          const angle = Math.atan2(ey - ay, ex - ax);
+
+          // 瞬时速度箭头
+          const vArrowLen = (t / tMax) * 42;
+          if (vArrowLen > 4) {
+            const vx1 = bx + Math.sin(angle) * 18;
+            const vy1 = by - Math.cos(angle) * 18;
+            const vx2 = vx1 + Math.cos(angle) * vArrowLen;
+            const vy2 = vy1 + Math.sin(angle) * vArrowLen;
+            drawVectorArrow(ctx, vx1, vy1, vx2, vy2, "#f59e0b", 2.2);
+          }
+
+          ctx.save();
+          ctx.translate(bx, by);
+          ctx.rotate(angle);
+          ctx.fillStyle = "#f59e0b";
+          ctx.fillRect(-11, -14, 22, 14);
+          ctx.strokeStyle = "#fef3c7";
+          ctx.lineWidth = 1;
+          ctx.strokeRect(-11, -14, 22, 14);
+          ctx.restore();
+
+          const rx = ex + (compact ? 18 : 34);
+          ctx.textAlign = "left";
+          ctx.fillStyle = dark ? "#e2e8f0" : "#1e293b";
+          ctx.font = compact ? "bold 11px sans-serif" : "bold 12px sans-serif";
+          ctx.fillText("各等分点物理量对照：", rx, 40);
+          ctx.font = compact ? "10px 'JetBrains Mono', monospace" : "11px 'JetBrains Mono', monospace";
+          for (let i = 1; i <= 4; i++) {
+            ctx.fillStyle = i === 1 ? "#ef4444" : (dark ? "#94a3b8" : "#475569");
+            ctx.fillText(`${labels[i]}点: t=${tRatios[i]}, v=${vRatios[i]}`, rx, 42 + i * 24);
+          }
+          ctx.fillStyle = dark ? "#38bdf8" : "#2563eb";
+          ctx.font = "bold 12px 'JetBrains Mono', monospace";
+          ctx.fillText(`当前时刻: t = ${t.toFixed(2)} tB`, rx, 178);
+        }
+
+        if (playing) {
+          t += 0.015;
+          if (t >= tMax) { t = tMax; playing = false; }
+        }
+        requestAnimationFrame(draw);
+      }
+      requestAnimationFrame(draw);
+    }
+
+    // ==================== 仿真：第9题屋檐滴水 ====================
+    function initQ9Sim() {
+      const canvas = document.getElementById("canvas-q9");
+      let phase = 0;
+      let frozen = true;
+
+      document.getElementById("q9-freeze").onclick = () => { phase = 0; frozen = true; };
+      document.getElementById("q9-play").onclick = () => { frozen = false; };
+
+      function drawWaterDrop(ctx, x, y, r) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(x, y - r * 1.45);
+        ctx.bezierCurveTo(x + r * 0.9, y - r * 0.3, x + r, y + r * 0.6, x, y + r);
+        ctx.bezierCurveTo(x - r, y + r * 0.6, x - r * 0.9, y - r * 0.3, x, y - r * 1.45);
+        ctx.closePath();
+        ctx.fillStyle = "#2563eb";
+        ctx.fill();
+        ctx.fillStyle = "#93c5fd";
+        ctx.beginPath();
+        ctx.arc(x - r * 0.25, y + r * 0.15, r * 0.28, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function draw() {
+        const env = setupHiDPICanvas(canvas);
+        if (env) {
+          const { ctx, w, h } = env;
+          const dark = isDark();
+          const compact = w < 520;
+          ctx.fillStyle = dark ? "#0b1222" : "#ffffff";
+          ctx.fillRect(0, 0, w, h);
+
+          const roofY = 34;
+          const groundY = h - 22;
+          const totalH = groundY - roofY;
+          const wallX = compact ? w * 0.28 : w * 0.32;
+          const dropX = wallX + 36;
+
+          // 屋檐与墙体
+          ctx.strokeStyle = dark ? "#64748b" : "#334155";
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(wallX - 52, roofY - 12);
+          ctx.lineTo(dropX + 6, roofY);
+          ctx.lineTo(wallX, roofY);
+          ctx.lineTo(wallX, groundY);
+          ctx.stroke();
+
+          // 地面
+          ctx.beginPath();
+          ctx.moveTo(24, groundY);
+          ctx.lineTo(w - 24, groundY);
+          ctx.stroke();
+
+          // 窗户（4/16 到 9/16 处）
+          const winTop = roofY + (4 / 16) * totalH;
+          const winBot = roofY + (9 / 16) * totalH;
+          ctx.fillStyle = "rgba(56, 189, 248, 0.24)";
+          ctx.fillRect(wallX - 11, winTop, 11, winBot - winTop);
+          ctx.strokeStyle = "#0284c7";
+          ctx.lineWidth = 1.6;
+          ctx.strokeRect(wallX - 11, winTop, 11, winBot - winTop);
+
+          // 窗户上下沿对齐虚线
+          ctx.strokeStyle = "rgba(2, 132, 199, 0.45)";
+          ctx.setLineDash([3, 3]);
+          ctx.beginPath();
+          ctx.moveTo(wallX, winTop);
+          ctx.lineTo(dropX + 10, winTop);
+          ctx.moveTo(wallX, winBot);
+          ctx.lineTo(dropX + 10, winBot);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          ctx.fillStyle = dark ? "#38bdf8" : "#0284c7";
+          ctx.font = "600 11px sans-serif";
+          ctx.textAlign = "right";
+          ctx.fillText("窗户高 1m (5份)", wallX - 16, (winTop + winBot) / 2 + 4);
+
+          const labels = ["第5滴(刚欲滴下)", "第4滴", "第3滴(窗上沿)", "第2滴(窗下沿)", "第1滴(刚好落地)"];
+          for (let k = 0; k < 5; k++) {
+            const tk = k + phase;
+            if (tk > 4.001) continue;
+            const y = roofY + ((tk * tk) / 16) * totalH;
+
+            drawWaterDrop(ctx, dropX, y, 5.5);
+
+            ctx.textAlign = "left";
+            if (frozen) {
+              ctx.fillStyle = dark ? "#e2e8f0" : "#1e293b";
+              ctx.font = "500 11px sans-serif";
+              ctx.fillText(labels[k], dropX + 14, y + 4);
+            } else {
+              ctx.fillStyle = dark ? "#94a3b8" : "#64748b";
+              ctx.font = "10.5px 'JetBrains Mono', monospace";
+              ctx.fillText(`#${5 - k}`, dropX + 12, y + 4);
+            }
+          }
+
+          if (frozen) {
+            const infoX = compact ? w * 0.62 : w * 0.64;
+            const ratios = ["1份 = 0.2m", "3份 = 0.6m", "5份 = 1.0m (窗高)", "7份 = 1.4m"];
+            const mids = [0.5, 2.5, 6.5, 12.5];
+            ctx.textAlign = "left";
+            ctx.font = "600 11px 'JetBrains Mono', monospace";
+            ctx.fillStyle = "#10b981";
+            mids.forEach((m, idx) => {
+              ctx.fillText(ratios[idx], infoX, roofY + (m / 16) * totalH + 4);
+            });
+            ctx.fillStyle = "#ef4444";
+            ctx.font = "bold 12px sans-serif";
+            ctx.fillText("总高度 = 16份 = 3.2m", infoX, groundY - 8);
+          }
+        }
+
+        if (!frozen) {
+          phase += 0.015;
+          if (phase >= 1) phase = 0;
+        }
+        requestAnimationFrame(draw);
+      }
+      requestAnimationFrame(draw);
+    }
+
+    // ==================== 仿真：第10题火车20节车厢 ====================
+    function initQ10Sim() {
+      const canvas = document.getElementById("canvas-q10");
+      let t = 0;
+      let playing = false;
+      const t1 = 2.0;
+      const tMax = Math.sqrt(20) * t1;
+
+      document.getElementById("q10-play").onclick = () => {
+        if (t >= tMax) t = 0;
+        playing = !playing;
+      };
+      document.getElementById("q10-reset").onclick = () => { t = 0; playing = false; };
+
+      function draw() {
+        const env = setupHiDPICanvas(canvas);
+        if (env) {
+          const { ctx, w, h } = env;
+          const dark = isDark();
+          const compact = w < 520;
+          ctx.fillStyle = dark ? "#0b1222" : "#ffffff";
+          ctx.fillRect(0, 0, w, h);
+
+          const obsX = w - (compact ? 64 : 96);
+          const trackY = 128;
+          const carW = Math.max(26, (w - 140) / 14);
+
+          // 铁轨
+          ctx.strokeStyle = dark ? "#475569" : "#94a3b8";
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(20, trackY);
+          ctx.lineTo(w - 20, trackY);
+          ctx.stroke();
+
+          // 观察者基准竖线
+          ctx.strokeStyle = "#ef4444";
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash([4, 3]);
+          ctx.beginPath();
+          ctx.moveTo(obsX, 62);
+          ctx.lineTo(obsX, trackY + 28);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          ctx.fillStyle = "#ef4444";
+          ctx.font = "bold 11px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("站台观察者", obsX, trackY + 44);
+
+          const passedCars = (t / t1) * (t / t1);
+          const headX = obsX + passedCars * carW;
+
+          for (let i = 1; i <= 20; i++) {
+            const rightX = headX - (i - 1) * carW;
+            const leftX = rightX - carW + 2;
+            if (rightX < 10 || leftX > w - 10) continue;
+
+            const isHighlight = i >= 5 && i <= 16;
+            ctx.fillStyle = i === 5
+              ? "#f59e0b"
+              : (isHighlight ? "#3b82f6" : (dark ? "#334155" : "#cbd5e1"));
+            ctx.fillRect(leftX, trackY - 30, carW - 2, 24);
+
+            // 车轮
+            ctx.fillStyle = dark ? "#94a3b8" : "#475569";
+            ctx.beginPath();
+            ctx.arc(leftX + 5, trackY - 3, 2.5, 0, Math.PI * 2);
+            ctx.arc(rightX - 7, trackY - 3, 2.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = isHighlight ? "#ffffff" : (dark ? "#e2e8f0" : "#1e293b");
+            ctx.font = "600 10px 'JetBrains Mono', monospace";
+            ctx.textAlign = "center";
+            ctx.fillText(`${i}`, leftX + (carW - 2) / 2, trackY - 14);
+          }
+
+          ctx.textAlign = "left";
+          ctx.fillStyle = dark ? "#f1f5f9" : "#0f172a";
+          ctx.font = "bold 12px 'JetBrains Mono', monospace";
+          ctx.fillText(`计时: t = ${t.toFixed(2)} s  |  已通过车厢: ${Math.min(20, passedCars).toFixed(2)} 节`, 22, 28);
+          ctx.font = "11px sans-serif";
+          ctx.fillStyle = dark ? "#94a3b8" : "#64748b";
+          ctx.fillText("图例：橙色 = 第5节车厢 (Δt₅≈0.47s)   |   蓝色区间 = 第5~16节车厢 (Δt=4.00s)", 22, 48);
+        }
+
+        if (playing) {
+          t += 0.04;
+          if (t >= tMax) { t = tMax; playing = false; }
+        }
+        requestAnimationFrame(draw);
+      }
+      requestAnimationFrame(draw);
+    }
+  </script>
+</body>
+</html>

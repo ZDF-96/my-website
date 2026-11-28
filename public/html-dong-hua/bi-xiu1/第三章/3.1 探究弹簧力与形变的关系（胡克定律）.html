@@ -1,0 +1,4427 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>探究弹簧弹力与形变量的关系（胡克定律）— 精密物理虚拟仿真工作台</title>
+  <style>
+    /* ==========================================================================
+       1. 科研学术风设计令牌 (Scientific Research & Metrology Design Tokens)
+       ========================================================================== */
+    :root {
+      --bg-base: #05070b;
+      --bg-surface: #0b1019;
+      --bg-elevated: #111827;
+      --bg-inset: #070b12;
+      --border-hairline: #1e293b;
+      --border-strong: #334155;
+
+      /* 标定仪表强调色 */
+      --cyan: #22d3ee;
+      --cyan-dim: rgba(34, 211, 238, 0.14);
+      --cyan-line: rgba(34, 211, 238, 0.42);
+      --amber: #f59e0b;
+      --amber-dim: rgba(245, 158, 11, 0.14);
+      --amber-line: rgba(245, 158, 11, 0.45);
+      --emerald: #10b981;
+      --emerald-dim: rgba(16, 185, 129, 0.14);
+      --emerald-line: rgba(16, 185, 129, 0.45);
+      --crimson: #f43f5e;
+      --crimson-dim: rgba(244, 63, 94, 0.15);
+      --crimson-line: rgba(244, 63, 94, 0.5);
+
+      /* 文本层级 */
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+
+      /* 字体栈 */
+      --font-sans: Inter, "PingFang SC", "Microsoft YaHei", "Segoe UI", system-ui, -apple-system, sans-serif;
+      --font-serif: "Times New Roman", "STIX Two Math", Georgia, serif;
+      --font-mono: "JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+
+      --radius-lg: 10px;
+      --radius-md: 7px;
+      --radius-sm: 5px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      min-height: 100%;
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.5;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* 物理学术符号排印（斜体衬线） */
+    .math-sym {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-weight: 500;
+      letter-spacing: 0.01em;
+    }
+
+    .math-upright {
+      font-family: var(--font-serif);
+      font-style: normal;
+    }
+
+    .math-sym sub, .math-sym sup {
+      font-style: normal;
+      font-size: 0.72em;
+      line-height: 0;
+    }
+
+    .tabular-num {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 细腻滚动条 */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: var(--bg-base);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #273549;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #3b4f6b;
+    }
+
+    /* ==========================================================================
+       2. 顶部学术实验室标头 (Top Metrology Header)
+       ========================================================================== */
+    .lab-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 18px;
+      background: rgba(11, 16, 25, 0.94);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .header-brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+
+    .brand-emblem {
+      width: 34px;
+      height: 34px;
+      border-radius: var(--radius-md);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .brand-heading {
+      display: flex;
+      align-items: baseline;
+      gap: 9px;
+      flex-wrap: wrap;
+    }
+
+    .brand-heading h1 {
+      font-size: clamp(0.98rem, 1.3vw, 1.15rem);
+      font-weight: 600;
+      color: var(--text-primary);
+      letter-spacing: 0.015em;
+    }
+
+    .badge-academic {
+      font-size: 0.7rem;
+      font-weight: 500;
+      color: var(--cyan);
+      background: var(--cyan-dim);
+      border: 1px solid var(--cyan-line);
+      padding: 1px 7px;
+      border-radius: 4px;
+      letter-spacing: 0.03em;
+    }
+
+    .brand-meta {
+      font-size: 0.74rem;
+      color: var(--text-secondary);
+      margin-top: 1px;
+    }
+
+    .header-specs {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .spec-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-sm);
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+    }
+
+    .spec-chip strong {
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    /* ==========================================================================
+       3. 主工作台双栏布局 (Precision Workbench Split Layout)
+       ========================================================================== */
+    .workbench {
+      max-width: 1680px;
+      margin: 0 auto;
+      padding: 14px 16px 24px;
+      display: grid;
+      grid-template-columns: minmax(420px, 46%) minmax(0, 54%);
+      gap: 14px;
+      align-items: start;
+    }
+
+    @media (max-width: 1120px) {
+      .workbench {
+        grid-template-columns: 1fr;
+        padding: 10px 12px 20px;
+      }
+    }
+
+    /* 仪器面板通用容器 */
+    .panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+
+    .panel-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 14px;
+      background: #080c14;
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .panel-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      letter-spacing: 0.02em;
+    }
+
+    .panel-index {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--cyan);
+      background: var(--cyan-dim);
+      border: 1px solid var(--cyan-line);
+      padding: 1px 5px;
+      border-radius: 3px;
+    }
+
+    .panel-body {
+      padding: 12px 14px;
+    }
+
+    /* ==========================================================================
+       4. 左侧精密实验装置区与顶部遥测条 (Apparatus & Telemetry Strip)
+       ========================================================================== */
+    .left-col {
+      position: sticky;
+      top: 66px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    @media (max-width: 1120px) {
+      .left-col {
+        position: static;
+      }
+    }
+
+    /* 顶部精密遥测条 */
+    .telemetry-strip {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr auto;
+      gap: 10px;
+      padding: 10px 14px;
+      background: #080d16;
+      border-bottom: 1px solid var(--border-hairline);
+      align-items: center;
+    }
+
+    @media (max-width: 600px) {
+      .telemetry-strip {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .tele-block {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .tele-row-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .tele-label {
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .tele-value {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 1.08rem;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+    }
+
+    .tele-value.amber { color: var(--amber); }
+    .tele-value.cyan { color: var(--cyan); }
+    .tele-value.emerald { color: var(--emerald); }
+    .tele-value.masked {
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      letter-spacing: 0.06em;
+    }
+
+    /* 测力计标定进度条（含 3.00 N 弹性限度红线） */
+    .force-bar-track {
+      position: relative;
+      width: 100%;
+      height: 7px;
+      background: #111827;
+      border: 1px solid #1e293b;
+      border-radius: 3px;
+      overflow: visible;
+    }
+
+    .force-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #d97706, #f59e0b);
+      border-radius: 2px;
+      transition: width 0.06s linear, background 0.2s ease;
+    }
+
+    .force-bar-fill.over-limit {
+      background: linear-gradient(90deg, #e11d48, #f43f5e);
+    }
+
+    .force-limit-marker {
+      position: absolute;
+      left: 60%; /* 3.00 N / 5.00 N = 60% */
+      top: -3px;
+      bottom: -3px;
+      width: 2px;
+      background: var(--crimson);
+      pointer-events: none;
+    }
+
+    .force-bar-scale {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 0.64rem;
+      color: var(--text-muted);
+      margin-top: 1px;
+    }
+
+    .force-bar-scale .limit-txt {
+      color: var(--crimson);
+    }
+
+    .tele-status-col {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+    }
+
+    @media (max-width: 600px) {
+      .tele-status-col {
+        flex-direction: row;
+        justify-content: space-between;
+        align-items: center;
+      }
+    }
+
+    .state-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: 4px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      border: 1px solid var(--emerald-line);
+      background: var(--emerald-dim);
+      color: #34d399;
+      white-space: nowrap;
+    }
+
+    .state-badge .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .state-badge.oscillating {
+      border-color: var(--cyan-line);
+      background: var(--cyan-dim);
+      color: var(--cyan);
+    }
+
+    .state-badge.manual {
+      border-color: var(--amber-line);
+      background: var(--amber-dim);
+      color: var(--amber);
+    }
+
+    .state-badge.danger {
+      border-color: var(--crimson-line);
+      background: var(--crimson-dim);
+      color: #fb7185;
+    }
+
+    /* 塑性超限告警条 */
+    .yield-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 7px 14px;
+      background: rgba(244, 63, 94, 0.12);
+      border-bottom: 1px solid var(--crimson-line);
+      color: #fecdd3;
+      font-size: 0.76rem;
+    }
+
+    .yield-banner.visible {
+      display: flex;
+      flex-wrap: wrap;
+    }
+
+    /* 主装置画布视窗 */
+    .stage-wrap {
+      position: relative;
+      width: 100%;
+      height: clamp(560px, calc(100vh - 210px), 780px);
+      background: var(--bg-base);
+      touch-action: none;
+      user-select: none;
+    }
+
+    #apparatusCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .stage-footnote {
+      position: absolute;
+      left: 12px;
+      bottom: 8px;
+      padding: 3px 9px;
+      border-radius: 4px;
+      background: rgba(5, 7, 11, 0.86);
+      border: 1px solid var(--border-hairline);
+      color: var(--text-secondary);
+      font-size: 0.7rem;
+      pointer-events: none;
+    }
+
+    /* 装置底部快速操控条 */
+    .stage-footer-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 14px;
+      background: #080c14;
+      border-top: 1px solid var(--border-hairline);
+    }
+
+    .loading-control-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      flex: 1;
+    }
+
+    .manual-slider-group {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      min-width: 240px;
+    }
+
+    .manual-slider-group.active {
+      display: flex;
+    }
+
+    .weights-btn-group {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .weights-btn-group.active {
+      display: flex;
+    }
+
+    /* ==========================================================================
+       5. 统一学术按钮、分段器、开关与滑块 (Controls UI)
+       ========================================================================== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 6px 11px;
+      min-height: 32px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+      white-space: nowrap;
+      user-select: none;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: #1a2436;
+      border-color: #475569;
+    }
+
+    .btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .btn-cyan {
+      background: rgba(34, 211, 238, 0.14);
+      border-color: var(--cyan-line);
+      color: #cffafe;
+    }
+
+    .btn-cyan:hover:not(:disabled) {
+      background: rgba(34, 211, 238, 0.24);
+      border-color: var(--cyan);
+    }
+
+    .btn-primary-solid {
+      background: #0891b2;
+      border-color: var(--cyan);
+      color: #f8fafc;
+      font-weight: 600;
+    }
+
+    .btn-primary-solid:hover:not(:disabled) {
+      background: #06b6d4;
+      color: #041016;
+    }
+
+    .btn-amber {
+      background: var(--amber-dim);
+      border-color: var(--amber-line);
+      color: #fde68a;
+    }
+
+    .btn-amber:hover:not(:disabled) {
+      background: rgba(245, 158, 11, 0.24);
+    }
+
+    .btn-danger {
+      background: var(--crimson-dim);
+      border-color: var(--crimson-line);
+      color: #fecdd3;
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: rgba(244, 63, 94, 0.26);
+    }
+
+    .btn-xs {
+      padding: 4px 8px;
+      min-height: 27px;
+      font-size: 0.72rem;
+    }
+
+    .btn-blind-active {
+      background: var(--amber-dim);
+      border-color: var(--amber);
+      color: #fde68a;
+    }
+
+    /* 分段选择器 */
+    .seg-control {
+      display: inline-flex;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .seg-item {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      padding: 5px 10px;
+      border-radius: 5px;
+      font-family: inherit;
+      font-size: 0.75rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .seg-item:hover {
+      color: var(--text-primary);
+    }
+
+    .seg-item.active {
+      background: var(--bg-elevated);
+      border-color: var(--cyan-line);
+      color: var(--cyan);
+      font-weight: 600;
+    }
+
+    .seg-item.active-emerald {
+      background: var(--emerald-dim);
+      border-color: var(--emerald-line);
+      color: #34d399;
+      font-weight: 600;
+    }
+
+    .seg-item.active-amber {
+      background: var(--amber-dim);
+      border-color: var(--amber-line);
+      color: var(--amber);
+      font-weight: 600;
+    }
+
+    /* 精密滑块 */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      flex: 1;
+      height: 5px;
+      background: #1e293b;
+      border-radius: 3px;
+      outline: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 3px;
+      background: var(--amber);
+      border: 1px solid #fef3c7;
+      cursor: pointer;
+    }
+
+    /* 紧致科研勾选开关 */
+    .toggle-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 10px;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      user-select: none;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .toggle-chip:hover {
+      border-color: var(--border-strong);
+    }
+
+    .toggle-chip.on-cyan {
+      border-color: var(--cyan-line);
+      background: rgba(34, 211, 238, 0.08);
+    }
+
+    .toggle-chip.on-crimson {
+      border-color: var(--crimson-line);
+      background: rgba(244, 63, 94, 0.08);
+    }
+
+    .toggle-chip input {
+      display: none;
+    }
+
+    .switch-track {
+      position: relative;
+      width: 30px;
+      height: 16px;
+      border-radius: 999px;
+      background: #1e293b;
+      border: 1px solid #334155;
+      flex-shrink: 0;
+      transition: background 0.18s ease, border-color 0.18s ease;
+    }
+
+    .switch-track::after {
+      content: "";
+      position: absolute;
+      top: 1px;
+      left: 1px;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #94a3b8;
+      transition: transform 0.18s ease, background 0.18s ease;
+    }
+
+    .toggle-chip input:checked + .switch-track {
+      background: var(--cyan);
+      border-color: var(--cyan);
+    }
+
+    .toggle-chip.crimson-mode input:checked + .switch-track {
+      background: var(--crimson);
+      border-color: var(--crimson);
+    }
+
+    .toggle-chip input:checked + .switch-track::after {
+      transform: translateX(14px);
+      background: #05070b;
+    }
+
+    .toggle-label-col {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.25;
+    }
+
+    .toggle-title {
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .toggle-sub {
+      font-size: 0.67rem;
+      color: var(--text-muted);
+    }
+
+    /* ==========================================================================
+       6. 右侧控制台、出版级图像与数据记录区 (Right Analysis Column)
+       ========================================================================== */
+    .right-col {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* 参数配置矩阵 */
+    .config-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    @media (max-width: 720px) {
+      .config-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .config-box {
+      background: var(--bg-inset);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      padding: 9px 10px;
+    }
+
+    .config-box-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+      margin-bottom: 7px;
+      font-weight: 500;
+    }
+
+    .spring-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .spring-card-btn {
+      padding: 6px 5px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-surface);
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 0.74rem;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .spring-card-btn:hover {
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+    }
+
+    .spring-card-btn.active {
+      background: var(--cyan-dim);
+      border-color: var(--cyan);
+      color: var(--text-primary);
+    }
+
+    .spring-card-btn .sp-name {
+      font-weight: 600;
+      display: block;
+    }
+
+    .spring-card-btn .sp-spec {
+      font-family: var(--font-mono);
+      font-size: 0.67rem;
+      color: var(--cyan);
+      display: block;
+      margin-top: 2px;
+    }
+
+    .toggles-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    @media (max-width: 760px) {
+      .toggles-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .acquisition-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border-hairline);
+    }
+
+    /* 出版级科学绘图区 */
+    .plot-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .inline-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.74rem;
+      color: var(--text-secondary);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .inline-check input {
+      accent-color: var(--cyan);
+      cursor: pointer;
+    }
+
+    .plot-canvas-wrap {
+      position: relative;
+      width: 100%;
+      height: 340px;
+      background: var(--bg-base);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+
+    #graphCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* OLS 最小二乘统计遥测条 */
+    .ols-eq-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 9px;
+      padding: 7px 11px;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-hairline);
+      border-left: 3px solid var(--cyan);
+      border-radius: var(--radius-sm);
+      font-size: 0.77rem;
+    }
+
+    .ols-eq-code {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    .ols-stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    @media (max-width: 720px) {
+      .ols-stats-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .stat-cell {
+      background: var(--bg-inset);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-sm);
+      padding: 7px 10px;
+    }
+
+    .stat-label {
+      font-size: 0.69rem;
+      color: var(--text-secondary);
+      margin-bottom: 2px;
+    }
+
+    .stat-val {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--cyan);
+    }
+
+    .stat-note {
+      font-size: 0.66rem;
+      color: var(--text-muted);
+      margin-top: 1px;
+    }
+
+    /* 结构化实验数据表 */
+    .table-wrap {
+      max-height: 225px;
+      overflow: auto;
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-sm);
+      background: var(--bg-inset);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.77rem;
+      text-align: center;
+    }
+
+    thead th {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background: #0d1522;
+      color: var(--text-secondary);
+      font-weight: 600;
+      padding: 7px 6px;
+      border-bottom: 1px solid var(--border-strong);
+      white-space: nowrap;
+    }
+
+    tbody td {
+      padding: 6px 6px;
+      border-bottom: 1px solid rgba(30, 41, 59, 0.7);
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      color: var(--text-primary);
+    }
+
+    tbody tr:hover {
+      background: rgba(34, 211, 238, 0.05);
+    }
+
+    tbody tr.yield-row {
+      background: rgba(244, 63, 94, 0.08);
+    }
+
+    tbody tr.yield-row td {
+      color: #fda4af;
+    }
+
+    .tag-pill {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 3px;
+      font-family: var(--font-sans);
+      font-size: 0.66rem;
+      font-weight: 600;
+    }
+
+    .tag-pill.linear {
+      background: var(--emerald-dim);
+      color: #34d399;
+      border: 1px solid var(--emerald-line);
+    }
+
+    .tag-pill.yield {
+      background: var(--crimson-dim);
+      color: #fb7185;
+      border: 1px solid var(--crimson-line);
+    }
+
+    .del-row-btn {
+      width: 22px;
+      height: 22px;
+      border-radius: 4px;
+      border: 1px solid var(--border-hairline);
+      background: transparent;
+      color: var(--text-secondary);
+      cursor: pointer;
+      font-size: 0.85rem;
+      line-height: 1;
+    }
+
+    .del-row-btn:hover {
+      border-color: var(--crimson);
+      color: var(--crimson);
+      background: var(--crimson-dim);
+    }
+
+    .empty-row {
+      padding: 20px 10px !important;
+      font-family: var(--font-sans) !important;
+      color: var(--text-muted) !important;
+    }
+
+    /* 动态学术批注与误差分析卡片 */
+    .academic-note-card {
+      padding: 10px 14px;
+      background: #080d16;
+      border: 1px solid var(--border-hairline);
+      border-left: 3px solid var(--emerald);
+      border-radius: var(--radius-md);
+      font-size: 0.77rem;
+      line-height: 1.55;
+      color: #cbd5e1;
+      transition: border-color 0.2s ease;
+    }
+
+    .academic-note-card.warn-accent {
+      border-left-color: var(--crimson);
+    }
+
+    .academic-note-card.amber-accent {
+      border-left-color: var(--amber);
+    }
+
+    .academic-note-card strong {
+      color: var(--text-primary);
+    }
+
+    /* 非阻塞悬浮通知 */
+    .toast-stack {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      z-index: 90;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      pointer-events: none;
+    }
+
+    .toast {
+      pointer-events: auto;
+      max-width: 340px;
+      padding: 8px 13px;
+      border-radius: var(--radius-md);
+      background: rgba(11, 16, 25, 0.96);
+      border: 1px solid var(--border-strong);
+      border-left: 3px solid var(--cyan);
+      color: var(--text-primary);
+      font-size: 0.77rem;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+      animation: fadeSlideUp 0.2s ease;
+    }
+
+    .toast.emerald { border-left-color: var(--emerald); }
+    .toast.amber { border-left-color: var(--amber); }
+    .toast.crimson { border-left-color: var(--crimson); color: #fecdd3; }
+
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+  <!-- ========================================================================
+       顶部科研工作台标头
+       ======================================================================== -->
+  <header class="lab-header">
+    <div class="header-brand">
+      <div class="brand-emblem" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#22d3ee" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="12" y1="2" x2="12" y2="5"></line>
+          <polyline points="8.5 5 15.5 7.5 8.5 10 15.5 12.5 8.5 15 15.5 17.5"></polyline>
+          <line x1="12" y1="17.5" x2="12" y2="21"></line>
+          <line x1="6" y1="21" x2="18" y2="21" stroke="#10b981"></line>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-heading">
+          <h1>探究弹簧弹力与形变量的关系</h1>
+          <span class="badge-academic">胡克定律 · 精密计量仿真工作台</span>
+        </div>
+        <div class="brand-meta">
+          透明示教测力计 · 导轨调零毫米刻度尺（原长处零点无负刻度）· 最小二乘法与残差分析
+        </div>
+      </div>
+    </div>
+
+    <div class="header-specs">
+      <div class="spec-chip">
+        当前试样 <strong id="hdrSpringSpec" class="tabular-num">弹簧 A (25.0 N/m)</strong>
+      </div>
+      <div class="spec-chip">
+        重力加速度 <strong class="tabular-num"><span class="math-sym">g</span> = 9.80 m/s²</strong>
+      </div>
+      <div class="spec-chip">
+        弹性限度 <strong class="tabular-num" style="color:var(--crimson);">3.00 N</strong>
+      </div>
+    </div>
+  </header>
+
+  <!-- ========================================================================
+       主工作台双栏区域
+       ======================================================================== -->
+  <main class="workbench">
+    <!-- ================= 左侧：精密仪器装置与双光学放大镜 ================= -->
+    <section class="left-col">
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">
+            <span class="panel-index">EXP-01</span>
+            <span>实验装置与双光学放大观测视窗</span>
+          </div>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <button id="btnBlindMode" class="btn btn-xs" title="隐藏数字示数，用于课堂练习刻度估读">
+              盲测估读模式：关
+            </button>
+          </div>
+        </div>
+
+        <!-- 顶部精密遥测条 -->
+        <div class="telemetry-strip">
+          <!-- 测力计示数与 0~5N 标定进度条 -->
+          <div class="tele-block">
+            <div class="tele-row-top">
+              <span class="tele-label">弹簧测力计示数 <span class="math-sym">F</span></span>
+              <span id="teleForceVal" class="tele-value amber">0.00 N</span>
+            </div>
+            <div class="force-bar-track" aria-label="测力计量程进度条">
+              <div id="forceBarFill" class="force-bar-fill"></div>
+              <div class="force-limit-marker" title="弹性限度 3.00 N"></div>
+            </div>
+            <div class="force-bar-scale">
+              <span>0.0 N</span>
+              <span class="limit-txt">限度 3.0 N</span>
+              <span>5.0 N</span>
+            </div>
+          </div>
+
+          <!-- 刻度尺实时读数（随方案一/二自动切换 L 或 Δx） -->
+          <div class="tele-block">
+            <div class="tele-row-top">
+              <span id="teleRulerLabel" class="tele-label">刻度尺直读形变量 <span class="math-upright">Δ</span><span class="math-sym">x</span></span>
+            </div>
+            <div style="display:flex; align-items:baseline; justify-content:space-between; gap:6px;">
+              <span id="teleRulerVal" class="tele-value emerald">0.00 cm</span>
+              <span id="teleSubMeta" class="tabular-num" style="font-size:0.69rem; color:var(--text-muted);">零点对齐原长</span>
+            </div>
+          </div>
+
+          <!-- 实时物理状态徽章 -->
+          <div class="tele-status-col">
+            <span id="physStateBadge" class="state-badge">
+              <span class="dot"></span>
+              <span id="physStateText">静力平衡</span>
+            </span>
+            <span id="loadSummaryText" class="tabular-num" style="font-size:0.7rem; color:var(--text-secondary);">
+              钩码 0 枚 (0 g)
+            </span>
+          </div>
+        </div>
+
+        <!-- 塑性超限告警条 -->
+        <div id="yieldBanner" class="yield-banner">
+          <span id="yieldBannerMsg">已超出 3.00 N 弹性限度，弹簧发生塑性变形。</span>
+          <button id="btnReplaceSpring" class="btn btn-xs btn-amber">更换新弹簧恢复</button>
+        </div>
+
+        <!-- HTML5 高清装置画布（含测力计、导轨刻度尺、双光学放大镜） -->
+        <div class="stage-wrap" id="stageWrap">
+          <canvas id="apparatusCanvas"></canvas>
+          <div id="stageHint" class="stage-footnote">
+            交互提示：可在画布中直接上下拖拽钩码释放，观察二阶阻尼简谐振动
+          </div>
+        </div>
+
+        <!-- 装置底部加载控制条 -->
+        <div class="stage-footer-bar">
+          <!-- 挂钩码控制组 -->
+          <div id="weightsControls" class="weights-btn-group active">
+            <button id="btnAddWeight" class="btn btn-cyan">+ 挂钩码 (50g)</button>
+            <button id="btnRemoveWeight" class="btn">- 取下钩码</button>
+            <button id="btnClearLoad" class="btn btn-danger">卸载归零</button>
+          </div>
+
+          <!-- 手动连续施力控制组 -->
+          <div id="manualControls" class="manual-slider-group">
+            <button id="btnPullM01" class="btn btn-xs">-0.10</button>
+            <button id="btnPullM005" class="btn btn-xs">-0.05</button>
+            <input id="manualPullSlider" type="range" min="0" max="4.50" step="0.01" value="0" aria-label="手动连续拉力滑块" />
+            <button id="btnPullP005" class="btn btn-xs">+0.05</button>
+            <button id="btnPullP01" class="btn btn-xs">+0.10</button>
+            <button id="btnZeroPull" class="btn btn-xs btn-danger">松手归零</button>
+          </div>
+
+          <!-- 快捷采样记录按钮 -->
+          <button id="btnQuickRecord" class="btn btn-primary-solid">记录当前数据</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 右侧：实验配置、出版级图像与数据记录 ================= -->
+    <section class="right-col">
+      <!-- 面板 1：精密实验配置与数据采集台 -->
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">
+            <span class="panel-index">CTRL-02</span>
+            <span>实验方案、试样参数与物理效应配置</span>
+          </div>
+          <span class="tabular-num" style="font-size:0.72rem; color:var(--text-secondary);" id="recordCounterLabel">
+            已采样本: 0 组
+          </span>
+        </div>
+
+        <div class="panel-body">
+          <div class="config-grid">
+            <!-- 弹簧试样选择 -->
+            <div class="config-box">
+              <div class="config-box-label">
+                <span>精密弹簧试样</span>
+                <span class="tabular-num" id="springDetailMeta" style="color:var(--cyan);">L₀ = 10.00 cm</span>
+              </div>
+              <div class="spring-grid" id="springSelector">
+                <button class="spring-card-btn active" data-spring="A">
+                  <span class="sp-name">弹簧 A · 标准</span>
+                  <span class="sp-spec">k=25.0 · L₀=10</span>
+                </button>
+                <button class="spring-card-btn" data-spring="B">
+                  <span class="sp-name">弹簧 B · 高劲度</span>
+                  <span class="sp-spec">k=40.0 · L₀=12</span>
+                </button>
+                <button class="spring-card-btn" data-spring="C">
+                  <span class="sp-name">弹簧 C · 低劲度</span>
+                  <span class="sp-spec">k=20.0 · L₀=9</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- 刻度尺方案与施力模式切换 -->
+            <div class="config-box" style="display:flex; flex-direction:column; justify-content:space-between; gap:8px;">
+              <div>
+                <div class="config-box-label" style="margin-bottom:5px;">
+                  <span>毫米刻度尺计量方案</span>
+                  <span id="schemeTagMeta" style="color:var(--emerald); font-size:0.68rem;">优化推荐</span>
+                </div>
+                <div class="seg-control" style="width:100%;" id="schemeSwitch">
+                  <button class="seg-item" style="flex:1;" data-scheme="fixed">方案一：零点在顶端</button>
+                  <button class="seg-item active-emerald" style="flex:1;" data-scheme="zeroAtL0">方案二：零点在原长处</button>
+                </div>
+              </div>
+
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                <span style="font-size:0.72rem; color:var(--text-secondary);">加载施力模式</span>
+                <div class="seg-control" id="loadModeSwitch">
+                  <button class="seg-item active" data-loadmode="weights">挂钩码 (50g)</button>
+                  <button class="seg-item" data-loadmode="manual">手动连续施力</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 三大物理效应开关 -->
+          <div class="toggles-row">
+            <label class="toggle-chip" id="chipSelfWeight">
+              <input type="checkbox" id="chkSelfWeight" />
+              <span class="switch-track"></span>
+              <span class="toggle-label-col">
+                <span class="toggle-title">计入弹簧自重</span>
+                <span class="toggle-sub">m₀=80g · Δx₀=m₀g/2k</span>
+              </span>
+            </label>
+
+            <label class="toggle-chip crimson-mode" id="chipElasticLimit">
+              <input type="checkbox" id="chkElasticLimit" />
+              <span class="switch-track"></span>
+              <span class="toggle-label-col">
+                <span class="toggle-title">演示弹性限度</span>
+                <span class="toggle-sub">>3.00N 塑性屈服变形</span>
+              </span>
+            </label>
+
+            <label class="toggle-chip" id="chipRandomError">
+              <input type="checkbox" id="chkRandomError" />
+              <span class="switch-track"></span>
+              <span class="toggle-label-col">
+                <span class="toggle-title">叠加随机测量误差</span>
+                <span class="toggle-sub">±0.02cm / ±0.01N 噪声</span>
+              </span>
+            </label>
+          </div>
+
+          <!-- 数据采集动作栏 -->
+          <div class="acquisition-bar">
+            <button id="btnRecordTop" class="btn btn-primary-solid">记录当前数据</button>
+            <button id="btnAutoSeq" class="btn btn-cyan">自动序列采集 (0–6组)</button>
+            <button id="btnClearData" class="btn btn-danger">清空数据</button>
+            <button id="btnExportCSV" class="btn" style="margin-left:auto;">导出 CSV</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 面板 2：出版级函数图像与 OLS 线性回归分析 -->
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">
+            <span class="panel-index">PLOT-03</span>
+            <span>线性回归图像与残差分析</span>
+          </div>
+
+          <div class="plot-toolbar">
+            <div class="seg-control" id="graphModeSwitch">
+              <button class="seg-item active" data-gmode="dx"><span class="math-sym">F</span>–<span class="math-upright">Δ</span><span class="math-sym">x</span> 图像</button>
+              <button class="seg-item" data-gmode="L"><span class="math-sym">F</span>–<span class="math-sym">L</span> 图像</button>
+            </div>
+            <label class="inline-check">
+              <input type="checkbox" id="chkResiduals" checked />
+              <span>显示残差微图</span>
+            </label>
+            <label class="inline-check">
+              <input type="checkbox" id="chkExtrapolate" checked />
+              <span>显示辅助外推线</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="panel-body">
+          <div class="plot-canvas-wrap" id="graphWrap">
+            <canvas id="graphCanvas"></canvas>
+          </div>
+
+          <!-- 拟合方程条 -->
+          <div class="ols-eq-strip">
+            <div>
+              <span style="color:var(--text-secondary);">最小二乘回归方程：</span>
+              <span id="olsEquation" class="ols-eq-code">请采集至少 2 组线性区数据</span>
+            </div>
+            <span id="olsSampleInfo" class="tabular-num" style="font-size:0.71rem; color:var(--text-secondary);">
+              有效拟合点数 n = 0
+            </span>
+          </div>
+
+          <!-- OLS 统计量四联卡片 -->
+          <div class="ols-stats-grid">
+            <div class="stat-cell">
+              <div class="stat-label">劲度系数 <span class="math-sym">k</span><sub>测</sub> ± <span class="math-sym">u</span>(<span class="math-sym">k</span>)</div>
+              <div id="statKVal" class="stat-val">-- N/m</div>
+              <div id="statKNote" class="stat-note">最小二乘斜率</div>
+            </div>
+            <div class="stat-cell">
+              <div id="statInterceptLabel" class="stat-label">截距参数</div>
+              <div id="statInterceptVal" class="stat-val">--</div>
+              <div id="statInterceptNote" class="stat-note">理论过原点</div>
+            </div>
+            <div class="stat-cell">
+              <div class="stat-label">决定系数 <span class="math-sym">R</span><sup>2</sup></div>
+              <div id="statR2Val" class="stat-val">--</div>
+              <div class="stat-note">线性拟合优度</div>
+            </div>
+            <div class="stat-cell">
+              <div class="stat-label">相对误差 <span class="math-sym">δ</span><sub>k</sub></div>
+              <div id="statErrVal" class="stat-val">-- %</div>
+              <div id="statErrNote" class="stat-note">对照理论值</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 面板 3：结构化实验数据记录表 -->
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">
+            <span class="panel-index">DATA-04</span>
+            <span>实验原始数据记录表</span>
+          </div>
+          <span id="tableSchemeHint" style="font-size:0.72rem; color:var(--emerald);">
+            当前模式：方案二（直读形变量 Δx）
+          </span>
+        </div>
+
+        <div class="panel-body" style="padding:10px 12px;">
+          <div class="table-wrap">
+            <table>
+              <thead id="dataTableHead"></thead>
+              <tbody id="dataTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- 动态学术原理与误差分析批注卡片 -->
+      <div id="academicNoteCard" class="academic-note-card"></div>
+    </section>
+  </main>
+
+  <!-- 悬浮非阻塞通知栈 -->
+  <div id="toastStack" class="toast-stack"></div>
+
+  <!-- ========================================================================
+       纯原生模块化 JavaScript 物理仿真、精密渲染与统计引擎
+       ======================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* ======================================================================
+         1. 精密试样参数与物理常数 (Constants & Spring Specifications)
+         ====================================================================== */
+      const SPRINGS = {
+        A: { id: 'A', name: '弹簧 A', tag: '标准型', k: 25.0, L0: 10.00 },
+        B: { id: 'B', name: '弹簧 B', tag: '高劲度', k: 40.0, L0: 12.00 },
+        C: { id: 'C', name: '弹簧 C', tag: '低劲度', k: 20.0, L0: 9.00 }
+      };
+
+      const G_ACC = 9.80;            // 标准重力加速度 (m/s^2)
+      const WEIGHT_MASS = 0.050;     // 单枚钩码质量 50.0 g = 0.050 kg (0.490 N)
+      const MAX_WEIGHTS = 8;         // 最大挂钩码数
+      const SPRING_MASS = 0.080;     // 弹簧自重质量 80.0 g
+      const ELASTIC_LIMIT_N = 3.00;  // 弹性限度阈值 (N)
+      const DYNAMO_MAX_N = 5.00;     // 测力计量程上限 (N)
+      const RULER_FIXED_LEN = 40;    // 方案一刻度尺量程 0~40 cm
+      const RULER_OPT_LEN = 28;      // 方案二刻度尺量程 0~28 cm（0cm起算，上方无尺身）
+
+      /* ======================================================================
+         2. 全局实验状态机 (Lab State)
+         ====================================================================== */
+      const state = {
+        springId: 'A',
+        rulerScheme: 'zeroAtL0',     // 'fixed' (方案一) | 'zeroAtL0' (方案二：原长处零点)
+        loadMode: 'weights',         // 'weights' | 'manual'
+        nWeights: 0,
+        manualForceN: 0.0,
+
+        considerSelfWeight: false,
+        demonstrateLimit: false,
+        addRandomError: false,
+        blindMode: false,
+
+        // 塑性变形状态
+        plasticSetCm: 0,
+        isOverLimitNow: false,
+        hasPlasticDamage: false,
+
+        // 实时动力学状态
+        currentLenCm: SPRINGS.A.L0,
+        velocityCmS: 0,
+        targetEqLenCm: SPRINGS.A.L0,
+        instantForceN: 0,
+        isSettled: true,
+        isDragging: false,
+        dragOffsetCm: 0,
+
+        // 导轨滑动动画位置（刻度尺 0.0 cm 对应的绝对物理长度 cm）
+        rulerZeroCm: SPRINGS.A.L0,
+        targetRulerZeroCm: SPRINGS.A.L0,
+
+        // 图像与数据状态
+        graphMode: 'dx',             // 'dx' | 'L'
+        showResiduals: true,
+        showExtrapolate: true,
+        records: [],
+        recordSeq: 0,
+        hoveredIdx: -1,
+
+        // 自动序列采集状态
+        isAutoSeq: false,
+        autoSeqTimer: null
+      };
+
+      /* ======================================================================
+         3. DOM 引用缓存 (DOM References)
+         ====================================================================== */
+      const els = {
+        hdrSpringSpec: document.getElementById('hdrSpringSpec'),
+        btnBlindMode: document.getElementById('btnBlindMode'),
+
+        teleForceVal: document.getElementById('teleForceVal'),
+        forceBarFill: document.getElementById('forceBarFill'),
+        teleRulerLabel: document.getElementById('teleRulerLabel'),
+        teleRulerVal: document.getElementById('teleRulerVal'),
+        teleSubMeta: document.getElementById('teleSubMeta'),
+        physStateBadge: document.getElementById('physStateBadge'),
+        physStateText: document.getElementById('physStateText'),
+        loadSummaryText: document.getElementById('loadSummaryText'),
+
+        yieldBanner: document.getElementById('yieldBanner'),
+        yieldBannerMsg: document.getElementById('yieldBannerMsg'),
+        btnReplaceSpring: document.getElementById('btnReplaceSpring'),
+
+        stageWrap: document.getElementById('stageWrap'),
+        apparatusCanvas: document.getElementById('apparatusCanvas'),
+        stageHint: document.getElementById('stageHint'),
+
+        weightsControls: document.getElementById('weightsControls'),
+        manualControls: document.getElementById('manualControls'),
+        btnAddWeight: document.getElementById('btnAddWeight'),
+        btnRemoveWeight: document.getElementById('btnRemoveWeight'),
+        btnClearLoad: document.getElementById('btnClearLoad'),
+        manualPullSlider: document.getElementById('manualPullSlider'),
+        btnPullM01: document.getElementById('btnPullM01'),
+        btnPullM005: document.getElementById('btnPullM005'),
+        btnPullP005: document.getElementById('btnPullP005'),
+        btnPullP01: document.getElementById('btnPullP01'),
+        btnZeroPull: document.getElementById('btnZeroPull'),
+        btnQuickRecord: document.getElementById('btnQuickRecord'),
+
+        recordCounterLabel: document.getElementById('recordCounterLabel'),
+        springDetailMeta: document.getElementById('springDetailMeta'),
+        springBtns: document.querySelectorAll('#springSelector .spring-card-btn'),
+        schemeBtns: document.querySelectorAll('#schemeSwitch .seg-item'),
+        schemeTagMeta: document.getElementById('schemeTagMeta'),
+        loadModeBtns: document.querySelectorAll('#loadModeSwitch .seg-item'),
+
+        chkSelfWeight: document.getElementById('chkSelfWeight'),
+        chkElasticLimit: document.getElementById('chkElasticLimit'),
+        chkRandomError: document.getElementById('chkRandomError'),
+        chipSelfWeight: document.getElementById('chipSelfWeight'),
+        chipElasticLimit: document.getElementById('chipElasticLimit'),
+        chipRandomError: document.getElementById('chipRandomError'),
+
+        btnRecordTop: document.getElementById('btnRecordTop'),
+        btnAutoSeq: document.getElementById('btnAutoSeq'),
+        btnClearData: document.getElementById('btnClearData'),
+        btnExportCSV: document.getElementById('btnExportCSV'),
+
+        graphModeBtns: document.querySelectorAll('#graphModeSwitch .seg-item'),
+        chkResiduals: document.getElementById('chkResiduals'),
+        chkExtrapolate: document.getElementById('chkExtrapolate'),
+        graphWrap: document.getElementById('graphWrap'),
+        graphCanvas: document.getElementById('graphCanvas'),
+
+        olsEquation: document.getElementById('olsEquation'),
+        olsSampleInfo: document.getElementById('olsSampleInfo'),
+        statKVal: document.getElementById('statKVal'),
+        statKNote: document.getElementById('statKNote'),
+        statInterceptLabel: document.getElementById('statInterceptLabel'),
+        statInterceptVal: document.getElementById('statInterceptVal'),
+        statInterceptNote: document.getElementById('statInterceptNote'),
+        statR2Val: document.getElementById('statR2Val'),
+        statErrVal: document.getElementById('statErrVal'),
+        statErrNote: document.getElementById('statErrNote'),
+
+        tableSchemeHint: document.getElementById('tableSchemeHint'),
+        dataTableHead: document.getElementById('dataTableHead'),
+        dataTableBody: document.getElementById('dataTableBody'),
+        academicNoteCard: document.getElementById('academicNoteCard'),
+        toastStack: document.getElementById('toastStack')
+      };
+
+      const appCtx = els.apparatusCanvas.getContext('2d');
+      const graphCtx = els.graphCanvas.getContext('2d');
+
+      // 装置几何命中缓存
+      const geom = {
+        w: 520,
+        h: 650,
+        standX: 52,
+        springX: 148,
+        rulerX: 224,
+        hookY: 56,
+        pxPerCm: 12.2,
+        pointerY: 180,
+        handleCenterY: 220,
+        weightsBottomY: 220
+      };
+
+      // 散点像素缓存（鼠标悬停交互）
+      let plotPointsCache = [];
+
+      /* ======================================================================
+         4. 工具函数 (Utilities)
+         ====================================================================== */
+      function getSpring() {
+        return SPRINGS[state.springId];
+      }
+
+      function clamp(val, min, max) {
+        return Math.max(min, Math.min(max, val));
+      }
+
+      function gaussianRandom() {
+        let u = 0, v = 0;
+        while (u === 0) u = Math.random();
+        while (v === 0) v = Math.random();
+        return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+      }
+
+      function showToast(msg, variant = 'cyan') {
+        try {
+          const el = document.createElement('div');
+          el.className = 'toast ' + variant;
+          el.textContent = msg;
+          els.toastStack.appendChild(el);
+          setTimeout(() => {
+            el.style.opacity = '0';
+            el.style.transform = 'translateY(4px)';
+            el.style.transition = 'all 0.2s ease';
+            setTimeout(() => el.remove(), 220);
+          }, 3000);
+        } catch (err) {
+          console.error('Toast error:', err);
+        }
+      }
+
+      function roundRectPath(ctx, x, y, w, h, r) {
+        const rad = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + rad, y);
+        ctx.arcTo(x + w, y, x + w, y + h, rad);
+        ctx.arcTo(x + w, y + h, x, y + h, rad);
+        ctx.arcTo(x, y + h, x, y, rad);
+        ctx.arcTo(x, y, x + w, y, rad);
+        ctx.closePath();
+      }
+
+      /* ======================================================================
+         5. 核心物理引擎 (Physics Solver: Equilibrium, Plastic Yield & Damped SHM)
+         ====================================================================== */
+
+      /**
+       * 计算竖直悬挂时因弹簧自重产生的初始伸长 Δx0 = m0 * g / (2k) (单位: cm)
+       */
+      function getSelfWeightSagCm() {
+        if (!state.considerSelfWeight) return 0;
+        const sp = getSpring();
+        return ((SPRING_MASS * G_ACC) / (2 * sp.k)) * 100;
+      }
+
+      /**
+       * 空载竖直静止时指针所在的绝对位置 (cm)
+       */
+      function getZeroDatumCm() {
+        return getSpring().L0 + getSelfWeightSagCm();
+      }
+
+      /**
+       * 当前外部施加的标定拉力 F_ext (N)
+       */
+      function getExternalForceN() {
+        if (state.loadMode === 'weights') {
+          return state.nWeights * WEIGHT_MASS * G_ACC;
+        }
+        return state.manualForceN;
+      }
+
+      /**
+       * 计算给定外力下的静平衡绝对总长 L_eq (cm)
+       * 若启用弹性限度且 F > 3.00 N，则触发非线性屈服与不可逆塑性残余伸长
+       */
+      function computeEquilibriumLengthCm(forceN, updatePlastic = true) {
+        const sp = getSpring();
+        const zeroDatum = getZeroDatumCm();
+        const elasticCm = (forceN / sp.k) * 100;
+
+        let nonlinearExtraCm = 0;
+        const overLimit = state.demonstrateLimit && forceN > ELASTIC_LIMIT_N + 1e-6;
+
+        if (overLimit) {
+          const excessF = forceN - ELASTIC_LIMIT_N;
+          nonlinearExtraCm = ((0.58 * excessF + 0.45 * excessF * excessF) / sp.k) * 100;
+          if (updatePlastic) {
+            const candidateSet = Math.min(nonlinearExtraCm * 0.65, 5.2);
+            if (candidateSet > state.plasticSetCm) {
+              state.plasticSetCm = candidateSet;
+            }
+            state.hasPlasticDamage = true;
+          }
+        }
+
+        const deformCm = state.demonstrateLimit
+          ? Math.max(state.plasticSetCm, nonlinearExtraCm)
+          : 0;
+
+        return clamp(zeroDatum + elasticCm + deformCm, zeroDatum, 38.4);
+      }
+
+      /**
+       * 在手动模式下，由用户拖拽位置反算施加拉力 F (N)
+       */
+      function forceFromLengthCm(lenCm) {
+        const sp = getSpring();
+        const base = getZeroDatumCm() + (state.demonstrateLimit ? state.plasticSetCm : 0);
+        const stretchCm = Math.max(0, lenCm - base);
+        let fEst = (stretchCm / 100) * sp.k;
+
+        // 若超出弹性限度，用牛顿迭代精确反求对应外力
+        if (state.demonstrateLimit && fEst > ELASTIC_LIMIT_N) {
+          let lo = ELASTIC_LIMIT_N;
+          let hi = 4.50;
+          for (let i = 0; i < 14; i++) {
+            const mid = (lo + hi) * 0.5;
+            if (computeEquilibriumLengthCm(mid, false) < lenCm) lo = mid;
+            else hi = mid;
+          }
+          fEst = (lo + hi) * 0.5;
+        }
+        return clamp(fEst, 0, 4.50);
+      }
+
+      /**
+       * 同步物理目标、刻度尺零点目标、告警条与控件状态
+       */
+      function syncSystemTargets(notifyDamage = true) {
+        const sp = getSpring();
+        const fExt = getExternalForceN();
+        const prevDamaged = state.hasPlasticDamage;
+
+        state.isOverLimitNow = state.demonstrateLimit && fExt > ELASTIC_LIMIT_N + 1e-6;
+        state.targetEqLenCm = computeEquilibriumLengthCm(fExt, true);
+
+        // 刻度尺零点位置目标：方案一固定在 0.0 cm，方案二精准对齐空载自然悬挂原长处
+        state.targetRulerZeroCm = state.rulerScheme === 'zeroAtL0' ? getZeroDatumCm() : 0.0;
+
+        // 更新顶部与按钮状态
+        els.hdrSpringSpec.textContent = `${sp.name} (${sp.k.toFixed(1)} N/m)`;
+        els.springDetailMeta.textContent = `L₀ = ${sp.L0.toFixed(2)} cm · k = ${sp.k.toFixed(1)} N/m`;
+
+        els.btnAddWeight.disabled = state.nWeights >= MAX_WEIGHTS;
+        els.btnRemoveWeight.disabled = state.nWeights <= 0;
+        els.manualPullSlider.value = state.manualForceN.toFixed(2);
+
+        if (state.loadMode === 'weights') {
+          els.loadSummaryText.textContent = `钩码 ${state.nWeights} 枚 (${state.nWeights * 50} g)`;
+        } else {
+          els.loadSummaryText.textContent = `手动连续施力模式`;
+        }
+
+        // 弹性限度告警横幅
+        if (state.demonstrateLimit && (state.isOverLimitNow || state.hasPlasticDamage)) {
+          els.yieldBanner.classList.add('visible');
+          if (state.isOverLimitNow) {
+            els.yieldBannerMsg.textContent =
+              `当前拉力 ${fExt.toFixed(2)} N 已超过 3.00 N 弹性限度，弹簧发生塑性屈服！`;
+          } else {
+            els.yieldBannerMsg.textContent =
+              `弹簧已产生不可逆残余塑性伸长 (+${state.plasticSetCm.toFixed(2)} cm)，卸载后无法归零。`;
+          }
+          if (!prevDamaged && state.hasPlasticDamage && notifyDamage) {
+            showToast('警告：载荷已超出 3.00 N 弹性限度，弹簧产生不可逆塑性形变！', 'crimson');
+          }
+        } else {
+          els.yieldBanner.classList.remove('visible');
+        }
+
+        updateAcademicNote();
+      }
+
+      /**
+       * 二阶阻尼简谐振动与导轨平滑动画步进
+       */
+      function stepPhysics(dt) {
+        const safeDt = Math.min(dt, 0.04);
+        const sp = getSpring();
+        const fExt = getExternalForceN();
+        const zeroDatum = getZeroDatumCm();
+
+        // 1. 刻度尺导轨平滑滑动插值
+        const railAlpha = 1 - Math.exp(-12 * safeDt);
+        state.rulerZeroCm += (state.targetRulerZeroCm - state.rulerZeroCm) * railAlpha;
+        if (Math.abs(state.targetRulerZeroCm - state.rulerZeroCm) < 0.001) {
+          state.rulerZeroCm = state.targetRulerZeroCm;
+        }
+
+        // 2. 弹簧运动学求解
+        if (state.isDragging) {
+          state.velocityCmS = 0;
+          state.isSettled = false;
+        } else if (state.loadMode === 'manual') {
+          // 手动施力为高阻尼准静态平滑追踪
+          const followAlpha = 1 - Math.exp(-18 * safeDt);
+          const diff = state.targetEqLenCm - state.currentLenCm;
+          state.currentLenCm += diff * followAlpha;
+          state.velocityCmS = diff * 18;
+          state.isSettled = Math.abs(diff) < 0.003;
+          if (state.isSettled) {
+            state.currentLenCm = state.targetEqLenCm;
+            state.velocityCmS = 0;
+          }
+        } else {
+          // 挂钩码模式：真实二阶欠阻尼简谐振动 (子步半隐式欧拉保证高 k 稳定)
+          const subSteps = 6;
+          const h = safeDt / subSteps;
+          const mEff = state.nWeights * WEIGHT_MASS + 0.032; // 含弹簧等效质量
+          const kLocal = state.isOverLimitNow ? sp.k * 0.56 : sp.k;
+          const omega0 = Math.sqrt(kLocal / mEff);
+          const zeta = 0.088; // 适中阻尼比，弹跳清晰自然
+
+          for (let i = 0; i < subSteps; i++) {
+            const disp = state.currentLenCm - state.targetEqLenCm;
+            const acc = -(omega0 * omega0) * disp - 2 * zeta * omega0 * state.velocityCmS;
+            state.velocityCmS += acc * h;
+            state.currentLenCm += state.velocityCmS * h;
+
+            // 物理并圈止动限位（不可向上穿透原长压缩死点）
+            const minStop = zeroDatum - 0.35;
+            if (state.currentLenCm < minStop) {
+              state.currentLenCm = minStop;
+              if (state.velocityCmS < 0) state.velocityCmS = -state.velocityCmS * 0.2;
+            }
+            if (state.currentLenCm > 38.6) {
+              state.currentLenCm = 38.6;
+              if (state.velocityCmS > 0) state.velocityCmS = -state.velocityCmS * 0.2;
+            }
+          }
+
+          if (Math.abs(state.currentLenCm - state.targetEqLenCm) < 0.004 && Math.abs(state.velocityCmS) < 0.025) {
+            state.currentLenCm = state.targetEqLenCm;
+            state.velocityCmS = 0;
+            state.isSettled = true;
+          } else {
+            state.isSettled = false;
+          }
+        }
+
+        // 3. 计算实时测力计瞬时弹力示数 F_inst (N)
+        const kLocal = state.isOverLimitNow ? sp.k * 0.56 : sp.k;
+        if (state.loadMode === 'manual' && state.isDragging) {
+          state.instantForceN = state.manualForceN;
+        } else {
+          state.instantForceN = clamp(
+            fExt + (kLocal * (state.currentLenCm - state.targetEqLenCm)) / 100,
+            0,
+            DYNAMO_MAX_N
+          );
+        }
+
+        updateTelemetryStrip();
+      }
+
+      /**
+       * 实时刷新顶部精密遥测条数值与物理状态标签
+       */
+      function updateTelemetryStrip() {
+        const fVal = state.instantForceN;
+        const pct = clamp((fVal / DYNAMO_MAX_N) * 100, 0, 100);
+        els.forceBarFill.style.width = pct.toFixed(1) + '%';
+        els.forceBarFill.classList.toggle('over-limit', state.demonstrateLimit && fVal > ELASTIC_LIMIT_N);
+
+        const isOpt = state.rulerScheme === 'zeroAtL0';
+        const rulerReadingCm = Math.max(0, state.currentLenCm - state.rulerZeroCm);
+
+        if (isOpt) {
+          els.teleRulerLabel.innerHTML = '刻度尺直读形变量 <span class="math-upright">Δ</span><span class="math-sym">x</span>';
+          els.teleSubMeta.textContent = state.considerSelfWeight ? '零点对齐竖直悬挂位' : '零点对齐原长 L₀';
+        } else {
+          els.teleRulerLabel.innerHTML = '刻度尺总长读数 <span class="math-sym">L</span>';
+          els.teleSubMeta.textContent = `零点在顶端 · L₀=${getSpring().L0.toFixed(2)} cm`;
+        }
+
+        if (state.blindMode) {
+          els.teleForceVal.textContent = '已隐藏 · 估读';
+          els.teleForceVal.className = 'tele-value masked';
+          els.teleRulerVal.textContent = '已隐藏 · 估读';
+          els.teleRulerVal.className = 'tele-value masked';
+        } else {
+          els.teleForceVal.textContent = `${fVal.toFixed(2)} N`;
+          els.teleForceVal.className = 'tele-value amber';
+          els.teleRulerVal.textContent = `${rulerReadingCm.toFixed(2)} cm`;
+          els.teleRulerVal.className = 'tele-value ' + (isOpt ? 'emerald' : 'cyan');
+        }
+
+        // 状态徽章
+        if (state.demonstrateLimit && (state.isOverLimitNow || state.hasPlasticDamage)) {
+          els.physStateBadge.className = 'state-badge danger';
+          els.physStateText.textContent = '塑性超限';
+        } else if (state.loadMode === 'manual' && (state.isDragging || state.manualForceN > 0.001)) {
+          els.physStateBadge.className = 'state-badge manual';
+          els.physStateText.textContent = state.isDragging ? '手动施力' : '恒力平衡';
+        } else if (!state.isSettled || state.isDragging) {
+          els.physStateBadge.className = 'state-badge oscillating';
+          els.physStateText.textContent = '阻尼振动';
+        } else {
+          els.physStateBadge.className = 'state-badge';
+          els.physStateText.textContent = '静力平衡';
+        }
+      }
+
+      /* ======================================================================
+         6. 左侧精密实验装置与双光学放大镜渲染器 (Apparatus Canvas Renderer)
+         ====================================================================== */
+      function resizeCanvases() {
+        try {
+          const dpr = window.devicePixelRatio || 1;
+          const sRect = els.stageWrap.getBoundingClientRect();
+          if (sRect.width > 0 && sRect.height > 0) {
+            els.apparatusCanvas.width = Math.round(sRect.width * dpr);
+            els.apparatusCanvas.height = Math.round(sRect.height * dpr);
+            appCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            geom.w = sRect.width;
+            geom.h = sRect.height;
+          }
+
+          const gRect = els.graphWrap.getBoundingClientRect();
+          if (gRect.width > 0 && gRect.height > 0) {
+            els.graphCanvas.width = Math.round(gRect.width * dpr);
+            els.graphCanvas.height = Math.round(gRect.height * dpr);
+            graphCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          }
+
+          renderGraph();
+        } catch (err) {
+          console.error('Canvas resize error:', err);
+        }
+      }
+
+      function renderApparatus() {
+        const ctx = appCtx;
+        const W = geom.w;
+        const H = geom.h;
+        if (W <= 0 || H <= 0) return;
+
+        ctx.clearRect(0, 0, W, H);
+
+        // 动态计算精密布局，为右侧双光学放大镜留足空间
+        const hookY = 54;
+        const baseY = H - 28;
+        const maxCmVisible = 40;
+        const availForScale = Math.max(280, baseY - hookY - 122);
+        const pxPerCm = clamp(availForScale / maxCmVisible, 8.6, 14.5);
+
+        const standX = Math.max(36, W * 0.085);
+        const springX = Math.max(122, W * 0.255);
+        const rulerX = springX + 64;
+
+        geom.standX = standX;
+        geom.springX = springX;
+        geom.rulerX = rulerX;
+        geom.hookY = hookY;
+        geom.pxPerCm = pxPerCm;
+
+        const cmToY = (cm) => hookY + cm * pxPerCm;
+        const zeroDatumCm = getZeroDatumCm();
+        const pointerY = cmToY(state.currentLenCm);
+        geom.pointerY = pointerY;
+
+        // 1. 精密微米坐标底格
+        drawLabBackdropGrid(ctx, W, H);
+
+        // 2. 精密不锈钢铁架台 + 右侧刻度尺燕尾滑槽导轨
+        drawRetortStandAndRail(ctx, standX, springX, rulerX, hookY, baseY, cmToY);
+
+        // 3. 透明示教弹簧测力计（背板、标定刻度、螺旋弹簧、透明罩高光）
+        drawTransparentDynamometer(ctx, springX, hookY, pointerY, zeroDatumCm, pxPerCm, cmToY);
+
+        // 4. 可滑动不锈钢毫米刻度尺（方案二：零点以上无尺身、无负刻度！）
+        drawMovableMillimeterRuler(ctx, rulerX, hookY, zeroDatumCm, pxPerCm, cmToY);
+
+        // 5. 原长区工程尺寸标注与原长调零翡翠基准线
+        drawDatumAndDimensionCallouts(ctx, standX, springX, rulerX, hookY, zeroDatumCm, pointerY, cmToY);
+
+        // 6. 刚性双端红色示数指针（左指测力计刻度，右指毫米刻度尺边缘）
+        drawDualPrecisionPointer(ctx, springX, rulerX, pointerY);
+
+        // 7. 串联精密钩码 或 手动施力琥珀金拉环手柄
+        if (state.loadMode === 'weights') {
+          drawSlottedWeights(ctx, springX, pointerY, baseY);
+        } else {
+          drawManualPullHandle(ctx, springX, pointerY);
+        }
+
+        // 8. 右侧双光学放大镜（上：测力计放大镜；下：10× 刻度尺放大镜）
+        drawDualOpticalLoupes(ctx, W, H, springX, rulerX, pointerY, zeroDatumCm, pxPerCm);
+      }
+
+      function drawLabBackdropGrid(ctx, W, H) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.045)';
+        ctx.lineWidth = 1;
+        const step = 20;
+        ctx.beginPath();
+        for (let x = 0; x < W; x += step) {
+          ctx.moveTo(x + 0.5, 0);
+          ctx.lineTo(x + 0.5, H);
+        }
+        for (let y = 0; y < H; y += step) {
+          ctx.moveTo(0, y + 0.5);
+          ctx.lineTo(W, y + 0.5);
+        }
+        ctx.stroke();
+
+        // 主参考网格线 (每 100 px)
+        ctx.strokeStyle = 'rgba(34, 211, 238, 0.05)';
+        ctx.beginPath();
+        for (let x = 0; x < W; x += 100) {
+          ctx.moveTo(x + 0.5, 0);
+          ctx.lineTo(x + 0.5, H);
+        }
+        for (let y = 0; y < H; y += 100) {
+          ctx.moveTo(0, y + 0.5);
+          ctx.lineTo(W, y + 0.5);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawRetortStandAndRail(ctx, standX, springX, rulerX, hookY, baseY, cmToY) {
+        ctx.save();
+
+        // 铸铁机加工底座
+        const baseW = Math.max(210, rulerX - standX + 76);
+        const baseGrad = ctx.createLinearGradient(0, baseY - 12, 0, baseY + 10);
+        baseGrad.addColorStop(0, '#273449');
+        baseGrad.addColorStop(0.5, '#172030');
+        baseGrad.addColorStop(1, '#0b1019');
+        ctx.fillStyle = baseGrad;
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 1.2;
+        roundRectPath(ctx, standX - 22, baseY - 10, baseW, 18, 4);
+        ctx.fill();
+        ctx.stroke();
+
+        // 主竖直不锈钢立柱
+        const rodGrad = ctx.createLinearGradient(standX - 5, 0, standX + 5, 0);
+        rodGrad.addColorStop(0, '#1e293b');
+        rodGrad.addColorStop(0.35, '#94a3b8');
+        rodGrad.addColorStop(0.7, '#475569');
+        rodGrad.addColorStop(1, '#1e293b');
+        ctx.fillStyle = rodGrad;
+        ctx.fillRect(standX - 4.5, 18, 9, baseY - 28);
+
+        // 顶部横梁臂
+        const armY = hookY - 22;
+        const armLen = rulerX - standX + 44;
+        const armGrad = ctx.createLinearGradient(0, armY - 4, 0, armY + 4);
+        armGrad.addColorStop(0, '#64748b');
+        armGrad.addColorStop(0.5, '#334155');
+        armGrad.addColorStop(1, '#1e293b');
+        ctx.fillStyle = armGrad;
+        roundRectPath(ctx, standX - 10, armY - 4, armLen, 8, 2);
+        ctx.fill();
+
+        // 十字固定夹头
+        ctx.fillStyle = '#111827';
+        ctx.strokeStyle = '#475569';
+        ctx.lineWidth = 1;
+        roundRectPath(ctx, standX - 10, armY - 9, 20, 18, 3);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#22d3ee';
+        ctx.beginPath();
+        ctx.arc(standX, armY, 2.8, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 右侧精密燕尾滑动导轨（供刻度尺上下平滑调零）
+        const railCenterX = rulerX + 26;
+        const railTopY = armY + 4;
+        const railBottomY = baseY - 10;
+        const railGrad = ctx.createLinearGradient(railCenterX - 7, 0, railCenterX + 7, 0);
+        railGrad.addColorStop(0, '#0f172a');
+        railGrad.addColorStop(0.28, '#334155');
+        railGrad.addColorStop(0.5, '#1e293b');
+        railGrad.addColorStop(0.72, '#475569');
+        railGrad.addColorStop(1, '#0f172a');
+        ctx.fillStyle = railGrad;
+        ctx.fillRect(railCenterX - 6, railTopY, 12, railBottomY - railTopY);
+
+        // 导轨中心燕尾槽细线
+        ctx.strokeStyle = '#05070b';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(railCenterX, railTopY + 4);
+        ctx.lineTo(railCenterX, railBottomY - 4);
+        ctx.stroke();
+
+        // 导轨辅助机械刻痕（仅表示滑动导轨，非测量刻度）
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.2)';
+        ctx.lineWidth = 0.8;
+        for (let y = railTopY + 12; y < railBottomY - 8; y += 16) {
+          ctx.beginPath();
+          ctx.moveTo(railCenterX - 5, y);
+          ctx.lineTo(railCenterX - 2.5, y);
+          ctx.moveTo(railCenterX + 2.5, y);
+          ctx.lineTo(railCenterX + 5, y);
+          ctx.stroke();
+        }
+
+        // 导轨顶部固定支座
+        ctx.fillStyle = '#1e293b';
+        ctx.strokeStyle = '#475569';
+        roundRectPath(ctx, railCenterX - 10, armY - 6, 20, 12, 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      /**
+       * 绘制透明外壳示教弹簧测力计（0.0 ~ 5.0 N 随试样自动标定）
+       */
+      function drawTransparentDynamometer(ctx, springX, hookY, pointerY, zeroDatumCm, pxPerCm, cmToY) {
+        ctx.save();
+        const sp = getSpring();
+        const y0N = cmToY(zeroDatumCm);
+        const pxPerN = (100 / sp.k) * pxPerCm;
+        const y5N = y0N + DYNAMO_MAX_N * pxPerN;
+
+        const bodyW = 60;
+        const bodyX = springX - bodyW / 2;
+        const bodyTopY = hookY - 14;
+        const bodyBottomY = Math.min(cmToY(39.2), Math.max(y5N + 14, pointerY + 16));
+        const bodyH = bodyBottomY - bodyTopY;
+
+        // 1. 顶部刚性悬挂接头（连至横梁）
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(springX - 7, hookY - 22, 14, 10);
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(springX, hookY - 14);
+        ctx.lineTo(springX, hookY);
+        ctx.stroke();
+
+        // 2. 透明聚碳酸酯外筒背板
+        const glassBg = ctx.createLinearGradient(bodyX, 0, bodyX + bodyW, 0);
+        glassBg.addColorStop(0, 'rgba(30, 41, 59, 0.34)');
+        glassBg.addColorStop(0.18, 'rgba(15, 23, 42, 0.22)');
+        glassBg.addColorStop(0.82, 'rgba(15, 23, 42, 0.24)');
+        glassBg.addColorStop(1, 'rgba(51, 65, 85, 0.36)');
+        ctx.fillStyle = glassBg;
+        roundRectPath(ctx, bodyX, bodyTopY, bodyW, bodyH, 6);
+        ctx.fill();
+
+        // 顶部与底部铝合金端盖
+        ctx.fillStyle = '#1e293b';
+        ctx.strokeStyle = '#475569';
+        ctx.lineWidth = 1;
+        roundRectPath(ctx, bodyX - 2, bodyTopY, bodyW + 4, 10, 3);
+        ctx.fill();
+        ctx.stroke();
+
+        roundRectPath(ctx, bodyX - 2, bodyBottomY - 8, bodyW + 4, 9, 3);
+        ctx.fill();
+        ctx.stroke();
+
+        // 测力计铭牌标识
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '600 8.5px ' + getComputedStyle(document.body).fontFamily;
+        ctx.textAlign = 'center';
+        ctx.fillText('N', bodyX + 12, bodyTopY + 21);
+
+        // 3. 内部标定力刻度线 (0.0 ~ 5.0 N, 分度 0.1 N)
+        const scaleEdgeX = bodyX + 3;
+        for (let tenth = 0; tenth <= 50; tenth++) {
+          const force = tenth / 10;
+          const y = y0N + force * pxPerN;
+          if (y > bodyBottomY - 10) break;
+
+          const isMajor = tenth % 10 === 0;
+          const isHalf = tenth % 5 === 0 && !isMajor;
+          const isLimit = tenth === 30; // 3.0 N 弹性限度线
+
+          ctx.beginPath();
+          if (isLimit) {
+            ctx.strokeStyle = '#f43f5e';
+            ctx.lineWidth = 1.6;
+            ctx.moveTo(scaleEdgeX, y);
+            ctx.lineTo(scaleEdgeX + 19, y);
+            ctx.stroke();
+          } else if (isMajor) {
+            ctx.strokeStyle = '#f59e0b';
+            ctx.lineWidth = 1.3;
+            ctx.moveTo(scaleEdgeX, y);
+            ctx.lineTo(scaleEdgeX + 15, y);
+            ctx.stroke();
+          } else if (isHalf) {
+            ctx.strokeStyle = 'rgba(245, 158, 11, 0.72)';
+            ctx.lineWidth = 1.0;
+            ctx.moveTo(scaleEdgeX, y);
+            ctx.lineTo(scaleEdgeX + 11, y);
+            ctx.stroke();
+          } else if (pxPerN >= 24) {
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.48)';
+            ctx.lineWidth = 0.7;
+            ctx.moveTo(scaleEdgeX, y);
+            ctx.lineTo(scaleEdgeX + 6.5, y);
+            ctx.stroke();
+          }
+
+          if (isMajor) {
+            ctx.fillStyle = isLimit ? '#fb7185' : '#fbbf24';
+            ctx.font = '600 9px Consolas, monospace';
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(force.toFixed(0), scaleEdgeX + 17, y);
+          }
+        }
+
+        // 4. 内部精密 3D 螺旋金属弹簧
+        drawHelicalSpring(ctx, springX + 5, hookY, pointerY, sp.k);
+
+        // 5. 透明外壳前端玻璃反光高光与外轮廓描边
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.42)';
+        ctx.lineWidth = 1.1;
+        roundRectPath(ctx, bodyX, bodyTopY, bodyW, bodyH, 6);
+        ctx.stroke();
+
+        // 玻璃镜面高光条
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.045)';
+        ctx.fillRect(bodyX + 6, bodyTopY + 11, 5, bodyH - 21);
+        ctx.fillStyle = 'rgba(34, 211, 238, 0.04)';
+        ctx.fillRect(bodyX + bodyW - 9, bodyTopY + 11, 3, bodyH - 21);
+
+        // 6. 测力计下方不锈钢拉杆（从弹簧底端向下穿过底盖至挂钩/拉环）
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(springX, pointerY);
+        ctx.lineTo(springX, Math.max(pointerY + 16, bodyBottomY + 8));
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      /**
+       * 绘制具 3D 光泽的螺旋弹簧（超限时呈现不均匀塑性拉长与猩红警示色）
+       */
+      function drawHelicalSpring(ctx, x, topY, bottomY, kVal) {
+        ctx.save();
+        const coils = 13;
+        const neck = 8;
+        const startY = topY + neck;
+        const endY = Math.max(startY + 22, bottomY - neck);
+        const spanY = endY - startY;
+
+        const wireW = 1.65 + ((kVal - 20) / 20) * 1.15;
+        const radius = 9.5 + ((kVal - 20) / 20) * 1.2;
+        const damaged = state.demonstrateLimit && (state.isOverLimitNow || state.hasPlasticDamage);
+
+        // 上下直线引段
+        ctx.strokeStyle = damaged ? '#fb7185' : '#94a3b8';
+        ctx.lineWidth = wireW * 0.9;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(x - 5, topY);
+        ctx.lineTo(x, startY);
+        ctx.moveTo(x, endY);
+        ctx.lineTo(x - 5, bottomY);
+        ctx.stroke();
+
+        const samples = coils * 18;
+        const pts = [];
+        for (let i = 0; i <= samples; i++) {
+          const t = i / samples;
+          const ang = t * coils * Math.PI * 2;
+          let warpY = 0;
+          let warpX = 0;
+          if (damaged) {
+            warpY = Math.sin(t * Math.PI) * 0.055 * spanY * Math.sin(t * Math.PI * 3);
+            warpX = Math.sin(t * Math.PI) * (state.isOverLimitNow ? 2.6 : 1.7);
+          }
+          pts.push({
+            x: x + Math.sin(ang) * radius + warpX,
+            y: startY + t * spanY + warpY,
+            depth: Math.cos(ang)
+          });
+        }
+
+        // 后景半圈
+        ctx.lineWidth = wireW * 0.88;
+        ctx.strokeStyle = damaged ? 'rgba(159, 18, 57, 0.78)' : 'rgba(71, 85, 105, 0.85)';
+        ctx.beginPath();
+        for (let i = 1; i < pts.length; i++) {
+          if (pts[i].depth <= 0) {
+            ctx.moveTo(pts[i - 1].x, pts[i - 1].y);
+            ctx.lineTo(pts[i].x, pts[i].y);
+          }
+        }
+        ctx.stroke();
+
+        // 前景金属高光半圈
+        ctx.lineWidth = wireW;
+        ctx.strokeStyle = damaged ? (state.isOverLimitNow ? '#fb7185' : '#f59e0b') : '#e2e8f0';
+        ctx.beginPath();
+        for (let i = 1; i < pts.length; i++) {
+          if (pts[i].depth > 0) {
+            ctx.moveTo(pts[i - 1].x, pts[i - 1].y);
+            ctx.lineTo(pts[i].x, pts[i].y);
+          }
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      /**
+       * 绘制可滑动精密不锈钢毫米刻度尺
+       * 【核心要求】：方案二（原长调零）时，尺身严格自 0.0 cm 起算向下延伸，
+       * 上方仅有约 3 mm 空白倒角顶边，绝对不绘制任何负刻度或负数，原长区上方完全无尺身！
+       */
+      function drawMovableMillimeterRuler(ctx, rulerX, hookY, zeroDatumCm, pxPerCm, cmToY) {
+        ctx.save();
+        const isOpt = state.rulerScheme === 'zeroAtL0';
+        const rulerMaxCm = isOpt ? RULER_OPT_LEN : RULER_FIXED_LEN;
+        const rulerW = 46;
+
+        // 0.0 cm 零刻度线的绝对 Y 坐标（随导轨平滑滑动）
+        const zeroY = cmToY(state.rulerZeroCm);
+        // 3 mm 空白倒角金属顶边（无任何刻度或数字）
+        const blankTopCapPx = Math.max(3.5, 0.3 * pxPerCm);
+        const rulerTopY = zeroY - blankTopCapPx;
+        const rulerBottomY = Math.min(cmToY(40.2), zeroY + rulerMaxCm * pxPerCm + 8);
+        const rulerH = Math.max(40, rulerBottomY - rulerTopY);
+
+        // 导轨背面滑动锁紧滑块（位于尺身顶部与底部后方）
+        ctx.fillStyle = '#1e293b';
+        ctx.strokeStyle = isOpt ? '#10b981' : '#475569';
+        ctx.lineWidth = 1;
+        roundRectPath(ctx, rulerX + rulerW - 3, rulerTopY + 8, 9, 18, 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // 精密拉丝不锈钢尺身（严格从 rulerTopY 开始向下绘制！）
+        const steelGrad = ctx.createLinearGradient(rulerX, 0, rulerX + rulerW, 0);
+        steelGrad.addColorStop(0, '#0f172a');
+        steelGrad.addColorStop(0.15, '#192436');
+        steelGrad.addColorStop(0.85, '#111927');
+        steelGrad.addColorStop(1, '#0b1019');
+        ctx.fillStyle = steelGrad;
+        ctx.strokeStyle = isOpt ? 'rgba(16, 185, 129, 0.55)' : 'rgba(34, 211, 238, 0.45)';
+        ctx.lineWidth = 1.1;
+
+        // 顶部略微倒角以凸显物理金属尺端面
+        ctx.beginPath();
+        ctx.moveTo(rulerX + 2.5, rulerTopY);
+        ctx.lineTo(rulerX + rulerW - 2.5, rulerTopY);
+        ctx.lineTo(rulerX + rulerW, rulerTopY + 2.5);
+        ctx.lineTo(rulerX + rulerW, rulerBottomY - 3);
+        ctx.arcTo(rulerX + rulerW, rulerBottomY, rulerX + rulerW - 3, rulerBottomY, 3);
+        ctx.lineTo(rulerX + 3, rulerBottomY);
+        ctx.arcTo(rulerX, rulerBottomY, rulerX, rulerBottomY - 3, 3);
+        ctx.lineTo(rulerX, rulerTopY + 2.5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // 单位标记（放在尺身右侧偏下空白处，绝不越过 0 cm 向上）
+        ctx.fillStyle = isOpt ? '#34d399' : '#22d3ee';
+        ctx.font = '600 9px Consolas, monospace';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'top';
+        ctx.fillText('cm', rulerX + rulerW - 4, zeroY + 4);
+
+        // 逐毫米严格从 mm = 0 正向向下绘制刻度线（绝无负刻度！）
+        const maxMm = rulerMaxCm * 10;
+        for (let mm = 0; mm <= maxMm; mm++) {
+          const y = zeroY + (mm / 10) * pxPerCm;
+          if (y > rulerBottomY - 3) break;
+
+          const isCm = mm % 10 === 0;
+          const isHalfCm = mm % 5 === 0 && !isCm;
+          const cmVal = mm / 10;
+
+          ctx.beginPath();
+          if (isCm) {
+            ctx.strokeStyle = (cmVal === 0 && isOpt) ? '#10b981' : 'rgba(226, 232, 240, 0.9)';
+            ctx.lineWidth = (cmVal === 0 && isOpt) ? 1.8 : 1.15;
+            ctx.moveTo(rulerX + 0.5, y);
+            ctx.lineTo(rulerX + 15, y);
+            ctx.stroke();
+
+            // 标注整厘米数字
+            if (pxPerCm >= 10.5 || cmVal % 2 === 0) {
+              ctx.fillStyle = (cmVal === 0 && isOpt) ? '#34d399' : '#cbd5e1';
+              ctx.font = ((cmVal === 0 && isOpt) ? '700 ' : '500 ') + '9.5px Consolas, monospace';
+              ctx.textAlign = 'left';
+              ctx.textBaseline = 'middle';
+              ctx.fillText(String(cmVal), rulerX + 18, y);
+            }
+          } else if (isHalfCm) {
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.72)';
+            ctx.lineWidth = 0.9;
+            ctx.moveTo(rulerX + 0.5, y);
+            ctx.lineTo(rulerX + 10.5, y);
+            ctx.stroke();
+          } else {
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.36)';
+            ctx.lineWidth = 0.7;
+            ctx.moveTo(rulerX + 0.5, y);
+            ctx.lineTo(rulerX + 6, y);
+            ctx.stroke();
+          }
+        }
+
+        ctx.restore();
+      }
+
+      /**
+       * 绘制原长区工程尺寸标注与原长调零基准线
+       */
+      function drawDatumAndDimensionCallouts(ctx, standX, springX, rulerX, hookY, zeroDatumCm, pointerY, cmToY) {
+        ctx.save();
+        const isOpt = state.rulerScheme === 'zeroAtL0';
+        const zeroDatumY = cmToY(zeroDatumCm);
+        const horizontalL0Y = cmToY(getSpring().L0);
+
+        if (isOpt) {
+          // 方案二：在原长区上方无刻度尺，绘制精细工程尺寸括号标注“L₀ (原长区，无需刻度)”
+          const dimX = rulerX + 2;
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.36)';
+          ctx.lineWidth = 1;
+          ctx.setLineDash([2, 2]);
+          ctx.beginPath();
+          ctx.moveTo(springX + 32, hookY);
+          ctx.lineTo(dimX + 12, hookY);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // 竖直工程尺寸线
+          const bracketX = dimX + 6;
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.5)';
+          ctx.beginPath();
+          ctx.moveTo(bracketX, hookY + 2);
+          ctx.lineTo(bracketX, zeroDatumY - 6);
+          ctx.stroke();
+          drawTinyArrow(ctx, bracketX, hookY + 1, 'up', 'rgba(148, 163, 184, 0.65)');
+          drawTinyArrow(ctx, bracketX, zeroDatumY - 5, 'down', 'rgba(148, 163, 184, 0.65)');
+
+          // 轻盈学术文字标注
+          const midY = (hookY + zeroDatumY - 4) / 2;
+          ctx.fillStyle = 'rgba(148, 163, 184, 0.85)';
+          ctx.font = '500 9.5px ' + getComputedStyle(document.body).fontFamily;
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'middle';
+          const lbl1 = state.considerSelfWeight ? 'L₀+Δx₀' : 'L₀';
+          ctx.fillText(lbl1, bracketX + 6, midY - 6);
+          ctx.fillStyle = 'rgba(100, 116, 139, 0.9)';
+          ctx.font = '400 8.5px ' + getComputedStyle(document.body).fontFamily;
+          ctx.fillText('原长区·无刻度', bracketX + 6, midY + 6);
+
+          // 翡翠绿 0.00 cm 调零基准线
+          ctx.strokeStyle = 'rgba(16, 185, 129, 0.8)';
+          ctx.lineWidth = 1.15;
+          ctx.setLineDash([4, 3]);
+          ctx.beginPath();
+          ctx.moveTo(standX + 10, zeroDatumY);
+          ctx.lineTo(rulerX + 18, zeroDatumY);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // 调零基准微章
+          ctx.fillStyle = 'rgba(6, 26, 20, 0.92)';
+          ctx.strokeStyle = 'rgba(16, 185, 129, 0.65)';
+          ctx.lineWidth = 1;
+          roundRectPath(ctx, standX + 10, zeroDatumY - 17, 84, 15, 3);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#34d399';
+          ctx.font = '600 8.8px Consolas, monospace';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('0.00cm 调零基准', standX + 52, zeroDatumY - 9.5);
+        } else {
+          // 方案一：常规水平原长 L₀ 参考虚线
+          ctx.strokeStyle = 'rgba(34, 211, 238, 0.55)';
+          ctx.lineWidth = 1;
+          ctx.setLineDash([4, 3]);
+          ctx.beginPath();
+          ctx.moveTo(standX + 10, horizontalL0Y);
+          ctx.lineTo(rulerX + 2, horizontalL0Y);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          ctx.fillStyle = 'rgba(7, 16, 26, 0.92)';
+          ctx.strokeStyle = 'rgba(34, 211, 238, 0.5)';
+          roundRectPath(ctx, standX + 10, horizontalL0Y - 17, 78, 15, 3);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#22d3ee';
+          ctx.font = '600 8.8px Consolas, monospace';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(`L₀=${getSpring().L0.toFixed(2)}cm`, standX + 49, horizontalL0Y - 9.5);
+
+          // 若考虑自重，虚线标出竖直初始悬垂位
+          if (state.considerSelfWeight) {
+            ctx.strokeStyle = 'rgba(245, 158, 11, 0.65)';
+            ctx.setLineDash([2, 2]);
+            ctx.beginPath();
+            ctx.moveTo(springX - 30, zeroDatumY);
+            ctx.lineTo(rulerX, zeroDatumY);
+            ctx.stroke();
+            ctx.setLineDash([]);
+          }
+        }
+
+        // 实时形变量 Δx 左侧立柱旁垂直工程标注线
+        const refY = isOpt ? zeroDatumY : horizontalL0Y;
+        const dxDisp = state.currentLenCm - (isOpt ? state.rulerZeroCm : getSpring().L0);
+        if (pointerY - refY > 8) {
+          const lineX = standX + 24;
+          const isWarn = state.demonstrateLimit && (state.isOverLimitNow || state.hasPlasticDamage);
+          const col = isWarn ? '#f43f5e' : (isOpt ? '#10b981' : '#22d3ee');
+
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(lineX, refY + 2);
+          ctx.lineTo(lineX, pointerY - 2);
+          ctx.stroke();
+          drawTinyArrow(ctx, lineX, refY + 1, 'up', col);
+          drawTinyArrow(ctx, lineX, pointerY - 1, 'down', col);
+
+          // 底部辅助水平细虚线
+          ctx.setLineDash([2, 2]);
+          ctx.strokeStyle = isWarn ? 'rgba(244, 63, 94, 0.4)' : 'rgba(148, 163, 184, 0.35)';
+          ctx.beginPath();
+          ctx.moveTo(lineX, pointerY);
+          ctx.lineTo(springX - 32, pointerY);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          if (!state.blindMode) {
+            const midY = (refY + pointerY) / 2;
+            const txt = `Δx=${Math.max(0, dxDisp).toFixed(2)}cm`;
+            ctx.font = '600 9px Consolas, monospace';
+            const tw = ctx.measureText(txt).width + 10;
+            ctx.fillStyle = 'rgba(5, 7, 11, 0.94)';
+            ctx.strokeStyle = col;
+            ctx.lineWidth = 1;
+            roundRectPath(ctx, lineX - tw / 2 + 12, midY - 8, tw, 16, 3);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = isWarn ? '#fda4af' : '#f1f5f9';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(txt, lineX + 12, midY);
+          }
+        }
+
+        ctx.restore();
+      }
+
+      function drawTinyArrow(ctx, x, y, dir, color) {
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        if (dir === 'up') {
+          ctx.moveTo(x, y);
+          ctx.lineTo(x - 3, y + 5.5);
+          ctx.lineTo(x + 3, y + 5.5);
+        } else {
+          ctx.moveTo(x, y);
+          ctx.lineTo(x - 3, y - 5.5);
+          ctx.lineTo(x + 3, y - 5.5);
+        }
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      /**
+       * 绘制双端精密红色指针（左指测力计刻度板，右指毫米刻度尺边缘）
+       */
+      function drawDualPrecisionPointer(ctx, springX, rulerX, pointerY) {
+        ctx.save();
+        const leftTipX = springX - 27;
+        const rightTipX = rulerX + 1;
+
+        // 中心滑块固定套
+        ctx.fillStyle = '#e11d48';
+        ctx.fillRect(springX - 4, pointerY - 3, 8, 6);
+
+        // 向左指向测力计刻度的锐利指针
+        ctx.fillStyle = '#f43f5e';
+        ctx.beginPath();
+        ctx.moveTo(springX - 4, pointerY - 2.3);
+        ctx.lineTo(leftTipX, pointerY);
+        ctx.lineTo(springX - 4, pointerY + 2.3);
+        ctx.closePath();
+        ctx.fill();
+
+        // 向右指向毫米刻度尺的精密横臂指针
+        ctx.beginPath();
+        ctx.moveTo(springX + 4, pointerY - 2.2);
+        ctx.lineTo(rightTipX, pointerY);
+        ctx.lineTo(springX + 4, pointerY + 2.2);
+        ctx.closePath();
+        ctx.fill();
+
+        // 中轴防视差亮红基准丝
+        ctx.strokeStyle = '#ffe4e6';
+        ctx.lineWidth = 0.75;
+        ctx.beginPath();
+        ctx.moveTo(leftTipX + 1, pointerY);
+        ctx.lineTo(rightTipX - 1, pointerY);
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      /**
+       * 绘制精密串联挂钩码 (每个 50.0 g)
+       */
+      function drawSlottedWeights(ctx, springX, pointerY, baseY) {
+        ctx.save();
+        const sp = getSpring();
+        const y0N = geom.hookY + getZeroDatumCm() * geom.pxPerCm;
+        const y5N = y0N + DYNAMO_MAX_N * (100 / sp.k) * geom.pxPerCm;
+        const hookTopY = Math.max(pointerY + 16, Math.min(geom.hookY + 39.2 * geom.pxPerCm, Math.max(y5N + 14, pointerY + 16)) + 8);
+
+        // 下端挂钩
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(springX, hookTopY + 4, 4.5, -Math.PI / 2, Math.PI * 1.15);
+        ctx.stroke();
+
+        if (state.nWeights === 0) {
+          geom.weightsBottomY = hookTopY + 14;
+          geom.handleCenterY = hookTopY + 6;
+          ctx.restore();
+          return;
+        }
+
+        const startY = hookTopY + 11;
+        const availH = Math.max(58, baseY - 14 - startY);
+        const pitch = Math.min(16.5, availH / state.nWeights);
+        const bodyH = Math.max(8.5, pitch - 3.5);
+        const bodyW = 28;
+        let curY = startY;
+
+        for (let i = 0; i < state.nWeights; i++) {
+          const cumF = (i + 1) * WEIGHT_MASS * G_ACC;
+          const isOver = state.demonstrateLimit && cumF > ELASTIC_LIMIT_N + 1e-6;
+
+          ctx.strokeStyle = '#94a3b8';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(springX, curY - 3.5);
+          ctx.lineTo(springX, curY + 0.5);
+          ctx.stroke();
+
+          // 机加工黄铜/钢质圆柱钩码渐变
+          const wGrad = ctx.createLinearGradient(springX - bodyW / 2, 0, springX + bodyW / 2, 0);
+          if (isOver) {
+            wGrad.addColorStop(0, '#4c0519');
+            wGrad.addColorStop(0.32, '#f43f5e');
+            wGrad.addColorStop(0.7, '#9f1239');
+            wGrad.addColorStop(1, '#3b0712');
+          } else {
+            wGrad.addColorStop(0, '#1e293b');
+            wGrad.addColorStop(0.32, '#94a3b8');
+            wGrad.addColorStop(0.62, '#475569');
+            wGrad.addColorStop(1, '#0f172a');
+          }
+          ctx.fillStyle = wGrad;
+          ctx.strokeStyle = isOver ? 'rgba(251, 113, 133, 0.7)' : 'rgba(148, 163, 184, 0.45)';
+          ctx.lineWidth = 0.85;
+          roundRectPath(ctx, springX - bodyW / 2, curY, bodyW, bodyH, 2.5);
+          ctx.fill();
+          ctx.stroke();
+
+          if (bodyH >= 9.5) {
+            ctx.fillStyle = isOver ? '#ffe4e6' : '#f8fafc';
+            ctx.font = '600 8px Consolas, monospace';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('50g', springX, curY + bodyH / 2 + 0.4);
+          }
+          curY += pitch;
+        }
+
+        geom.weightsBottomY = curY + 6;
+        geom.handleCenterY = (startY + curY) / 2;
+        ctx.restore();
+      }
+
+      /**
+       * 绘制手动施力模式下的琥珀金机加工下拉手柄环
+       */
+      function drawManualPullHandle(ctx, springX, pointerY) {
+        ctx.save();
+        const sp = getSpring();
+        const y0N = geom.hookY + getZeroDatumCm() * geom.pxPerCm;
+        const y5N = y0N + DYNAMO_MAX_N * (100 / sp.k) * geom.pxPerCm;
+        const rodEndY = Math.max(pointerY + 18, Math.min(geom.hookY + 39.2 * geom.pxPerCm, Math.max(y5N + 14, pointerY + 16)) + 10);
+
+        const ringY = rodEndY + 14;
+        geom.handleCenterY = ringY;
+        geom.weightsBottomY = ringY + 24;
+
+        // 连接轴颈
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(springX, rodEndY - 3);
+        ctx.lineTo(springX, ringY - 12);
+        ctx.stroke();
+
+        // 琥珀金滚花拉环
+        const isOver = state.demonstrateLimit && state.manualForceN > ELASTIC_LIMIT_N;
+        ctx.strokeStyle = isOver ? '#f43f5e' : '#f59e0b';
+        ctx.fillStyle = isOver ? 'rgba(244, 63, 94, 0.14)' : 'rgba(245, 158, 11, 0.14)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(springX, ringY, 12, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // 中心向下拉动箭头图标
+        ctx.fillStyle = isOver ? '#fda4af' : '#fde68a';
+        ctx.beginPath();
+        ctx.moveTo(springX, ringY + 6);
+        ctx.lineTo(springX - 4.5, ringY - 1);
+        ctx.lineTo(springX + 4.5, ringY - 1);
+        ctx.closePath();
+        ctx.fill();
+
+        // 操作提示微字
+        ctx.fillStyle = isOver ? '#fda4af' : '#f59e0b';
+        ctx.font = '500 8.5px ' + getComputedStyle(document.body).fontFamily;
+        ctx.textAlign = 'center';
+        ctx.fillText('拖拽施力手柄', springX, ringY + 23);
+
+        ctx.restore();
+      }
+
+      /**
+       * 绘制右侧双光学放大镜（上：测力计光学放大镜；下：10× 毫米刻度尺光学放大镜）
+       */
+      function drawDualOpticalLoupes(ctx, W, H, springX, rulerX, pointerY, zeroDatumCm, pxPerCm) {
+        const loupeW = clamp(W - (rulerX + 64), 146, 212);
+        const loupeX = W - loupeW - 12;
+        if (loupeW < 130) return;
+
+        const gap = 14;
+        const availH = H - 56;
+        const loupeH = clamp((availH - gap) / 2, 165, 224);
+        const topLoupeY = 16;
+        const botLoupeY = topLoupeY + loupeH + gap;
+
+        drawDynamometerLoupe(ctx, loupeX, topLoupeY, loupeW, loupeH, springX, pointerY);
+        drawRulerLoupe(ctx, loupeX, botLoupeY, loupeW, loupeH, rulerX, pointerY);
+      }
+
+      /**
+       * 上光学放大镜：测力计 0.1 N 刻度高倍观测视窗
+       */
+      function drawDynamometerLoupe(ctx, x, y, w, h, springX, pointerY) {
+        ctx.save();
+        const midViewY = y + 24 + (h - 50) / 2;
+
+        // 细虚线光学引导线（从测力计红指针连至上方放大镜）
+        ctx.setLineDash([3, 3]);
+        ctx.strokeStyle = 'rgba(245, 158, 11, 0.42)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(springX - 28, pointerY);
+        ctx.lineTo(springX - 38, pointerY);
+        ctx.lineTo(springX - 38, Math.max(20, y + 12));
+        ctx.lineTo(x, y + 12);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // 放大镜机身外框
+        ctx.fillStyle = '#070b12';
+        ctx.strokeStyle = 'rgba(245, 158, 11, 0.5)';
+        ctx.lineWidth = 1.2;
+        roundRectPath(ctx, x, y, w, h, 8);
+        ctx.fill();
+        ctx.stroke();
+
+        // 标题条
+        ctx.fillStyle = 'rgba(245, 158, 11, 0.1)';
+        ctx.fillRect(x + 1, y + 1, w - 2, 22);
+        ctx.fillStyle = '#fbbf24';
+        ctx.font = '600 10px ' + getComputedStyle(document.body).fontFamily;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('测力计光学放大镜 (0.1 N)', x + 9, y + 12);
+
+        // 内部视窗裁剪区
+        const vx = x + 6;
+        const vy = y + 26;
+        const vw = w - 12;
+        const vh = h - 52;
+        const midY = vy + vh / 2;
+
+        ctx.save();
+        roundRectPath(ctx, vx, vy, vw, vh, 5);
+        ctx.clip();
+
+        ctx.fillStyle = '#04070c';
+        ctx.fillRect(vx, vy, vw, vh);
+
+        // 测力计标尺底板（左侧区域）
+        const scaleRightX = vx + vw * 0.54;
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(vx, vy, scaleRightX - vx, vh);
+        ctx.strokeStyle = 'rgba(245, 158, 11, 0.45)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(scaleRightX, vy);
+        ctx.lineTo(scaleRightX, vy + vh);
+        ctx.stroke();
+
+        // 当前测力计对应的刻度位置 (考虑塑性残余位移时显示真实物理指针相对 0N 的位置)
+        const sp = getSpring();
+        const zeroDatum = getZeroDatumCm();
+        const pointerScaleN = ((state.currentLenCm - zeroDatum) / 100) * sp.k;
+        const magPxPerTenthN = 12.5; // 0.1 N = 12.5 px，极易估读 0.01 N
+
+        const centerTenth = pointerScaleN * 10;
+        const halfRange = Math.ceil((vh / 2) / magPxPerTenthN) + 2;
+        const minT = Math.max(0, Math.floor(centerTenth - halfRange));
+        const maxT = Math.min(50, Math.ceil(centerTenth + halfRange));
+
+        for (let t = minT; t <= maxT; t++) {
+          const ty = midY + (t - centerTenth) * magPxPerTenthN;
+          const isMajor = t % 10 === 0;
+          const isHalf = t % 5 === 0 && !isMajor;
+          const isLimit = t === 30;
+
+          ctx.beginPath();
+          if (isLimit) {
+            ctx.strokeStyle = '#f43f5e';
+            ctx.lineWidth = 2;
+            ctx.moveTo(scaleRightX, ty);
+            ctx.lineTo(scaleRightX - 34, ty);
+            ctx.stroke();
+          } else if (isMajor) {
+            ctx.strokeStyle = '#f59e0b';
+            ctx.lineWidth = 1.7;
+            ctx.moveTo(scaleRightX, ty);
+            ctx.lineTo(scaleRightX - 32, ty);
+            ctx.stroke();
+          } else if (isHalf) {
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.lineWidth = 1.3;
+            ctx.moveTo(scaleRightX, ty);
+            ctx.lineTo(scaleRightX - 23, ty);
+            ctx.stroke();
+          } else {
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.65)';
+            ctx.lineWidth = 1;
+            ctx.moveTo(scaleRightX, ty);
+            ctx.lineTo(scaleRightX - 15, ty);
+            ctx.stroke();
+          }
+
+          if (isMajor) {
+            ctx.fillStyle = isLimit ? '#fb7185' : '#fde68a';
+            ctx.font = '700 11px Consolas, monospace';
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'middle';
+            ctx.fillText((t / 10).toFixed(1) + ' N', scaleRightX - 36, ty);
+          } else if (isHalf) {
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = '500 9.5px Consolas, monospace';
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'middle';
+            ctx.fillText((t / 10).toFixed(1), scaleRightX - 27, ty);
+          }
+        }
+
+        // 防视差红色水平基准丝与放大红指针（右侧向左指）
+        ctx.strokeStyle = 'rgba(244, 63, 94, 0.45)';
+        ctx.setLineDash([3, 2]);
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(vx, midY);
+        ctx.lineTo(scaleRightX, midY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = '#f43f5e';
+        ctx.beginPath();
+        ctx.moveTo(vx + vw - 4, midY - 5.5);
+        ctx.lineTo(scaleRightX - 1, midY);
+        ctx.lineTo(vx + vw - 4, midY + 5.5);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = '#ffe4e6';
+        ctx.lineWidth = 0.9;
+        ctx.beginPath();
+        ctx.moveTo(vx + vw - 6, midY);
+        ctx.lineTo(scaleRightX - 1, midY);
+        ctx.stroke();
+
+        ctx.restore();
+
+        // 底部数字示数条
+        const footY = y + h - 13;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        if (state.blindMode) {
+          ctx.fillStyle = '#f59e0b';
+          ctx.font = '500 9.5px ' + getComputedStyle(document.body).fontFamily;
+          ctx.fillText('盲测模式 · 估读至 0.01 N', x + w / 2, footY);
+        } else {
+          ctx.fillStyle = '#fbbf24';
+          ctx.font = '700 11.5px Consolas, monospace';
+          ctx.fillText(`F = ${state.instantForceN.toFixed(2)} N`, x + w / 2, footY);
+        }
+
+        ctx.restore();
+      }
+
+      /**
+       * 下光学放大镜：10× 毫米刻度尺高倍观测视窗
+       * 【核心要求验证】：方案二下当指针靠近或位于 0.00 cm 时，放大镜内 0 cm 上方
+       * 仅显示 3 mm 空白倒角顶边与暗色背景/导轨，绝对无尺身延伸、无负刻度、无负数！
+       */
+      function drawRulerLoupe(ctx, x, y, w, h, rulerX, pointerY) {
+        ctx.save();
+        const isOpt = state.rulerScheme === 'zeroAtL0';
+        const accentColor = isOpt ? '#10b981' : '#22d3ee';
+        const borderCol = isOpt ? 'rgba(16, 185, 129, 0.55)' : 'rgba(34, 211, 238, 0.52)';
+        const midViewY = y + 24 + (h - 50) / 2;
+
+        // 光学引导虚线（从主刻度尺指针位置连至下方放大镜）
+        ctx.setLineDash([3, 3]);
+        ctx.strokeStyle = borderCol;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(rulerX + 14, pointerY);
+        ctx.lineTo(x, midViewY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // 主刻度尺上的取景定位框
+        ctx.strokeStyle = borderCol;
+        ctx.lineWidth = 1;
+        ctx.strokeRect(rulerX - 2, pointerY - 9, 20, 18);
+
+        // 放大镜机身外框
+        ctx.fillStyle = '#070b12';
+        ctx.strokeStyle = borderCol;
+        ctx.lineWidth = 1.2;
+        roundRectPath(ctx, x, y, w, h, 8);
+        ctx.fill();
+        ctx.stroke();
+
+        // 标题条
+        ctx.fillStyle = isOpt ? 'rgba(16, 185, 129, 0.12)' : 'rgba(34, 211, 238, 0.1)';
+        ctx.fillRect(x + 1, y + 1, w - 2, 22);
+        ctx.fillStyle = isOpt ? '#34d399' : '#22d3ee';
+        ctx.font = '600 10px ' + getComputedStyle(document.body).fontFamily;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('10× 毫米刻度尺光学放大镜', x + 9, y + 12);
+
+        // 内部视窗裁剪区
+        const vx = x + 6;
+        const vy = y + 26;
+        const vw = w - 12;
+        const vh = h - 52;
+        const midY = vy + vh / 2;
+
+        ctx.save();
+        roundRectPath(ctx, vx, vy, vw, vh, 5);
+        ctx.clip();
+
+        // 纯暗色实验室底景
+        ctx.fillStyle = '#04070c';
+        ctx.fillRect(vx, vy, vw, vh);
+
+        const magRulerX = vx + vw * 0.42;
+        const magPxPerMm = 12.0; // 1 mm = 12 px，清晰估读 0.1 mm (0.01 cm)
+        const rulerValCm = state.currentLenCm - state.rulerZeroCm;
+        const centerMm = rulerValCm * 10;
+
+        // 计算 0.0 cm 零刻度线在放大镜中的 Y 坐标
+        const yZero = midY + (0 - centerMm) * magPxPerMm;
+        // 3 mm 空白倒角金属顶边位置（绝无任何刻度！）
+        const blankCapMm = 3.0;
+        const rulerBodyTopY = yZero - blankCapMm * magPxPerMm;
+        const rulerMaxMm = (isOpt ? RULER_OPT_LEN : RULER_FIXED_LEN) * 10;
+        const rulerBodyBottomY = yZero + (rulerMaxMm + 6) * magPxPerMm;
+
+        // 若尺身顶端位于放大镜视窗下方（例如处于 0 cm 附近），先绘制上方暴露的暗色导轨背景
+        if (rulerBodyTopY > vy) {
+          const railX = magRulerX + (vx + vw - magRulerX) * 0.55;
+          ctx.fillStyle = '#0c1320';
+          ctx.fillRect(railX - 10, vy, 20, Math.min(vh, rulerBodyTopY - vy));
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(railX, vy);
+          ctx.lineTo(railX, Math.min(vy + vh, rulerBodyTopY));
+          ctx.stroke();
+
+          if (rulerBodyTopY - vy > 18) {
+            ctx.fillStyle = 'rgba(100, 116, 139, 0.72)';
+            ctx.font = '500 9px ' + getComputedStyle(document.body).fontFamily;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('原长区（无刻度尺）', magRulerX + (vx + vw - magRulerX) / 2, Math.max(vy + 11, rulerBodyTopY - 12));
+          }
+        }
+
+        // 仅从 rulerBodyTopY 向下绘制不锈钢刻度尺尺身（0 cm 以上无尺身！）
+        const drawTop = Math.max(vy, rulerBodyTopY);
+        const drawBot = Math.min(vy + vh, rulerBodyBottomY);
+        if (drawBot > drawTop) {
+          ctx.fillStyle = '#111927';
+          ctx.fillRect(magRulerX, drawTop, vx + vw - magRulerX, drawBot - drawTop);
+
+          // 尺身左边缘及顶部倒角金属端面线
+          ctx.strokeStyle = isOpt ? 'rgba(16, 185, 129, 0.65)' : 'rgba(34, 211, 238, 0.55)';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(magRulerX, drawBot);
+          ctx.lineTo(magRulerX, drawTop);
+          if (rulerBodyTopY >= vy) {
+            ctx.lineTo(vx + vw, drawTop);
+          }
+          ctx.stroke();
+        }
+
+        // 严格从 mm >= 0 开始绘制毫米刻度（绝无负刻度、绝无负数！）
+        const halfVisibleMm = Math.ceil((vh / 2) / magPxPerMm) + 2;
+        const minMm = Math.max(0, Math.floor(centerMm - halfVisibleMm));
+        const maxMm = Math.min(rulerMaxMm, Math.ceil(centerMm + halfVisibleMm));
+
+        for (let mm = minMm; mm <= maxMm; mm++) {
+          const ty = midY + (mm - centerMm) * magPxPerMm;
+          const isCm = mm % 10 === 0;
+          const isHalfCm = mm % 5 === 0 && !isCm;
+
+          // 0.5 mm 极淡辅助估读暗线（仅在 0 到 maxMm 之间）
+          if (mm < maxMm) {
+            const halfY = ty + magPxPerMm * 0.5;
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.11)';
+            ctx.lineWidth = 0.7;
+            ctx.beginPath();
+            ctx.moveTo(magRulerX + 1, halfY);
+            ctx.lineTo(magRulerX + 10, halfY);
+            ctx.stroke();
+          }
+
+          ctx.beginPath();
+          if (isCm) {
+            ctx.strokeStyle = (mm === 0 && isOpt) ? '#10b981' : '#e2e8f0';
+            ctx.lineWidth = (mm === 0 && isOpt) ? 2.2 : 1.8;
+            ctx.moveTo(magRulerX, ty);
+            ctx.lineTo(magRulerX + 34, ty);
+            ctx.stroke();
+
+            ctx.fillStyle = (mm === 0 && isOpt) ? '#34d399' : '#f1f5f9';
+            ctx.font = '700 11.5px Consolas, monospace';
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'middle';
+            ctx.fillText((mm / 10).toFixed(0) + ' cm', magRulerX + 38, ty);
+          } else if (isHalfCm) {
+            ctx.strokeStyle = '#94a3b8';
+            ctx.lineWidth = 1.35;
+            ctx.moveTo(magRulerX, ty);
+            ctx.lineTo(magRulerX + 24, ty);
+            ctx.stroke();
+
+            ctx.fillStyle = '#64748b';
+            ctx.font = '500 9.5px Consolas, monospace';
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('.5', magRulerX + 28, ty);
+          } else {
+            ctx.strokeStyle = 'rgba(203, 213, 225, 0.72)';
+            ctx.lineWidth = 1.0;
+            ctx.moveTo(magRulerX, ty);
+            ctx.lineTo(magRulerX + 16, ty);
+            ctx.stroke();
+          }
+        }
+
+        // 防视差水平瞄准细线与放大的红色指针尖端
+        ctx.strokeStyle = 'rgba(244, 63, 94, 0.45)';
+        ctx.setLineDash([3, 2]);
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(magRulerX, midY);
+        ctx.lineTo(vx + vw, midY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = '#f43f5e';
+        ctx.beginPath();
+        ctx.moveTo(vx + 4, midY - 5.5);
+        ctx.lineTo(magRulerX + 1, midY);
+        ctx.lineTo(vx + 4, midY + 5.5);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = '#ffe4e6';
+        ctx.lineWidth = 0.9;
+        ctx.beginPath();
+        ctx.moveTo(vx + 6, midY);
+        ctx.lineTo(magRulerX + 1, midY);
+        ctx.stroke();
+
+        ctx.restore();
+
+        // 底部数字读数条
+        const footY = y + h - 13;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        if (state.blindMode) {
+          ctx.fillStyle = '#f59e0b';
+          ctx.font = '500 9.5px ' + getComputedStyle(document.body).fontFamily;
+          ctx.fillText('盲测模式 · 估读至 0.01 cm', x + w / 2, footY);
+        } else {
+          ctx.fillStyle = accentColor;
+          ctx.font = '700 11.5px Consolas, monospace';
+          const dispVal = Math.max(0, rulerValCm).toFixed(2);
+          ctx.fillText(isOpt ? `Δx = ${dispVal} cm` : `L = ${dispVal} cm`, x + w / 2, footY);
+        }
+
+        ctx.restore();
+      }
+
+      /* ======================================================================
+         7. 画布鼠标/触控直接拖拽交互 (Direct Canvas Manipulation)
+         ====================================================================== */
+      function getStagePt(evt) {
+        const rect = els.apparatusCanvas.getBoundingClientRect();
+        const cx = evt.touches ? evt.touches[0].clientX : evt.clientX;
+        const cy = evt.touches ? evt.touches[0].clientY : evt.clientY;
+        return { x: cx - rect.left, y: cy - rect.top };
+      }
+
+      function isHitDraggable(pt) {
+        const nearX = Math.abs(pt.x - geom.springX) <= 34;
+        const topY = geom.pointerY - 18;
+        const botY = Math.max(geom.pointerY + 42, geom.weightsBottomY + 14);
+        return nearX && pt.y >= topY && pt.y <= botY;
+      }
+
+      function onStageDown(evt) {
+        const pt = getStagePt(evt);
+        if (!isHitDraggable(pt)) return;
+        if (state.isAutoSeq) stopAutoSequence();
+
+        state.isDragging = true;
+        const ptCm = (pt.y - geom.hookY) / geom.pxPerCm;
+        state.dragOffsetCm = state.currentLenCm - ptCm;
+        els.apparatusCanvas.style.cursor = 'grabbing';
+        if (evt.cancelable) evt.preventDefault();
+      }
+
+      function onStageMove(evt) {
+        const pt = getStagePt(evt);
+        if (!state.isDragging) {
+          els.apparatusCanvas.style.cursor = isHitDraggable(pt) ? 'grab' : 'default';
+          return;
+        }
+
+        const zeroDatum = getZeroDatumCm();
+        const ptCm = (pt.y - geom.hookY) / geom.pxPerCm;
+        // 严格防向上穿透物理原长止动位
+        const nextCm = clamp(ptCm + state.dragOffsetCm, zeroDatum, 38.2);
+        state.currentLenCm = nextCm;
+        state.velocityCmS = 0;
+
+        if (state.loadMode === 'manual') {
+          state.manualForceN = Number(forceFromLengthCm(nextCm).toFixed(2));
+          syncSystemTargets(true);
+        } else if (state.demonstrateLimit) {
+          // 挂钩码模式下用力向下过度拉伸超过 3.00 N 对应位置，同样触发塑性形变
+          const limitCm = computeEquilibriumLengthCm(ELASTIC_LIMIT_N, false);
+          if (nextCm > limitCm + 0.5) {
+            const candidateSet = Math.min((nextCm - limitCm) * 0.45, 5.2);
+            if (candidateSet > state.plasticSetCm) {
+              state.plasticSetCm = candidateSet;
+              state.hasPlasticDamage = true;
+              syncSystemTargets(true);
+            }
+          }
+        }
+
+        if (evt.cancelable) evt.preventDefault();
+      }
+
+      function onStageUp() {
+        if (!state.isDragging) return;
+        state.isDragging = false;
+        els.apparatusCanvas.style.cursor = 'default';
+        if (state.loadMode === 'manual') {
+          syncSystemTargets(false);
+        }
+      }
+
+      /* ======================================================================
+         8. OLS 最小二乘法回归（含标准不确定度 u(k)）与出版级科学绘图引擎
+         ====================================================================== */
+
+      /**
+       * 对线性区有效样本点进行普通最小二乘法 (OLS) 线性拟合 y = m*x + b
+       * 并计算斜率的标准不确定度 u(k) (当 n >= 3)
+       */
+      function computeOLS() {
+        const valid = state.records.filter((r) => !r.overLimit);
+        const n = valid.length;
+        if (n < 2) return null;
+
+        const isLMode = state.graphMode === 'L';
+        const xs = valid.map((r) => (isLMode ? r.L : r.dx));
+        const ys = valid.map((r) => r.F);
+
+        const meanX = xs.reduce((a, b) => a + b, 0) / n;
+        const meanY = ys.reduce((a, b) => a + b, 0) / n;
+
+        let sxx = 0, sxy = 0, syy = 0;
+        for (let i = 0; i < n; i++) {
+          const dx = xs[i] - meanX;
+          const dy = ys[i] - meanY;
+          sxx += dx * dx;
+          sxy += dx * dy;
+          syy += dy * dy;
+        }
+        if (sxx < 1e-10) return null;
+
+        const slopePerCm = sxy / sxx;              // 斜率 (N/cm)
+        const kMeasured = slopePerCm * 100;        // 劲度系数 (N/m)
+        const interceptY = meanY - slopePerCm * meanX;
+        const interceptX = Math.abs(slopePerCm) > 1e-9 ? -interceptY / slopePerCm : 0;
+
+        let sse = 0;
+        const residuals = [];
+        for (let i = 0; i < n; i++) {
+          const pred = slopePerCm * xs[i] + interceptY;
+          const res = ys[i] - pred;
+          sse += res * res;
+          residuals.push({ x: xs[i], r: res, rec: valid[i] });
+        }
+
+        const r2 = syy < 1e-12 ? 1.0 : clamp(1 - sse / syy, 0, 1);
+
+        // 标准不确定度 u(k)（当 n >= 3 时由残差标准差推导）
+        let uK = null;
+        if (n >= 3) {
+          const syx = Math.sqrt(sse / (n - 2));
+          uK = (syx / Math.sqrt(sxx)) * 100;
+        }
+
+        const kTheory = getSpring().k;
+        const relErrPct = (Math.abs(kMeasured - kTheory) / kTheory) * 100;
+
+        return {
+          n,
+          slopePerCm,
+          kMeasured,
+          uK,
+          interceptY,
+          interceptX,
+          r2,
+          relErrPct,
+          residuals
+        };
+      }
+
+      function niceStep(range, ticks) {
+        if (range <= 0) return 1;
+        const rough = range / ticks;
+        const mag = Math.pow(10, Math.floor(Math.log10(rough)));
+        const frac = rough / mag;
+        let nice = 1;
+        if (frac <= 1.5) nice = 1;
+        else if (frac <= 3) nice = 2;
+        else if (frac <= 7) nice = 5;
+        else nice = 10;
+        return nice * mag;
+      }
+
+      function renderGraph() {
+        const ctx = graphCtx;
+        const rect = els.graphWrap.getBoundingClientRect();
+        const W = rect.width;
+        const H = rect.height;
+        if (W <= 0 || H <= 0) return;
+
+        ctx.clearRect(0, 0, W, H);
+
+        const ols = computeOLS();
+        updateOLSReadouts(ols);
+
+        const isLMode = state.graphMode === 'L';
+        const showRes = state.showResiduals;
+
+        // 布局分区（主图 + 底部紧凑残差微图）
+        const padLeft = 56;
+        const padRight = 20;
+        const padTop = 18;
+        const padBottom = 38;
+        const resGap = showRes ? 14 : 0;
+        const resH = showRes ? Math.round((H - padTop - padBottom - resGap) * 0.25) : 0;
+        const mainH = H - padTop - padBottom - resGap - resH;
+        const plotW = W - padLeft - padRight;
+        const resTop = padTop + mainH + resGap;
+
+        // 确定坐标范围
+        let maxX = isLMode ? 26 : 16;
+        let maxY = 4.0;
+        let minY = 0;
+
+        if (state.records.length > 0) {
+          const dMaxX = Math.max(...state.records.map((r) => (isLMode ? r.L : r.dx)));
+          const dMaxY = Math.max(...state.records.map((r) => r.F));
+          maxX = Math.max(isLMode ? 18 : 8, dMaxX * 1.15);
+          maxY = Math.max(2.0, dMaxY * 1.18);
+        }
+
+        if (!isLMode && ols && state.showExtrapolate && ols.interceptY < -0.06) {
+          minY = Math.max(-1.8, ols.interceptY * 1.45);
+        }
+
+        const xStep = niceStep(maxX, 6);
+        const yStep = niceStep(maxY - minY, 5);
+        const axMaxX = Math.ceil(maxX / xStep) * xStep;
+        const axMaxY = Math.ceil(maxY / yStep) * yStep;
+        const axMinY = minY < 0 ? -Math.ceil(Math.abs(minY) / yStep) * yStep : 0;
+
+        const mapX = (x) => padLeft + (x / axMaxX) * plotW;
+        const mapY = (y) => padTop + ((axMaxY - y) / (axMaxY - axMinY)) * mainH;
+
+        /* ---------- 1. 主图出版级科学图框与网格 ---------- */
+        ctx.save();
+        ctx.fillStyle = '#070b12';
+        ctx.fillRect(padLeft, padTop, plotW, mainH);
+
+        // 虚线主网格
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.11)';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([2, 3]);
+        for (let xv = xStep; xv < axMaxX - 1e-6; xv += xStep) {
+          const px = mapX(xv);
+          ctx.beginPath();
+          ctx.moveTo(px, padTop);
+          ctx.lineTo(px, padTop + mainH);
+          ctx.stroke();
+        }
+        for (let yv = axMinY + yStep; yv < axMaxY - 1e-6; yv += yStep) {
+          const py = mapY(yv);
+          ctx.beginPath();
+          ctx.moveTo(padLeft, py);
+          ctx.lineTo(padLeft + plotW, py);
+          ctx.stroke();
+        }
+        ctx.setLineDash([]);
+
+        // F = 0 基准线（当存在负 Y 轴区间时）
+        const zeroY = mapY(0);
+        if (axMinY < 0) {
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(padLeft, zeroY);
+          ctx.lineTo(padLeft + plotW, zeroY);
+          ctx.stroke();
+        }
+
+        // 四周封闭科学图框
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 1.2;
+        ctx.strokeRect(padLeft, padTop, plotW, mainH);
+
+        // 内向刻度短线与坐标数字
+        ctx.strokeStyle = '#64748b';
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '500 10px Consolas, monospace';
+
+        // Y 轴刻度
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        for (let yv = axMinY; yv <= axMaxY + 1e-6; yv += yStep) {
+          const py = mapY(yv);
+          ctx.beginPath();
+          ctx.moveTo(padLeft, py);
+          ctx.lineTo(padLeft + 4.5, py);
+          ctx.moveTo(padLeft + plotW, py);
+          ctx.lineTo(padLeft + plotW - 4.5, py);
+          ctx.stroke();
+          ctx.fillText(yv.toFixed(1), padLeft - 7, py);
+        }
+
+        // X 轴内向刻度（若开启残差微图，数字标在残差微图下方，避免重复）
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        for (let xv = 0; xv <= axMaxX + 1e-6; xv += xStep) {
+          const px = mapX(xv);
+          ctx.beginPath();
+          ctx.moveTo(px, padTop + mainH);
+          ctx.lineTo(px, padTop + mainH - 4.5);
+          ctx.moveTo(px, padTop);
+          ctx.lineTo(px, padTop + 4.5);
+          ctx.stroke();
+          if (!showRes) {
+            ctx.fillText(Number(xv.toFixed(2)).toString(), px, padTop + mainH + 5);
+          }
+        }
+
+        // 学术衬线坐标轴标签
+        ctx.save();
+        ctx.translate(16, padTop + mainH / 2);
+        ctx.rotate(-Math.PI / 2);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = 'italic 600 12px "Times New Roman", Georgia, serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('F / N', 0, 0);
+        ctx.restore();
+
+        // 3.00 N 弹性限度水平参考线（开启演示弹性限度时显示）
+        if (state.demonstrateLimit && ELASTIC_LIMIT_N < axMaxY) {
+          const ly = mapY(ELASTIC_LIMIT_N);
+          ctx.save();
+          ctx.strokeStyle = 'rgba(244, 63, 94, 0.45)';
+          ctx.setLineDash([4, 3]);
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(padLeft, ly);
+          ctx.lineTo(padLeft + plotW, ly);
+          ctx.stroke();
+          ctx.fillStyle = 'rgba(251, 113, 133, 0.85)';
+          ctx.font = '500 9.5px Consolas, monospace';
+          ctx.textAlign = 'right';
+          ctx.textBaseline = 'bottom';
+          ctx.fillText('弹性限度 3.00 N', padLeft + plotW - 6, ly - 3);
+          ctx.restore();
+        }
+
+        /* ---------- 2. OLS 线性拟合与辅助外推线 ---------- */
+        if (ols) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(padLeft + 1, padTop + 1, plotW - 2, mainH - 2);
+          ctx.clip();
+
+          const validXs = state.records.filter((r) => !r.overLimit).map((r) => (isLMode ? r.L : r.dx));
+          const minDataX = Math.min(...validXs);
+          const maxDataX = Math.max(...validXs);
+
+          // 实线拟合区间（覆盖样本数据区间至右端适当延伸）
+          const fitStart = minDataX;
+          const fitEnd = Math.min(axMaxX, Math.max(maxDataX * 1.08, maxDataX + xStep * 0.4));
+
+          // 辅助外推虚线（从数据最小点外推至横/纵截距）
+          if (state.showExtrapolate) {
+            const extStart = isLMode ? Math.max(0, ols.interceptX) : 0;
+            ctx.strokeStyle = 'rgba(245, 158, 11, 0.78)';
+            ctx.setLineDash([5, 4]);
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.moveTo(mapX(extStart), mapY(ols.slopePerCm * extStart + ols.interceptY));
+            ctx.lineTo(mapX(fitStart), mapY(ols.slopePerCm * fitStart + ols.interceptY));
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // 截距锚点与标定微章
+            if (ols.interceptX > 0.06 && ols.interceptX < axMaxX) {
+              const ixPx = mapX(ols.interceptX);
+              ctx.fillStyle = '#f59e0b';
+              ctx.beginPath();
+              ctx.arc(ixPx, zeroY, 3.8, 0, Math.PI * 2);
+              ctx.fill();
+
+              const tag = isLMode
+                ? `L₀=${ols.interceptX.toFixed(2)} cm`
+                : `Δx₀=${ols.interceptX.toFixed(2)} cm`;
+              ctx.font = '600 9.5px Consolas, monospace';
+              const tw = ctx.measureText(tag).width + 10;
+              const bx = clamp(ixPx - tw / 2, padLeft + 6, padLeft + plotW - tw - 6);
+              const by = Math.max(padTop + 6, zeroY - 22);
+              ctx.fillStyle = 'rgba(11, 16, 25, 0.92)';
+              ctx.strokeStyle = 'rgba(245, 158, 11, 0.7)';
+              ctx.lineWidth = 1;
+              roundRectPath(ctx, bx, by, tw, 16, 3);
+              ctx.fill();
+              ctx.stroke();
+              ctx.fillStyle = '#fde68a';
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.fillText(tag, bx + tw / 2, by + 8);
+            }
+          }
+
+          // OLS 主拟合实线
+          ctx.strokeStyle = '#22d3ee';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(mapX(fitStart), mapY(ols.slopePerCm * fitStart + ols.interceptY));
+          ctx.lineTo(mapX(fitEnd), mapY(ols.slopePerCm * fitEnd + ols.interceptY));
+          ctx.stroke();
+
+          ctx.restore();
+        }
+
+        /* ---------- 3. 超限屈服点趋势引导虚线 ---------- */
+        const hasYieldPts = state.records.some((r) => r.overLimit);
+        if (hasYieldPts && state.records.length > 1) {
+          const sorted = [...state.records].sort((a, b) => a.F - b.F);
+          const firstYield = sorted.findIndex((r) => r.overLimit);
+          if (firstYield > 0) {
+            ctx.save();
+            ctx.strokeStyle = 'rgba(244, 63, 94, 0.55)';
+            ctx.setLineDash([4, 3]);
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            for (let i = firstYield - 1; i < sorted.length; i++) {
+              const px = mapX(isLMode ? sorted[i].L : sorted[i].dx);
+              const py = mapY(sorted[i].F);
+              if (i === firstYield - 1) ctx.moveTo(px, py);
+              else ctx.lineTo(px, py);
+            }
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+
+        /* ---------- 4. 散点绘制（线性区：青色圆形；超限区：猩红三角形） ---------- */
+        plotPointsCache = [];
+        state.records.forEach((rec, idx) => {
+          const xv = isLMode ? rec.L : rec.dx;
+          const px = mapX(xv);
+          const py = mapY(rec.F);
+          plotPointsCache.push({ px, py, rec, idx });
+
+          const hovered = idx === state.hoveredIdx;
+          ctx.save();
+          if (rec.overLimit) {
+            // 猩红三角形标记（塑性屈服超限点，自动剔除出拟合）
+            const r = hovered ? 6.5 : 5.2;
+            ctx.fillStyle = '#f43f5e';
+            ctx.strokeStyle = '#ffe4e6';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(px, py - r);
+            ctx.lineTo(px + r * 0.92, py + r * 0.72);
+            ctx.lineTo(px - r * 0.92, py + r * 0.72);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+          } else {
+            // 科学青圆点（参与 OLS 拟合）
+            if (hovered) {
+              ctx.fillStyle = 'rgba(34, 211, 238, 0.22)';
+              ctx.beginPath();
+              ctx.arc(px, py, 9, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            ctx.fillStyle = '#22d3ee';
+            ctx.strokeStyle = '#05070b';
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.arc(px, py, hovered ? 5 : 4, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          }
+          ctx.restore();
+        });
+
+        /* ---------- 5. 图例面板（左上角） ---------- */
+        drawPlotLegend(ctx, padLeft + 10, padTop + 8, hasYieldPts);
+
+        if (state.records.length === 0) {
+          ctx.fillStyle = 'rgba(148, 163, 184, 0.55)';
+          ctx.font = '500 11.5px ' + getComputedStyle(document.body).fontFamily;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('暂无采样数据 — 请加载钩码或点击“自动序列采集 (0–6组)”', padLeft + plotW / 2, padTop + mainH / 2);
+        }
+
+        /* ---------- 6. 残差微图 (Residual Micro-Plot ΔF) ---------- */
+        if (showRes) {
+          ctx.save();
+          ctx.fillStyle = '#060a10';
+          ctx.fillRect(padLeft, resTop, plotW, resH);
+          ctx.strokeStyle = '#334155';
+          ctx.lineWidth = 1.1;
+          ctx.strokeRect(padLeft, resTop, plotW, resH);
+
+          // 残差对称量程
+          let maxAbsR = 0.05;
+          if (ols && ols.residuals.length > 0) {
+            const actualMax = Math.max(...ols.residuals.map((d) => Math.abs(d.r)));
+            maxAbsR = Math.max(0.04, Math.ceil(actualMax * 1.35 * 50) / 50);
+          }
+
+          const resMidY = resTop + resH / 2;
+          const mapResY = (rv) => resMidY - (rv / maxAbsR) * (resH * 0.42);
+
+          // ΔF = 0 基准线
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.42)';
+          ctx.setLineDash([3, 3]);
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(padLeft, resMidY);
+          ctx.lineTo(padLeft + plotW, resMidY);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // X 轴刻度与数字（共享主图 X 轴）
+          ctx.strokeStyle = '#64748b';
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = '500 10px Consolas, monospace';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'top';
+          for (let xv = 0; xv <= axMaxX + 1e-6; xv += xStep) {
+            const px = mapX(xv);
+            ctx.beginPath();
+            ctx.moveTo(px, resTop + resH);
+            ctx.lineTo(px, resTop + resH - 4);
+            ctx.stroke();
+            ctx.fillText(Number(xv.toFixed(2)).toString(), px, resTop + resH + 5);
+          }
+
+          // 残差 Y 轴边界标注
+          ctx.textAlign = 'right';
+          ctx.textBaseline = 'middle';
+          ctx.font = '500 8.5px Consolas, monospace';
+          ctx.fillStyle = '#64748b';
+          ctx.fillText('+' + maxAbsR.toFixed(2), padLeft - 6, resTop + 7);
+          ctx.fillText('0', padLeft - 6, resMidY);
+          ctx.fillText('-' + maxAbsR.toFixed(2), padLeft - 6, resTop + resH - 7);
+
+          // 残差轴名称
+          ctx.save();
+          ctx.translate(16, resMidY);
+          ctx.rotate(-Math.PI / 2);
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = 'italic 600 10px "Times New Roman", Georgia, serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('ΔF', 0, 0);
+          ctx.restore();
+
+          // 残差垂直杆与散点
+          if (ols && ols.residuals.length > 0) {
+            ols.residuals.forEach((pt) => {
+              const px = mapX(pt.x);
+              const py = mapResY(pt.r);
+              ctx.strokeStyle = 'rgba(34, 211, 238, 0.55)';
+              ctx.lineWidth = 1.2;
+              ctx.beginPath();
+              ctx.moveTo(px, resMidY);
+              ctx.lineTo(px, py);
+              ctx.stroke();
+
+              ctx.fillStyle = '#22d3ee';
+              ctx.beginPath();
+              ctx.arc(px, py, 2.7, 0, Math.PI * 2);
+              ctx.fill();
+            });
+          } else {
+            ctx.fillStyle = 'rgba(100, 116, 139, 0.7)';
+            ctx.font = '400 9.5px ' + getComputedStyle(document.body).fontFamily;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('残差微图 ΔF = F - F_fit（需 ≥2 组线性数据）', padLeft + plotW / 2, resMidY);
+          }
+          ctx.restore();
+        }
+
+        // 底部 X 轴学术标签
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = 'italic 600 12px "Times New Roman", Georgia, serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
+        ctx.fillText(isLMode ? 'L / cm' : 'Δx / cm', padLeft + plotW / 2, H - 3);
+
+        /* ---------- 7. 悬停数据点精密提示浮框 ---------- */
+        if (state.hoveredIdx >= 0 && plotPointsCache[state.hoveredIdx]) {
+          const item = plotPointsCache[state.hoveredIdx];
+          const r = item.rec;
+          const lines = [
+            `样本 #${r.seq}${r.overLimit ? ' [塑性超限·剔除]' : ' [线性区]'}`,
+            `F = ${r.F.toFixed(2)} N   |   Δx = ${r.dx.toFixed(2)} cm`,
+            `L = ${r.L.toFixed(2)} cm` + (r.dx > 0.005 ? `   |   F/Δx = ${(r.F / (r.dx / 100)).toFixed(2)} N/m` : '')
+          ];
+          ctx.save();
+          ctx.font = '500 10.5px Consolas, monospace';
+          const bw = Math.max(...lines.map((s) => ctx.measureText(s).width)) + 16;
+          const bh = 54;
+          let tx = item.px + 10;
+          let ty = item.py - bh - 8;
+          if (tx + bw > W - 8) tx = item.px - bw - 10;
+          if (ty < 8) ty = item.py + 10;
+
+          ctx.fillStyle = 'rgba(5, 7, 11, 0.95)';
+          ctx.strokeStyle = r.overLimit ? '#f43f5e' : '#22d3ee';
+          ctx.lineWidth = 1.1;
+          roundRectPath(ctx, tx, ty, bw, bh, 5);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'top';
+          ctx.fillStyle = r.overLimit ? '#fb7185' : '#22d3ee';
+          ctx.fillText(lines[0], tx + 8, ty + 7);
+          ctx.fillStyle = '#f1f5f9';
+          ctx.fillText(lines[1], tx + 8, ty + 22);
+          ctx.fillStyle = '#94a3b8';
+          ctx.fillText(lines[2], tx + 8, ty + 37);
+          ctx.restore();
+        }
+
+        ctx.restore();
+      }
+
+      function drawPlotLegend(ctx, x, y, showYieldLegend) {
+        ctx.save();
+        const rows = showYieldLegend ? 3 : 2;
+        const lw = 148;
+        const lh = rows * 16 + 10;
+
+        ctx.fillStyle = 'rgba(5, 7, 11, 0.84)';
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 1;
+        roundRectPath(ctx, x, y, lw, lh, 4);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.font = '500 9.5px ' + getComputedStyle(document.body).fontFamily;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+
+        // 行 1：线性区圆点
+        ctx.fillStyle = '#22d3ee';
+        ctx.beginPath();
+        ctx.arc(x + 12, y + 12, 3.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillText('线性区数据（拟合）', x + 22, y + 12);
+
+        // 行 2：OLS 直线
+        ctx.strokeStyle = '#22d3ee';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(x + 7, y + 28);
+        ctx.lineTo(x + 17, y + 28);
+        ctx.stroke();
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillText('OLS 最小二乘直线', x + 22, y + 28);
+
+        // 行 3：塑性屈服三角
+        if (showYieldLegend) {
+          const ty = y + 44;
+          ctx.fillStyle = '#f43f5e';
+          ctx.beginPath();
+          ctx.moveTo(x + 12, ty - 4);
+          ctx.lineTo(x + 15.5, ty + 3);
+          ctx.lineTo(x + 8.5, ty + 3);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = '#fda4af';
+          ctx.fillText('超限屈服点（剔除）', x + 22, ty);
+        }
+
+        ctx.restore();
+      }
+
+      function updateOLSReadouts(ols) {
+        const isLMode = state.graphMode === 'L';
+        const sp = getSpring();
+
+        if (!ols) {
+          els.olsEquation.textContent = '请采集至少 2 组线性区有效数据（且横坐标不全相同）';
+          els.olsSampleInfo.textContent = `有效拟合点数 n = ${state.records.filter((r) => !r.overLimit).length}`;
+          els.statKVal.textContent = '-- N/m';
+          els.statKNote.textContent = `理论值 ${sp.k.toFixed(1)} N/m`;
+          els.statInterceptVal.textContent = '--';
+          els.statR2Val.textContent = '--';
+          els.statErrVal.textContent = '-- %';
+          els.statErrVal.style.color = 'var(--cyan)';
+          return;
+        }
+
+        const xName = isLMode ? 'L' : 'Δx';
+        const sign = ols.interceptY >= 0 ? '+' : '−';
+        els.olsEquation.textContent =
+          `F = ${ols.slopePerCm.toFixed(4)}·${xName} ${sign} ${Math.abs(ols.interceptY).toFixed(3)}   (F: N, ${xName}: cm)`;
+        els.olsSampleInfo.textContent = `有效拟合点数 n = ${ols.n}`;
+
+        if (ols.uK !== null) {
+          els.statKVal.textContent = `${ols.kMeasured.toFixed(2)} ± ${ols.uK.toFixed(2)} N/m`;
+          els.statKNote.textContent = `含标准不确定度 u(k)`;
+        } else {
+          els.statKVal.textContent = `${ols.kMeasured.toFixed(2)} N/m`;
+          els.statKNote.textContent = `采集 ≥3 组计算 u(k)`;
+        }
+
+        if (isLMode) {
+          els.statInterceptLabel.innerHTML = '横轴截距（测得原长 <span class="math-sym">L</span><sub>0</sub>）';
+          els.statInterceptVal.textContent = `${ols.interceptX.toFixed(2)} cm`;
+          els.statInterceptNote.textContent = `标称原长 ${sp.L0.toFixed(2)} cm`;
+        } else {
+          els.statInterceptLabel.innerHTML = '纵截距 / 横截距';
+          els.statInterceptVal.textContent = `${ols.interceptY.toFixed(2)} N / ${ols.interceptX.toFixed(2)} cm`;
+          els.statInterceptNote.textContent = Math.abs(ols.interceptX) > 0.08
+            ? '存在截距偏置（自重/误差）'
+            : '拟合直线精准过原点';
+        }
+
+        els.statR2Val.textContent = ols.r2.toFixed(5);
+        els.statErrVal.textContent = `${ols.relErrPct.toFixed(2)} %`;
+        els.statErrVal.style.color = ols.relErrPct > 3.0 ? 'var(--amber)' : 'var(--emerald)';
+        els.statErrNote.textContent = `理论 k = ${sp.k.toFixed(1)} N/m`;
+      }
+
+      /* ======================================================================
+         9. 数据采样、表格自适应、自动序列采集与 CSV 导出
+         ====================================================================== */
+      function recordDataPoint(useStaticEq = false) {
+        const sp = getSpring();
+        const rawL = useStaticEq ? state.targetEqLenCm : state.currentLenCm;
+        const rawF = useStaticEq ? getExternalForceN() : state.instantForceN;
+
+        const errL = state.addRandomError ? gaussianRandom() * 0.018 : 0; // ±0.02 cm 估读波动
+        const errF = state.addRandomError ? gaussianRandom() * 0.008 : 0; // ±0.01 N 示数波动
+
+        const measF = Number(clamp(rawF + errF, 0, DYNAMO_MAX_N).toFixed(2));
+        const measL = Number(clamp(rawL + errL, 0, 40).toFixed(2));
+
+        // 方案二：刻度尺直读形变量（零点对齐竖直原长处，自然抵消自重截距！）
+        // 方案一：常规固定方案，由 L - L0(水平原长) 换算伸长量
+        const refCm = state.rulerScheme === 'zeroAtL0' ? getZeroDatumCm() : sp.L0;
+        const measDx = Number(Math.max(0, measL - refCm).toFixed(2));
+        const overLimit = state.demonstrateLimit && rawF > ELASTIC_LIMIT_N + 1e-6;
+
+        state.recordSeq += 1;
+        state.records.push({
+          seq: state.recordSeq,
+          F: measF,
+          L: measL,
+          dx: measDx,
+          scheme: state.rulerScheme,
+          overLimit
+        });
+
+        renderTable();
+        renderGraph();
+
+        if (overLimit) {
+          showToast(`已记录样本 #${state.recordSeq}：超限屈服点（红三角），自动剔除出线性拟合`, 'crimson');
+        } else if (!useStaticEq && !state.isSettled) {
+          showToast(`已记录样本 #${state.recordSeq}（提示：弹簧尚未完全静止）`, 'amber');
+        } else {
+          showToast(`已记录样本 #${state.recordSeq}：F = ${measF.toFixed(2)} N，Δx = ${measDx.toFixed(2)} cm`, 'emerald');
+        }
+      }
+
+      function renderTable() {
+        const isOpt = state.rulerScheme === 'zeroAtL0';
+        els.recordCounterLabel.textContent = `已采样本: ${state.records.length} 组`;
+        els.tableSchemeHint.textContent = isOpt
+          ? '当前模式：方案二（直读形变量 Δx）'
+          : '当前模式：方案一（读总长 L 换算 Δx）';
+        els.tableSchemeHint.style.color = isOpt ? 'var(--emerald)' : 'var(--cyan)';
+
+        if (isOpt) {
+          els.dataTableHead.innerHTML = `
+            <tr>
+              <th>序号</th>
+              <th>弹力 <span class="math-sym">F</span> (N)</th>
+              <th>直读形变量 <span class="math-upright">Δ</span><span class="math-sym">x</span> (cm)</th>
+              <th><span class="math-sym">k</span> = <span class="math-sym">F</span>/<span class="math-upright">Δ</span><span class="math-sym">x</span> (N/m)</th>
+              <th>状态</th>
+              <th>操作</th>
+            </tr>`;
+        } else {
+          els.dataTableHead.innerHTML = `
+            <tr>
+              <th>序号</th>
+              <th>弹力 <span class="math-sym">F</span> (N)</th>
+              <th>总长 <span class="math-sym">L</span> (cm)</th>
+              <th>伸长量 <span class="math-upright">Δ</span><span class="math-sym">x</span> (cm)</th>
+              <th><span class="math-sym">k</span> = <span class="math-sym">F</span>/<span class="math-upright">Δ</span><span class="math-sym">x</span> (N/m)</th>
+              <th>状态</th>
+              <th>操作</th>
+            </tr>`;
+        }
+
+        const colSpan = isOpt ? 6 : 7;
+        if (state.records.length === 0) {
+          els.dataTableBody.innerHTML = `
+            <tr>
+              <td colspan="${colSpan}" class="empty-row">
+                暂无实验记录。请增减钩码或拖动施力手柄，点击“记录当前数据”或“自动序列采集 (0–6组)”。
+              </td>
+            </tr>`;
+          return;
+        }
+
+        els.dataTableBody.innerHTML = state.records
+          .map((r, idx) => {
+            const kPt = r.dx > 0.005 ? (r.F / (r.dx / 100)).toFixed(2) : '--';
+            const lCol = isOpt ? '' : `<td>${r.L.toFixed(2)}</td>`;
+            return `
+              <tr class="${r.overLimit ? 'yield-row' : ''}">
+                <td>${r.seq}</td>
+                <td>${r.F.toFixed(2)}</td>
+                ${lCol}
+                <td>${r.dx.toFixed(2)}</td>
+                <td>${kPt}</td>
+                <td><span class="tag-pill ${r.overLimit ? 'yield' : 'linear'}">${r.overLimit ? '超限' : '线性'}</span></td>
+                <td><button class="del-row-btn" data-del="${idx}" title="删除本条记录">×</button></td>
+              </tr>`;
+          })
+          .join('');
+      }
+
+      function startAutoSequence() {
+        if (state.isAutoSeq) {
+          stopAutoSequence();
+          return;
+        }
+        // 自动切至挂钩码模式并复位弹簧与数据表
+        setLoadMode('weights', false);
+        resetSpring(false);
+        state.records = [];
+        state.recordSeq = 0;
+        renderTable();
+        renderGraph();
+
+        state.isAutoSeq = true;
+        els.btnAutoSeq.textContent = '停止自动采集';
+        els.btnAutoSeq.classList.remove('btn-cyan');
+        els.btnAutoSeq.classList.add('btn-amber');
+
+        const maxN = state.demonstrateLimit ? 8 : 6;
+        let curN = 0;
+
+        const step = () => {
+          if (!state.isAutoSeq) return;
+          state.nWeights = curN;
+          syncSystemTargets(false);
+
+          state.autoSeqTimer = setTimeout(() => {
+            if (!state.isAutoSeq) return;
+            recordDataPoint(true);
+            curN += 1;
+            if (curN <= maxN) {
+              state.autoSeqTimer = setTimeout(step, 300);
+            } else {
+              stopAutoSequence();
+              showToast(`自动序列采集完成（共 ${maxN + 1} 组样本）`, 'emerald');
+            }
+          }, 820);
+        };
+
+        showToast(`启动自动序列采集：0 → ${maxN} 枚钩码...`, 'cyan');
+        step();
+      }
+
+      function stopAutoSequence() {
+        state.isAutoSeq = false;
+        if (state.autoSeqTimer) {
+          clearTimeout(state.autoSeqTimer);
+          state.autoSeqTimer = null;
+        }
+        els.btnAutoSeq.textContent = '自动序列采集 (0–6组)';
+        els.btnAutoSeq.classList.remove('btn-amber');
+        els.btnAutoSeq.classList.add('btn-cyan');
+      }
+
+      function exportCSV() {
+        if (state.records.length === 0) {
+          showToast('当前记录表为空，请先采集实验数据', 'amber');
+          return;
+        }
+        try {
+          const sp = getSpring();
+          const ols = computeOLS();
+          const schemeName = state.rulerScheme === 'zeroAtL0'
+            ? '方案二：原长调零优化方案（零点在原长处，直读Δx）'
+            : '方案一：常规固定方案（零点在顶端，读总长L）';
+
+          const metaLines = [
+            ['实验名称', '探究弹簧弹力与形变量的关系（胡克定律）'],
+            ['弹簧试样', `${sp.name} (${sp.tag})`, '理论劲度系数 k (N/m)', sp.k.toFixed(1), '原长 L0 (cm)', sp.L0.toFixed(2)],
+            ['重力加速度 g (m/s^2)', G_ACC.toFixed(2), '刻度尺计量方案', schemeName],
+            ['物理效应开关', `计入自重=${state.considerSelfWeight ? '开' : '关'}`, `弹性限度=${state.demonstrateLimit ? '开' : '关'}`, `随机误差=${state.addRandomError ? '开' : '关'}`],
+            ols
+              ? ['OLS线性拟合结果', `k_测=${ols.kMeasured.toFixed(2)} N/m`, ols.uK !== null ? `u(k)=${ols.uK.toFixed(2)} N/m` : 'u(k)=--', `R^2=${ols.r2.toFixed(5)}`, `相对误差=${ols.relErrPct.toFixed(2)}%`]
+              : ['OLS线性拟合结果', '有效线性样本不足2组'],
+            []
+          ];
+
+          const header = ['样本序号', '弹力 F (N)', '总长 L (cm)', '形变量 Δx (cm)', '逐点 k=F/Δx (N/m)', '线性状态'];
+          const rows = state.records.map((r) => [
+            r.seq,
+            r.F.toFixed(2),
+            r.L.toFixed(2),
+            r.dx.toFixed(2),
+            r.dx > 0.005 ? (r.F / (r.dx / 100)).toFixed(2) : '--',
+            r.overLimit ? '塑性超限(剔除)' : '线性区'
+          ]);
+
+          const csvBody = [...metaLines, header, ...rows].map((row) => row.join(',')).join('\r\n');
+          const blob = new Blob(['\uFEFF' + csvBody], { type: 'text/csv;charset=utf-8;' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `胡克定律实验数据_${sp.name}_k${sp.k}.csv`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showToast('已导出带完整实验元数据与拟合报告的 UTF-8 CSV 文件', 'emerald');
+        } catch (err) {
+          console.error('CSV export error:', err);
+          showToast('CSV 导出失败，请检查浏览器下载设置', 'crimson');
+        }
+      }
+
+      /* ======================================================================
+         10. 动态学术批注卡片 (Dynamic Academic Note)
+         ====================================================================== */
+      function updateAcademicNote() {
+        const card = els.academicNoteCard;
+        card.className = 'academic-note-card';
+
+        if (state.demonstrateLimit && (state.isOverLimitNow || state.hasPlasticDamage)) {
+          card.classList.add('warn-accent');
+          card.innerHTML =
+            '<strong>【弹性限度与塑性屈服】</strong>当前加载力已超过 3.00 N 弹性限度，弹簧金属晶格发生不可逆滑移（塑性变形），相同增量 Δ<span class="math-sym">F</span> 引起更大伸长量，图线向 Δ<span class="math-sym">x</span> 轴弯曲偏离胡克定律，红色三角超限点已自动剔除出 OLS 拟合。';
+          return;
+        }
+
+        if (state.blindMode) {
+          card.classList.add('amber-accent');
+          card.innerHTML =
+            '<strong>【盲测估读训练模式】</strong>精确电子读数已隐藏。请直接观察右侧双光学放大镜：测力计最小分度为 0.1 N，毫米刻度尺最小分度为 1 mm，读数均应估读至最小分度下一位（0.01 N 与 0.01 cm）。';
+          return;
+        }
+
+        if (state.rulerScheme === 'zeroAtL0' && state.considerSelfWeight) {
+          card.innerHTML =
+            '<strong>【方案二 · 自重截距抵消机制】</strong>刻度尺沿导轨将 0.00 cm 零点精准校准至竖直自然悬挂位（原长区上方无尺身干扰），直接读取形变量 Δ<span class="math-sym">x</span>，自动消除了弹簧自重产生的初始伸长 Δ<span class="math-sym">x</span><sub>0</sub> = <span class="math-sym">m</span><sub>0</sub><span class="math-sym">g</span>/(2<span class="math-sym">k</span>)，使 <span class="math-sym">F</span>–Δ<span class="math-sym">x</span> 拟合直线严格过原点。';
+          return;
+        }
+
+        if (state.rulerScheme === 'fixed' && state.considerSelfWeight) {
+          card.classList.add('amber-accent');
+          card.innerHTML =
+            '<strong>【高考误差分析 · 弹簧自重影响】</strong>常规方案以水平原长 <span class="math-sym">L</span><sub>0</sub> 换算 Δ<span class="math-sym">x</span> = <span class="math-sym">L</span> − <span class="math-sym">L</span><sub>0</sub>，竖直悬挂时自重引起初始伸长 Δ<span class="math-sym">x</span><sub>0</sub> = <span class="math-sym">m</span><sub>0</sub><span class="math-sym">g</span>/(2<span class="math-sym">k</span>)，使 <span class="math-sym">F</span>–Δ<span class="math-sym">x</span> 直线产生正横截距而斜率 <span class="math-sym">k</span> 不变。可切换至“方案二”验证零点校准消除效果。';
+          return;
+        }
+
+        if (state.rulerScheme === 'zeroAtL0') {
+          card.innerHTML =
+            '<strong>【原长调零优化方案】</strong>刻度尺尺身自 0.00 cm 端面起算并沿燕尾导轨对齐空载原长指针，原长区上方不设尺身与负刻度；实验时由 10× 光学放大镜直读形变量 Δ<span class="math-sym">x</span>，免除逐点做差引入的双重读数误差，显著降低拟合残差。';
+        } else {
+          card.innerHTML =
+            '<strong>【常规固定方案】</strong>刻度尺 0 cm 对齐弹簧上端固定点，读得总长 <span class="math-sym">L</span> 后计算 Δ<span class="math-sym">x</span> = <span class="math-sym">L</span> − <span class="math-sym">L</span><sub>0</sub>；切换至 <span class="math-sym">F</span>–<span class="math-sym">L</span> 图像并开启辅助外推线，可直接验证直线斜率为 <span class="math-sym">k</span>、横轴截距为弹簧原长 <span class="math-sym">L</span><sub>0</sub>。';
+        }
+      }
+
+      /* ======================================================================
+         11. 模式切换与事件绑定 (State Setters & Event Listeners)
+         ====================================================================== */
+      function setLoadMode(mode, notify = true) {
+        state.loadMode = mode;
+        els.loadModeBtns.forEach((b) => {
+          const active = b.dataset.loadmode === mode;
+          b.classList.remove('active', 'active-amber');
+          if (active) b.classList.add(mode === 'manual' ? 'active-amber' : 'active');
+        });
+
+        const isManual = mode === 'manual';
+        els.weightsControls.classList.toggle('active', !isManual);
+        els.manualControls.classList.toggle('active', isManual);
+        els.stageHint.textContent = isManual
+          ? '交互提示：可在画布中直接拖拽下方琥珀金拉环手柄连续施力，或使用底部滑块微调'
+          : '交互提示：可在画布中直接上下拖拽钩码释放，观察二阶阻尼简谐振动';
+
+        syncSystemTargets(false);
+        if (notify) {
+          showToast(isManual ? '已切换至手动连续施力模式（0.00 ~ 4.50 N）' : '已切换至标准挂钩码模式（50.0 g/枚）', 'cyan');
+        }
+      }
+
+      function setRulerScheme(scheme) {
+        state.rulerScheme = scheme;
+        const isOpt = scheme === 'zeroAtL0';
+        els.schemeBtns.forEach((b) => {
+          b.classList.remove('active', 'active-emerald');
+          if (b.dataset.scheme === scheme) {
+            b.classList.add(isOpt ? 'active-emerald' : 'active');
+          }
+        });
+        els.schemeTagMeta.textContent = isOpt ? '零点在原长 · 无负刻度' : '零点在顶端 · 读总长';
+        els.schemeTagMeta.style.color = isOpt ? 'var(--emerald)' : 'var(--cyan)';
+
+        syncSystemTargets(false);
+        renderTable();
+        showToast(
+          isOpt
+            ? '已切换至方案二：刻度尺滑移至原长处归零，上方无负刻度干扰'
+            : '已切换至方案一：刻度尺零点复位至上端固定点，读取弹簧总长 L',
+          isOpt ? 'emerald' : 'cyan'
+        );
+      }
+
+      function resetSpring(showMsg = true) {
+        if (state.isAutoSeq) stopAutoSequence();
+        state.nWeights = 0;
+        state.manualForceN = 0;
+        state.plasticSetCm = 0;
+        state.isOverLimitNow = false;
+        state.hasPlasticDamage = false;
+        syncSystemTargets(false);
+        if (showMsg) {
+          showToast('已卸载归零并恢复弹簧完好状态', 'cyan');
+        }
+      }
+
+      function bindEvents() {
+        // 试样选择 A / B / C
+        els.springBtns.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            if (state.isAutoSeq) stopAutoSequence();
+            state.springId = btn.dataset.spring;
+            els.springBtns.forEach((b) => b.classList.toggle('active', b === btn));
+            state.plasticSetCm = 0;
+            state.hasPlasticDamage = false;
+            syncSystemTargets(false);
+            state.currentLenCm = state.targetEqLenCm;
+            state.rulerZeroCm = state.targetRulerZeroCm;
+            renderGraph();
+            showToast(`已更换试样：${getSpring().name} (k = ${getSpring().k.toFixed(1)} N/m, L₀ = ${getSpring().L0.toFixed(2)} cm)`, 'cyan');
+          });
+        });
+
+        // 刻度尺方案切换
+        els.schemeBtns.forEach((btn) => {
+          btn.addEventListener('click', () => setRulerScheme(btn.dataset.scheme));
+        });
+
+        // 加载模式切换
+        els.loadModeBtns.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            if (state.isAutoSeq) stopAutoSequence();
+            setLoadMode(btn.dataset.loadmode, true);
+          });
+        });
+
+        // 挂钩码操作
+        els.btnAddWeight.addEventListener('click', () => {
+          if (state.isAutoSeq) stopAutoSequence();
+          if (state.nWeights < MAX_WEIGHTS) {
+            state.nWeights += 1;
+            syncSystemTargets(true);
+          }
+        });
+
+        els.btnRemoveWeight.addEventListener('click', () => {
+          if (state.isAutoSeq) stopAutoSequence();
+          if (state.nWeights > 0) {
+            state.nWeights -= 1;
+            syncSystemTargets(true);
+          }
+        });
+
+        els.btnClearLoad.addEventListener('click', () => {
+          if (state.isAutoSeq) stopAutoSequence();
+          state.nWeights = 0;
+          syncSystemTargets(false);
+        });
+
+        // 手动连续施力控件
+        const setManualF = (val) => {
+          if (state.isAutoSeq) stopAutoSequence();
+          state.manualForceN = Number(clamp(val, 0, 4.50).toFixed(2));
+          syncSystemTargets(true);
+        };
+
+        els.manualPullSlider.addEventListener('input', (e) => setManualF(Number(e.target.value)));
+        els.btnPullM01.addEventListener('click', () => setManualF(state.manualForceN - 0.10));
+        els.btnPullM005.addEventListener('click', () => setManualF(state.manualForceN - 0.05));
+        els.btnPullP005.addEventListener('click', () => setManualF(state.manualForceN + 0.05));
+        els.btnPullP01.addEventListener('click', () => setManualF(state.manualForceN + 0.10));
+        els.btnZeroPull.addEventListener('click', () => setManualF(0));
+
+        // 更换新弹簧
+        els.btnReplaceSpring.addEventListener('click', () => {
+          state.plasticSetCm = 0;
+          state.hasPlasticDamage = false;
+          if (state.loadMode === 'weights' && state.nWeights * WEIGHT_MASS * G_ACC > ELASTIC_LIMIT_N) {
+            state.nWeights = 0;
+          }
+          if (state.loadMode === 'manual' && state.manualForceN > ELASTIC_LIMIT_N) {
+            state.manualForceN = 0;
+          }
+          syncSystemTargets(false);
+          showToast('已更换一根全新的完好精密弹簧试样', 'emerald');
+        });
+
+        // 盲测估读模式
+        els.btnBlindMode.addEventListener('click', () => {
+          state.blindMode = !state.blindMode;
+          els.btnBlindMode.textContent = state.blindMode ? '盲测估读模式：开' : '盲测估读模式：关';
+          els.btnBlindMode.classList.toggle('btn-blind-active', state.blindMode);
+          updateAcademicNote();
+          showToast(
+            state.blindMode ? '已开启盲测估读模式：电子数字已隐藏，请观察双光学放大镜读数' : '已退出盲测模式，恢复电子数字示数',
+            state.blindMode ? 'amber' : 'cyan'
+          );
+        });
+
+        // 三大物理开关
+        els.chkSelfWeight.addEventListener('change', (e) => {
+          state.considerSelfWeight = e.target.checked;
+          els.chipSelfWeight.classList.toggle('on-cyan', state.considerSelfWeight);
+          syncSystemTargets(false);
+          showToast(
+            state.considerSelfWeight
+              ? `已计入弹簧自重 (m₀=80g，初始伸长 Δx₀ = ${getSelfWeightSagCm().toFixed(2)} cm)`
+              : '已关闭弹簧自重（理想轻质弹簧模型）',
+            'cyan'
+          );
+        });
+
+        els.chkElasticLimit.addEventListener('change', (e) => {
+          state.demonstrateLimit = e.target.checked;
+          els.chipElasticLimit.classList.toggle('on-crimson', state.demonstrateLimit);
+          if (!state.demonstrateLimit) {
+            state.plasticSetCm = 0;
+            state.hasPlasticDamage = false;
+            state.isOverLimitNow = false;
+          }
+          syncSystemTargets(true);
+          renderGraph();
+          showToast(
+            state.demonstrateLimit
+              ? '已开启弹性限度演示：外力 > 3.00 N 将触发塑性屈服变形'
+              : '已关闭弹性限度限制（理想胡克弹性体）',
+            state.demonstrateLimit ? 'crimson' : 'cyan'
+          );
+        });
+
+        els.chkRandomError.addEventListener('change', (e) => {
+          state.addRandomError = e.target.checked;
+          els.chipRandomError.classList.toggle('on-cyan', state.addRandomError);
+          showToast(
+            state.addRandomError ? '已开启随机测量误差（±0.02 cm / ±0.01 N）' : '已关闭随机测量误差',
+            'cyan'
+          );
+        });
+
+        // 数据采集与清空/导出
+        els.btnQuickRecord.addEventListener('click', () => recordDataPoint(false));
+        els.btnRecordTop.addEventListener('click', () => recordDataPoint(false));
+        els.btnAutoSeq.addEventListener('click', startAutoSequence);
+        els.btnExportCSV.addEventListener('click', exportCSV);
+        els.btnClearData.addEventListener('click', () => {
+          if (state.isAutoSeq) stopAutoSequence();
+          state.records = [];
+          state.recordSeq = 0;
+          state.hoveredIdx = -1;
+          renderTable();
+          renderGraph();
+          showToast('已清空所有实验数据记录', 'cyan');
+        });
+
+        // 表格单行删除事件委托
+        els.dataTableBody.addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-del]');
+          if (!btn) return;
+          const idx = Number(btn.dataset.del);
+          if (!Number.isNaN(idx) && idx >= 0 && idx < state.records.length) {
+            state.records.splice(idx, 1);
+            state.hoveredIdx = -1;
+            renderTable();
+            renderGraph();
+          }
+        });
+
+        // 图像模式与残差/外推开关
+        els.graphModeBtns.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.graphMode = btn.dataset.gmode;
+            els.graphModeBtns.forEach((b) => b.classList.toggle('active', b === btn));
+            renderGraph();
+          });
+        });
+
+        els.chkResiduals.addEventListener('change', (e) => {
+          state.showResiduals = e.target.checked;
+          renderGraph();
+        });
+
+        els.chkExtrapolate.addEventListener('change', (e) => {
+          state.showExtrapolate = e.target.checked;
+          renderGraph();
+        });
+
+        // 装置画布拖拽事件（鼠标 + 触控）
+        els.apparatusCanvas.addEventListener('mousedown', onStageDown);
+        window.addEventListener('mousemove', onStageMove);
+        window.addEventListener('mouseup', onStageUp);
+
+        els.apparatusCanvas.addEventListener('touchstart', onStageDown, { passive: false });
+        window.addEventListener('touchmove', onStageMove, { passive: false });
+        window.addEventListener('touchend', onStageUp);
+
+        // 科学绘图悬停拾取
+        els.graphCanvas.addEventListener('mousemove', (e) => {
+          const rect = els.graphCanvas.getBoundingClientRect();
+          const mx = e.clientX - rect.left;
+          const my = e.clientY - rect.top;
+          let found = -1;
+          let minD = 15;
+          for (let i = 0; i < plotPointsCache.length; i++) {
+            const p = plotPointsCache[i];
+            const d = Math.hypot(mx - p.px, my - p.py);
+            if (d < minD) {
+              minD = d;
+              found = i;
+            }
+          }
+          if (found !== state.hoveredIdx) {
+            state.hoveredIdx = found;
+            els.graphCanvas.style.cursor = found >= 0 ? 'pointer' : 'default';
+            renderGraph();
+          }
+        });
+
+        els.graphCanvas.addEventListener('mouseleave', () => {
+          if (state.hoveredIdx !== -1) {
+            state.hoveredIdx = -1;
+            renderGraph();
+          }
+        });
+
+        // 自适应尺寸重绘
+        window.addEventListener('resize', resizeCanvases);
+        if (typeof ResizeObserver !== 'undefined') {
+          const ro = new ResizeObserver(resizeCanvases);
+          ro.observe(els.stageWrap);
+          ro.observe(els.graphWrap);
+        }
+      }
+
+      /* ======================================================================
+         12. 主渲染与物理循环 (Main Loop & Bootstrapping)
+         ====================================================================== */
+      let lastTs = 0;
+
+      function mainLoop(ts) {
+        if (!lastTs) lastTs = ts;
+        const dt = (ts - lastTs) / 1000;
+        lastTs = ts;
+
+        try {
+          stepPhysics(dt);
+          renderApparatus();
+        } catch (err) {
+          console.error('Simulation loop error:', err);
+        }
+
+        requestAnimationFrame(mainLoop);
+      }
+
+      window.onload = function () {
+        bindEvents();
+        resizeCanvases();
+        syncSystemTargets(false);
+        state.currentLenCm = state.targetEqLenCm;
+        state.rulerZeroCm = state.targetRulerZeroCm;
+        renderTable();
+        renderGraph();
+        updateAcademicNote();
+        requestAnimationFrame(mainLoop);
+      };
+    })();
+  </script>
+</body>
+</html>

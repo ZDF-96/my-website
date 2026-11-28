@@ -1,0 +1,2629 @@
+ <!DOCTYPE html>
+<html lang="zh-CN" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>高中物理：匀变速直线运动核心推论深度推导与交互仿真</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- KaTeX CSS & JS -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'PingFang SC', 'Microsoft YaHei', 'sans-serif'],
+            mono: ['JetBrains Mono', 'Fira Code', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* 自定义滚动条与精致细节 */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.1); }
+    ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.4); border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(100, 116, 139, 0.7); }
+
+    .katex-display {
+      margin: 0.65em 0 !important;
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding: 0.25rem 0;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.3);
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #3b82f6;
+      cursor: pointer;
+      border: 2px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(59, 130, 246, 0.45);
+      transition: transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+
+    .glass-card {
+      backdrop-filter: blur(12px);
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .formula-box {
+      border-left: 4px solid #3b82f6;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-300 selection:bg-blue-500 selection:text-white">
+
+  <!-- 顶部导航栏 -->
+  <header class="sticky top-0 z-50 border-b border-slate-200/80 dark:border-slate-800/80 bg-white/85 dark:bg-slate-900/85 glass-card">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <!-- 标题与徽标 -->
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center text-white font-bold shadow-md shadow-blue-500/20 shrink-0">
+            <span class="text-lg font-serif italic">v-t</span>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300 border border-blue-200 dark:border-blue-800">必修一 · 运动学核心</span>
+              <h1 class="text-lg sm:text-xl font-bold tracking-tight text-slate-900 dark:text-white">匀变速直线运动核心推论深度推导与仿真</h1>
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">代数严格证明 × $v\text{-}t$ 图像几何割补 × 实时物理实验仿真</p>
+          </div>
+        </div>
+
+        <!-- 视图模式与主题控制 -->
+        <div class="flex items-center gap-2 self-start md:self-auto">
+          <button id="toggleViewModeBtn" onclick="toggleLectureMode()" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-slate-700/80 text-slate-700 dark:text-slate-200 flex items-center gap-2 transition">
+            <svg class="w-4 h-4 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+            </svg>
+            <span id="viewModeText">切换：全部展开讲义模式</span>
+          </button>
+
+          <button onclick="toggleTheme()" class="p-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition" title="切换深色/浅色教材主题">
+            <svg id="sunIcon" class="w-5 h-5 hidden dark:block text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
+            </svg>
+            <svg id="moonIcon" class="w-5 h-5 block dark:hidden text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- 模块切换标签栏 -->
+      <nav id="moduleTabs" class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto pt-3 pb-1 no-scrollbar">
+        <button onclick="switchTab(1)" id="tabBtn-1" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition flex items-center gap-1.5 bg-blue-600 text-white shadow-sm shadow-blue-500/30">
+          <span class="w-5 h-5 rounded-full bg-white/20 flex items-center justify-center text-xs">1</span>
+          <span>平均速度与中间时刻速度 $\bar{v}=v_{t/2}$</span>
+        </button>
+        <button onclick="switchTab(2)" id="tabBtn-2" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition flex items-center gap-1.5 bg-slate-200/70 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 hover:bg-slate-300/60 dark:hover:bg-slate-700">
+          <span class="w-5 h-5 rounded-full bg-slate-300 dark:bg-slate-700 flex items-center justify-center text-xs">2</span>
+          <span>中间位置速度 $v_{x/2}$ 及大小比较</span>
+        </button>
+        <button onclick="switchTab(3)" id="tabBtn-3" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition flex items-center gap-1.5 bg-slate-200/70 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 hover:bg-slate-300/60 dark:hover:bg-slate-700">
+          <span class="w-5 h-5 rounded-full bg-slate-300 dark:bg-slate-700 flex items-center justify-center text-xs">3</span>
+          <span>$v_0=0$ 等分时间 ($T$) 三大比例</span>
+        </button>
+        <button onclick="switchTab(4)" id="tabBtn-4" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition flex items-center gap-1.5 bg-slate-200/70 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 hover:bg-slate-300/60 dark:hover:bg-slate-700">
+          <span class="w-5 h-5 rounded-full bg-slate-300 dark:bg-slate-700 flex items-center justify-center text-xs">4</span>
+          <span>$v_0=0$ 等分位移 ($x_0$) 速度与时间比</span>
+        </button>
+        <button onclick="switchTab(5)" id="tabBtn-5" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition flex items-center gap-1.5 bg-slate-200/70 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 hover:bg-slate-300/60 dark:hover:bg-slate-700">
+          <span class="w-5 h-5 rounded-full bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center text-xs">★</span>
+          <span>速查总表与课堂辨析题</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- 主体内容容器 -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-10">
+
+    <!-- ==================== 模块一：平均速度与中间时刻瞬时速度 ==================== -->
+    <section id="module-1" class="module-section space-y-6">
+      <!-- 模块标题横幅 -->
+      <div class="rounded-2xl bg-gradient-to-r from-blue-600/10 via-indigo-600/5 to-transparent dark:from-blue-900/30 dark:via-indigo-900/15 border border-blue-200 dark:border-blue-800/60 p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">核心推论一 · 普适规律（任意匀变速直线运动均成立）</span>
+            <h2 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white mt-1">
+              平均速度与中间时刻瞬时速度：$\bar{v} = v_{\frac{t}{2}} = \dfrac{v_0 + v}{2}$
+            </h2>
+          </div>
+          <div class="px-4 py-2 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-blue-300 dark:border-blue-700 shadow-sm">
+            <span class="text-xs text-slate-500 dark:text-slate-400 block">核心等价关系式</span>
+            <span class="text-base sm:text-lg font-bold text-blue-600 dark:text-blue-400">
+              $$\bar{v} = \frac{x}{t} = v_{\frac{t}{2}} = \frac{v_0 + v}{2}$$
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 推导与仿真分栏 -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- 左侧：双视角严格推导 (5列) -->
+        <div class="lg:col-span-5 space-y-5">
+          <!-- 代数法推导卡片 -->
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+            <div class="flex items-center gap-2.5 mb-3">
+              <span class="px-2.5 py-1 rounded-lg bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 text-xs font-bold">视角 A</span>
+              <h3 class="font-bold text-base sm:text-lg text-slate-900 dark:text-white">代数法严格推导（公式联立）</h3>
+            </div>
+            <div class="space-y-3 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
+              <p>设物体做匀变速直线运动，初速度为 $v_0$，加速度为 $a$，经历时间 $t$ 后的末速度为 $v$，总位移为 $x$。</p>
+              <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 formula-box space-y-2">
+                <p class="font-semibold text-slate-900 dark:text-white text-xs uppercase tracking-wider">第一步：推导平均速度 $\bar{v} = \frac{v_0 + v}{2}$</p>
+                <p>由位移公式 $x = v_0 t + \frac{1}{2}at^2$ 与平均速度定义 $\bar{v} = \frac{x}{t}$：</p>
+                $$\bar{v} = \frac{x}{t} = \frac{v_0 t + \frac{1}{2}at^2}{t} = v_0 + \frac{1}{2}at$$
+                <p>将之拆项并代入速度公式 $v = v_0 + at$：</p>
+                $$\bar{v} = \frac{2v_0 + at}{2} = \frac{v_0 + (v_0 + at)}{2} = \frac{v_0 + v}{2}$$
+              </div>
+
+              <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 formula-box space-y-2" style="border-left-color: #10b981;">
+                <p class="font-semibold text-slate-900 dark:text-white text-xs uppercase tracking-wider">第二步：计算中间时刻 $\frac{t}{2}$ 的瞬时速度 $v_{\frac{t}{2}}$</p>
+                <p>在时刻 $t' = \frac{t}{2}$ 时，由速度公式得：</p>
+                $$v_{\frac{t}{2}} = v_0 + a\cdot\left(\frac{t}{2}\right) = v_0 + \frac{1}{2}at = \frac{v_0 + v}{2}$$
+                <p class="text-emerald-600 dark:text-emerald-400 font-semibold pt-1">
+                  ✓ 由此严格证得：$\bar{v} = v_{\frac{t}{2}} = \dfrac{v_0 + v}{2}$
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- 几何法推导卡片 -->
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+            <div class="flex items-center gap-2.5 mb-3">
+              <span class="px-2.5 py-1 rounded-lg bg-amber-100 dark:bg-amber-900/50 text-amber-700 dark:text-amber-300 text-xs font-bold">视角 B</span>
+              <h3 class="font-bold text-base sm:text-lg text-slate-900 dark:text-white">几何法推导（$v\text{-}t$ 图像割补与中位线）</h3>
+            </div>
+            <div class="space-y-2.5 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
+              <p>
+                在 $v\text{-}t$ 图像中，图线与时间轴围成的<strong>直角梯形面积</strong>代表位移 $x$：
+              </p>
+              <ul class="list-disc list-inside space-y-1.5 text-slate-600 dark:text-slate-300">
+                <li><strong>梯形中位线定理</strong>：$t/2$ 时刻对应的竖直高度 $v_{\frac{t}{2}}$ 恰好是直角梯形上底 $v_0$ 与下底 $v$ 的中位线，故 $v_{\frac{t}{2}} = \frac{v_0 + v}{2}$。</li>
+                <li><strong>全等三角形面积割补</strong>：过中点 $M\left(\frac{t}{2}, v_{\frac{t}{2}}\right)$ 作水平线 $\bar{v} = v_{\frac{t}{2}}$，左上方削去的直角三角形（底为 $\frac{t}{2}$，高为 $\frac{1}{2}at$）与右下方补上的直角三角形<strong>全等</strong>！</li>
+                <li>因此：$\text{S}_{\text{梯形}} = \text{S}_{\text{矩形}} = v_{\frac{t}{2}} \cdot t \implies \bar{v} = \frac{x}{t} = v_{\frac{t}{2}}$。</li>
+              </ul>
+              <div class="mt-2 p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-xs text-amber-800 dark:text-amber-300">
+                💡 <strong>交互提示</strong>：点击右侧仿真区的<strong>「演示三角形割补动画」</strong>按钮，直观观察左上角三角形绕中点 $M$ 旋转 $180^\circ$ 严丝合缝填补右下角的过程！
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右侧：交互式双轨仿真与 v-t 割补图解 (7列) -->
+        <div class="lg:col-span-7 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
+            <div>
+              <h3 class="font-bold text-base sm:text-lg text-slate-900 dark:text-white flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-blue-500 animate-pulse"></span>
+                双轨道运动对比 & $v\text{-}t$ 面积割补动态实验室
+              </h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400">轨道A：匀变速运动物块 ｜ 轨道B：恒定速度 $\bar{v}=v_{t/2}$ 参考物块（同时同地出发、同时到达终点）</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="m1PlayBtn" onclick="toggleM1Play()" class="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm transition">
+                <span id="m1PlayIcon">▶</span> <span id="m1PlayText">播放运动</span>
+              </button>
+              <button id="m1CutPasteBtn" onclick="triggerM1CutPaste()" class="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold flex items-center gap-1.5 shadow-sm transition">
+                <span>✂</span> <span id="m1CutPasteText">演示三角形割补动画</span>
+              </button>
+              <button onclick="resetM1()" class="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 text-xs font-medium transition">
+                重置
+              </button>
+            </div>
+          </div>
+
+          <!-- 参数调节滑块面板 -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 dark:bg-slate-800/60 p-3.5 rounded-xl border border-slate-200/60 dark:border-slate-700/60">
+            <div>
+              <div class="flex justify-between text-xs font-medium mb-1">
+                <span class="text-slate-600 dark:text-slate-300">初速度 $v_0$</span>
+                <span id="m1V0Val" class="font-mono font-bold text-blue-600 dark:text-blue-400">2.0 m/s</span>
+              </div>
+              <input id="m1V0Slider" type="range" min="0" max="8" step="0.5" value="2" oninput="updateM1Params()" class="w-full" />
+            </div>
+            <div>
+              <div class="flex justify-between text-xs font-medium mb-1">
+                <span class="text-slate-600 dark:text-slate-300">加速度 $a$</span>
+                <span id="m1AVal" class="font-mono font-bold text-indigo-600 dark:text-indigo-400">2.0 m/s²</span>
+              </div>
+              <input id="m1ASlider" type="range" min="-2" max="4" step="0.5" value="2" oninput="updateM1Params()" class="w-full" />
+            </div>
+            <div>
+              <div class="flex justify-between text-xs font-medium mb-1">
+                <span class="text-slate-600 dark:text-slate-300">总时间 $t$</span>
+                <span id="m1TVal" class="font-mono font-bold text-emerald-600 dark:text-emerald-400">4.0 s</span>
+              </div>
+              <input id="m1TSlider" type="range" min="2" max="6" step="0.5" value="4" oninput="updateM1Params()" class="w-full" />
+            </div>
+          </div>
+
+          <!-- 实时物理量读数条 -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
+            <div class="p-2.5 rounded-xl bg-slate-100/80 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700">
+              <span class="text-[11px] text-slate-500 dark:text-slate-400 block">末速度 $v = v_0 + at$</span>
+              <span id="m1StatV" class="font-mono text-sm sm:text-base font-bold text-slate-900 dark:text-white">10.00 m/s</span>
+            </div>
+            <div class="p-2.5 rounded-xl bg-blue-500/10 border border-blue-500/30">
+              <span class="text-[11px] text-blue-600 dark:text-blue-300 block">中间时刻速度 $v_{t/2}$</span>
+              <span id="m1StatVt2" class="font-mono text-sm sm:text-base font-bold text-blue-600 dark:text-blue-400">6.00 m/s</span>
+            </div>
+            <div class="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30">
+              <span class="text-[11px] text-emerald-600 dark:text-emerald-300 block">平均速度 $\bar{v} = \frac{v_0+v}{2}$</span>
+              <span id="m1StatVbar" class="font-mono text-sm sm:text-base font-bold text-emerald-600 dark:text-emerald-400">6.00 m/s</span>
+            </div>
+            <div class="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30">
+              <span class="text-[11px] text-amber-600 dark:text-amber-300 block">总位移 $x = \bar{v}\cdot t$</span>
+              <span id="m1StatX" class="font-mono text-sm sm:text-base font-bold text-amber-600 dark:text-amber-400">24.00 m</span>
+            </div>
+          </div>
+
+          <!-- Canvas 画布：上方双轨对比 + 下方 v-t 图像割补 -->
+          <div class="relative rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-950/5 dark:bg-slate-950/60">
+            <canvas id="canvasM1" class="w-full block" style="height: 490px;"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 模块二：中间位置瞬时速度及与中间时刻速度比较 ==================== -->
+    <section id="module-2" class="module-section hidden space-y-6">
+      <!-- 模块标题横幅 -->
+      <div class="rounded-2xl bg-gradient-to-r from-purple-600/10 via-fuchsia-600/5 to-transparent dark:from-purple-900/30 dark:via-fuchsia-900/15 border border-purple-200 dark:border-purple-800/60 p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-purple-600 dark:text-purple-400">核心推论二 · 普适规律（加速与减速均满足 $v_{x/2} > v_{t/2}$）</span>
+            <h2 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white mt-1">
+              中间位置瞬时速度：$v_{\frac{x}{2}} = \sqrt{\dfrac{v_0^2 + v^2}{2}}$ 及与 $v_{\frac{t}{2}}$ 的大小比较
+            </h2>
+          </div>
+          <div class="px-4 py-2 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-purple-300 dark:border-purple-700 shadow-sm">
+            <span class="text-xs text-slate-500 dark:text-slate-400 block">恒成立不等式 ($a \neq 0$)</span>
+            <span class="text-base sm:text-lg font-bold text-purple-600 dark:text-purple-400">
+              $$v_{\frac{x}{2}} = \sqrt{\frac{v_0^2 + v^2}{2}} > v_{\frac{t}{2}} = \frac{v_0 + v}{2}$$
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- 左侧：严格推导与比较 (5列) -->
+        <div class="lg:col-span-5 space-y-5">
+          <!-- 代数法推导 v_{x/2} -->
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+            <div class="flex items-center gap-2.5 mb-3">
+              <span class="px-2.5 py-1 rounded-lg bg-purple-100 dark:bg-purple-900/50 text-purple-700 dark:text-purple-300 text-xs font-bold">推导 1</span>
+              <h3 class="font-bold text-base sm:text-lg text-slate-900 dark:text-white">分段列速度-位移公式推导 $v_{\frac{x}{2}}$</h3>
+            </div>
+            <div class="space-y-3 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
+              <p>设总位移为 $x$，物体经过位移中点（即 $\frac{x}{2}$ 处）时的瞬时速度为 $v_{\frac{x}{2}}$。</p>
+              <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 formula-box" style="border-left-color: #a855f7;">
+                <p>对<strong>前半段位移 $\frac{x}{2}$</strong> 与<strong>后半段位移 $\frac{x}{2}$</strong> 分别应用速度-位移公式 $v^2 - v_0^2 = 2ax$：</p>
+                $$\begin{cases} v_{\frac{x}{2}}^2 - v_0^2 = 2a \cdot \dfrac{x}{2} \quad \text{①} \\[6pt] v^2 - v_{\frac{x}{2}}^2 = 2a \cdot \dfrac{x}{2} \quad \text{②} \end{cases}$$
+                <p class="mt-2">由 $\text{①} = \text{②}$ 消去 $2a\cdot\frac{x}{2}$ 得：</p>
+                $$v_{\frac{x}{2}}^2 - v_0^2 = v^2 - v_{\frac{x}{2}}^2 \implies 2v_{\frac{x}{2}}^2 = v_0^2 + v^2$$
+                $$v_{\frac{x}{2}} = \sqrt{\frac{v_0^2 + v^2}{2}}$$
+              </div>
+              <p class="text-xs text-slate-500 dark:text-slate-400">
+                注：推导过程中 $2a\cdot\frac{x}{2}$ 被整体消去，因此<strong>无论匀加速 ($a>0$) 还是匀减速 ($a<0$)，该公式完全相同</strong>。
+              </p>
+            </div>
+          </div>
+
+          <!-- 大小比较：代数作差法 + 图像面积平分法 -->
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm space-y-3">
+            <div class="flex items-center gap-2.5">
+              <span class="px-2.5 py-1 rounded-lg bg-rose-100 dark:bg-rose-900/50 text-rose-700 dark:text-rose-300 text-xs font-bold">推导 2</span>
+              <h3 class="font-bold text-base sm:text-lg text-slate-900 dark:text-white">为什么永远有 $v_{\frac{x}{2}} > v_{\frac{t}{2}}$？</h3>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 formula-box text-sm space-y-2" style="border-left-color: #f43f5e;">
+              <p class="font-semibold text-slate-900 dark:text-white text-xs uppercase">方法一：平方作差法（均值不等式）</p>
+              $$v_{\frac{x}{2}}^2 - v_{\frac{t}{2}}^2 = \frac{v_0^2 + v^2}{2} - \left(\frac{v_0 + v}{2}\right)^2 = \frac{2(v_0^2 + v^2) - (v_0^2 + 2v_0v + v^2)}{4}$$
+              $$v_{\frac{x}{2}}^2 - v_{\frac{t}{2}}^2 = \frac{(v - v_0)^2}{4} = \frac{a^2 t^2}{4} > 0 \quad (\text{当 } a \neq 0)$$
+              <p class="text-rose-600 dark:text-rose-400 font-semibold text-xs">
+                由于速度大小均为正值，平方大者必大，故无论匀加速还是匀减速，恒有 $v_{\frac{x}{2}} > v_{\frac{t}{2}}$！
+              </p>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-purple-50/70 dark:bg-purple-950/30 border border-purple-200 dark:border-purple-800/60 text-sm space-y-1.5">
+              <p class="font-semibold text-purple-900 dark:text-purple-200 text-xs uppercase">方法二：$v\text{-}t$ 图像面积平分直观解释</p>
+              <p class="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+                • 竖直线 $t = \frac{t}{2}$ 将梯形<strong>底边（时间）平分</strong>，但左右两部分面积不相等（速度小的一侧面积小，速度大的一侧面积大）。<br/>
+                • 要使左右两侧面积相等（各占总位移的 $\frac{x}{2}$），<strong>平分面积的竖直线 $t_{x/2}$ 必须向速度较大的一侧偏移</strong>，因此其对应的纵坐标 $v_{\frac{x}{2}}$ 必然高于 $v_{\frac{t}{2}}$！
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右侧：交互仿真 (7列) -->
+        <div class="lg:col-span-7 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
+            <div>
+              <h3 class="font-bold text-base sm:text-lg text-slate-900 dark:text-white flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-purple-500 animate-pulse"></span>
+                $v_{\frac{x}{2}}$ 与 $v_{\frac{t}{2}}$ 空间位置及 $v\text{-}t$ 面积平分仿真
+              </h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400">对比中间时刻位置 $x(t/2)$ 与中间位移位置 $x/2$，观察平分面积竖直线的偏移方向</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button onclick="setM2Preset('accel')" id="m2PresetAccel" class="px-3 py-1.5 rounded-xl bg-purple-600 text-white text-xs font-semibold transition shadow-sm">
+                匀加速模式 ($a>0$)
+              </button>
+              <button onclick="setM2Preset('decel')" id="m2PresetDecel" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 text-xs font-semibold transition">
+                匀减速模式 ($a<0$)
+              </button>
+              <button id="m2PlayBtn" onclick="toggleM2Play()" class="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold flex items-center gap-1 transition">
+                <span id="m2PlayIcon">▶</span> <span id="m2PlayText">播放运动</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 参数滑块 -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50 dark:bg-slate-800/60 p-3.5 rounded-xl border border-slate-200/60 dark:border-slate-700/60">
+            <div>
+              <div class="flex justify-between text-xs font-medium mb-1">
+                <span class="text-slate-600 dark:text-slate-300">初速度 $v_0$</span>
+                <span id="m2V0Val" class="font-mono font-bold text-blue-600 dark:text-blue-400">2.0 m/s</span>
+              </div>
+              <input id="m2V0Slider" type="range" min="0" max="12" step="0.5" value="2" oninput="updateM2Params()" class="w-full" />
+            </div>
+            <div>
+              <div class="flex justify-between text-xs font-medium mb-1">
+                <span class="text-slate-600 dark:text-slate-300">末速度 $v$</span>
+                <span id="m2VVal" class="font-mono font-bold text-purple-600 dark:text-purple-400">10.0 m/s</span>
+              </div>
+              <input id="m2VSlider" type="range" min="0" max="12" step="0.5" value="10" oninput="updateM2Params()" class="w-full" />
+            </div>
+          </div>
+
+          <!-- 读数面板 -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
+            <div class="p-2.5 rounded-xl bg-blue-500/10 border border-blue-500/30">
+              <span class="text-[11px] text-blue-600 dark:text-blue-300 block">中间时刻速度 $v_{t/2}$</span>
+              <span id="m2StatVt2" class="font-mono text-sm sm:text-base font-bold text-blue-600 dark:text-blue-400">6.00 m/s</span>
+            </div>
+            <div class="p-2.5 rounded-xl bg-purple-500/10 border border-purple-500/30">
+              <span class="text-[11px] text-purple-600 dark:text-purple-300 block">中间位置速度 $v_{x/2}$</span>
+              <span id="m2StatVx2" class="font-mono text-sm sm:text-base font-bold text-purple-600 dark:text-purple-400">7.21 m/s</span>
+            </div>
+            <div class="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30">
+              <span class="text-[11px] text-rose-600 dark:text-rose-300 block">速度差 $\Delta v = v_{x/2} - v_{t/2}$</span>
+              <span id="m2StatDiff" class="font-mono text-sm sm:text-base font-bold text-rose-600 dark:text-rose-400">+1.21 m/s (>0)</span>
+            </div>
+            <div class="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30">
+              <span class="text-[11px] text-amber-600 dark:text-amber-300 block">到达 $x/2$ 时刻 $t_{x/2}$</span>
+              <span id="m2StatTx2" class="font-mono text-sm sm:text-base font-bold text-amber-600 dark:text-amber-400">2.61 s (总 4.0s)</span>
+            </div>
+          </div>
+
+          <!-- Canvas 画布 -->
+          <div class="relative rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-950/5 dark:bg-slate-950/60">
+            <canvas id="canvasM2" class="w-full block" style="height: 490px;"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 模块三：初速度为0的匀加速直线运动——等分时间(T)比例 ==================== -->
+    <section id="module-3" class="module-section hidden space-y-6">
+      <!-- 模块标题横幅 -->
+      <div class="rounded-2xl bg-gradient-to-r from-emerald-600/10 via-teal-600/5 to-transparent dark:from-emerald-900/30 dark:via-teal-900/15 border border-emerald-200 dark:border-emerald-800/60 p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded bg-rose-500/15 text-rose-600 dark:text-rose-400 text-xs font-bold border border-rose-500/30">条件限制：仅限 $v_0 = 0$（或末速度为0逆向过程）</span>
+              <span class="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">核心推论三 · 等分时间 $T$</span>
+            </div>
+            <h2 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white mt-1">
+              初速度为0的匀加速直线运动——等分时间 ($T$) 三大比例推论
+            </h2>
+          </div>
+          <div class="px-4 py-2 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-emerald-300 dark:border-emerald-700 shadow-sm text-xs sm:text-sm font-mono font-bold text-emerald-600 dark:text-emerald-400">
+            <div>末速度比 $1:2:3:\dots:n$</div>
+            <div>总位移比 $1^2:2^2:3^2:\dots:n^2$</div>
+            <div>分段位移比 $1:3:5:\dots:(2n-1)$</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- 左侧：三大比例推导 (5列) -->
+        <div class="lg:col-span-5 space-y-4">
+          <!-- 比例 1 -->
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm">
+            <div class="flex items-center gap-2 mb-2">
+              <span class="w-6 h-6 rounded-lg bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 font-bold text-xs flex items-center justify-center">①</span>
+              <h3 class="font-bold text-base text-slate-900 dark:text-white">$1T, 2T, 3T, \dots, nT$ 末瞬时速度之比</h3>
+            </div>
+            <div class="text-sm text-slate-700 dark:text-slate-300 space-y-1.5">
+              <p>因 $v_0 = 0$，由速度公式 $v = at$，将 $t = 1T, 2T, 3T, \dots, nT$ 依次代入：</p>
+              <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 formula-box" style="border-left-color: #10b981;">
+                $$v_1 : v_2 : v_3 : \dots : v_n = aT : 2aT : 3aT : \dots : naT$$
+                $$\mathbf{v_1 : v_2 : v_3 : \dots : v_n = 1 : 2 : 3 : \dots : n}$$
+              </div>
+            </div>
+          </div>
+
+          <!-- 比例 2 -->
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm">
+            <div class="flex items-center gap-2 mb-2">
+              <span class="w-6 h-6 rounded-lg bg-blue-100 dark:bg-blue-900/60 text-blue-700 dark:text-blue-300 font-bold text-xs flex items-center justify-center">②</span>
+              <h3 class="font-bold text-base text-slate-900 dark:text-white">前 $1T$、前 $2T$、前 $3T \dots$ 前 $nT$ 的总位移之比</h3>
+            </div>
+            <div class="text-sm text-slate-700 dark:text-slate-300 space-y-1.5">
+              <p>由位移公式 $x = \frac{1}{2}at^2$，令单位位移 $x_1 = \frac{1}{2}aT^2$：</p>
+              <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 formula-box" style="border-left-color: #3b82f6;">
+                $$x_1 : x_2 : x_3 : \dots : x_n = \frac{1}{2}a(T)^2 : \frac{1}{2}a(2T)^2 : \frac{1}{2}a(3T)^2 : \dots : \frac{1}{2}a(nT)^2$$
+                $$\mathbf{x_1 : x_2 : x_3 : \dots : x_n = 1^2 : 2^2 : 3^2 : \dots : n^2 = 1 : 4 : 9 : \dots : n^2}$$
+              </div>
+            </div>
+          </div>
+
+          <!-- 比例 3 -->
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm">
+            <div class="flex items-center gap-2 mb-2">
+              <span class="w-6 h-6 rounded-lg bg-amber-100 dark:bg-amber-900/60 text-amber-700 dark:text-amber-300 font-bold text-xs flex items-center justify-center">③</span>
+              <h3 class="font-bold text-base text-slate-900 dark:text-white">第1个 $T$、第2个 $T$、第3个 $T \dots$ 第 $n$ 个 $T$ 内的位移之比</h3>
+            </div>
+            <div class="text-sm text-slate-700 dark:text-slate-300 space-y-1.5">
+              <p>第 $n$ 个 $T$ 内的位移等于“前 $nT$ 总位移”减去“前 $(n-1)T$ 总位移”：</p>
+              <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 formula-box space-y-1" style="border-left-color: #f59e0b;">
+                $$x_{\text{I}} = x_1 = 1 \cdot \frac{1}{2}aT^2$$
+                $$x_{\text{II}} = x_2 - x_1 = (2^2 - 1^2)\frac{1}{2}aT^2 = 3 \cdot \frac{1}{2}aT^2$$
+                $$x_{\text{III}} = x_3 - x_2 = (3^2 - 2^2)\frac{1}{2}aT^2 = 5 \cdot \frac{1}{2}aT^2$$
+                $$x_N = x_n - x_{n-1} = \left[n^2 - (n-1)^2\right]\frac{1}{2}aT^2 = (2n-1)\frac{1}{2}aT^2$$
+                $$\mathbf{x_{\text{I}} : x_{\text{II}} : x_{\text{III}} : \dots : x_N = 1 : 3 : 5 : \dots : (2n-1)}$$
+              </div>
+              <p class="text-xs text-amber-600 dark:text-amber-400 font-medium pt-1">
+                ★ 几何本质：右侧 $v\text{-}t$ 图像中，若以第1个 $T$ 的小三角形为单位面积 $x_0$，则第1~5个 $T$ 竖直条带内包含的全等单位小三角形个数恰好是 $1, 3, 5, 7, 9$！
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右侧：频闪摄影轨道与单位三角形网格图解 (7列) -->
+        <div class="lg:col-span-7 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
+            <div>
+              <h3 class="font-bold text-base sm:text-lg text-slate-900 dark:text-white flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                频闪摄影轨道 & $v\text{-}t$ 单位小三角形网格分解图
+              </h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400">点击下方时间段按钮或直接点击画布，高亮对应第 $k$ 个 $T$ 的频闪位移与单位三角形数量</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="m3PlayBtn" onclick="toggleM3Play()" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm transition">
+                <span id="m3PlayIcon">▶</span> <span id="m3PlayText">频闪运动演示</span>
+              </button>
+              <button onclick="resetM3()" class="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-600 dark:text-slate-300 text-xs font-medium transition">
+                重置
+              </button>
+            </div>
+          </div>
+
+          <!-- 时间段交互高亮选择器 -->
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 dark:bg-slate-800/60 p-3 rounded-xl border border-slate-200/60 dark:border-slate-700/60">
+            <span class="text-xs font-semibold text-slate-600 dark:text-slate-300">点击高亮指定时间段：</span>
+            <div class="flex flex-wrap gap-1.5" id="m3SegmentBtns">
+              <button onclick="selectM3Segment(0)" data-seg="0" class="m3-seg-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-600 text-white transition">全部显示 (25x₀)</button>
+              <button onclick="selectM3Segment(1)" data-seg="1" class="m3-seg-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 hover:bg-emerald-500/20 transition">第1个T (1x₀)</button>
+              <button onclick="selectM3Segment(2)" data-seg="2" class="m3-seg-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 hover:bg-emerald-500/20 transition">第2个T (3x₀)</button>
+              <button onclick="selectM3Segment(3)" data-seg="3" class="m3-seg-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 hover:bg-emerald-500/20 transition">第3个T (5x₀)</button>
+              <button onclick="selectM3Segment(4)" data-seg="4" class="m3-seg-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 hover:bg-emerald-500/20 transition">第4个T (7x₀)</button>
+              <button onclick="selectM3Segment(5)" data-seg="5" class="m3-seg-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 hover:bg-emerald-500/20 transition">第5个T (9x₀)</button>
+            </div>
+          </div>
+
+          <!-- 选中时间段详情反馈条 -->
+          <div id="m3InfoBanner" class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+            <span id="m3InfoTitle" class="font-bold text-emerald-700 dark:text-emerald-300">当前检视：前 5T 全过程总览</span>
+            <span id="m3InfoDetail" class="font-mono text-slate-700 dark:text-slate-300">累计位移比 1 : 4 : 9 : 16 : 25 ｜ 分段位移比 1 : 3 : 5 : 7 : 9</span>
+          </div>
+
+          <!-- Canvas 画布 -->
+          <div class="relative rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-950/5 dark:bg-slate-950/60">
+            <canvas id="canvasM3" class="w-full block cursor-pointer" style="height: 510px;"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 模块四：初速度为0的匀加速直线运动——等分位移(x0)时间比例 ==================== -->
+    <section id="module-4" class="module-section hidden space-y-6">
+      <!-- 模块标题横幅 -->
+      <div class="rounded-2xl bg-gradient-to-r from-amber-600/10 via-orange-600/5 to-transparent dark:from-amber-900/30 dark:via-orange-900/15 border border-amber-200 dark:border-amber-800/60 p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded bg-rose-500/15 text-rose-600 dark:text-rose-400 text-xs font-bold border border-rose-500/30">条件限制：仅限 $v_0 = 0$（或末速度为0逆向过程）</span>
+              <span class="text-xs font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">核心推论四 · 等分位移 $x_0$</span>
+            </div>
+            <h2 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white mt-1">
+              初速度为0的匀加速直线运动——等分位移 ($x_0$) 末速度之比与时间比例推论
+            </h2>
+          </div>
+          <div class="px-4 py-2 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-amber-300 dark:border-amber-700 shadow-sm text-xs sm:text-sm font-mono font-bold text-amber-600 dark:text-amber-400 space-y-0.5">
+            <div>通过 $nx_0$ 末速度比 $v_1:v_2:v_3:\dots:v_n = 1:\sqrt{2}:\sqrt{3}:\dots:\sqrt{n}$</div>
+            <div>前 $nx_0$ 总时间比 $1:\sqrt{2}:\sqrt{3}:\dots:\sqrt{n}$</div>
+            <div>连续相等位移时间比 $1:(\sqrt{2}-1):(\sqrt{3}-\sqrt{2}):\dots$</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- 左侧：末速度之比 + 两种方法推导时间比例 (5列) -->
+        <div class="lg:col-span-5 space-y-4">
+          <!-- 前置推论 ①：通过 x, 2x, 3x 末速度之比 -->
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm">
+            <div class="flex items-center gap-2.5 mb-2.5">
+              <span class="px-2 py-0.5 rounded-lg bg-amber-100 dark:bg-amber-900/60 text-amber-700 dark:text-amber-300 font-bold text-xs">前置推论 ①</span>
+              <h3 class="font-bold text-base text-slate-900 dark:text-white">通过前 $x_0, 2x_0, 3x_0, \dots, nx_0$ 末位置的瞬时速度之比</h3>
+            </div>
+            <div class="text-sm text-slate-700 dark:text-slate-300 space-y-2 leading-relaxed">
+              <p>因初速度 $v_0 = 0$，由速度-位移公式 $v^2 - v_0^2 = 2ax$ 得 $v = \sqrt{2ax}$。依次代入位移 $x = x_0, 2x_0, 3x_0, \dots, nx_0$：</p>
+              <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 formula-box" style="border-left-color: #f59e0b;">
+                $$v_1 : v_2 : v_3 : \dots : v_n = \sqrt{2ax_0} : \sqrt{2a(2x_0)} : \sqrt{2a(3x_0)} : \dots : \sqrt{2a(nx_0)}$$
+                $$\mathbf{v_1 : v_2 : v_3 : \dots : v_n = 1 : \sqrt{2} : \sqrt{3} : \dots : \sqrt{n}}$$
+              </div>
+            </div>
+          </div>
+
+          <!-- 推导法一 ②：位移-时间公式直接推导 -->
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm">
+            <div class="flex items-center gap-2.5 mb-2.5">
+              <span class="px-2 py-0.5 rounded-lg bg-blue-100 dark:bg-blue-900/60 text-blue-700 dark:text-blue-300 font-bold text-xs">时间推导法一</span>
+              <h3 class="font-bold text-base text-slate-900 dark:text-white">利用 $x = \frac{1}{2}at^2$ 直接求总时间比与各段时间比</h3>
+            </div>
+            <div class="text-sm text-slate-700 dark:text-slate-300 space-y-2 leading-relaxed">
+              <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 formula-box space-y-1.5" style="border-left-color: #3b82f6;">
+                <p>1. <strong>前 $nx_0$ 总时间之比</strong>：由 $x = \frac{1}{2}at^2 \implies t = \sqrt{\frac{2x}{a}}$ 得：</p>
+                $$t_{0\to 1} : t_{0\to 2} : t_{0\to 3} : \dots : t_{0\to n} = 1 : \sqrt{2} : \sqrt{3} : \dots : \sqrt{n}$$
+                <p>2. <strong>连续相等位移 $x_0$ 用时之比</strong>：用前 $nx_0$ 总时间减去前 $(n-1)x_0$ 总时间，即 $t_N = t_{0\to n} - t_{0\to n-1}$：</p>
+                $$\mathbf{t_{\text{I}} : t_{\text{II}} : t_{\text{III}} : \dots : t_N = 1 : (\sqrt{2}-1) : (\sqrt{3}-\sqrt{2}) : \dots : (\sqrt{n}-\sqrt{n-1})}$$
+              </div>
+            </div>
+          </div>
+
+          <!-- 推导法二 ③：利用 x = (v0+v)/2 * t 将时间转化为末速度之比 -->
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border-2 border-orange-400/70 dark:border-orange-500/60 p-4 sm:p-5 shadow-sm space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded-lg bg-orange-500 text-white font-bold text-xs">时间推导法二 ★ 重点转化</span>
+                <h3 class="font-bold text-base text-slate-900 dark:text-white">利用 $x = \dfrac{v_0+v}{2}t$ 转化为末速度之比</h3>
+              </div>
+            </div>
+
+            <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+              已知通过 $x_0, 2x_0, 3x_0, \dots, nx_0$ 的末速度之比 $v_1 : v_2 : v_3 : \dots : v_n = 1 : \sqrt{2} : \sqrt{3} : \dots : \sqrt{n}$，利用推论一的平均速度公式 $x = \bar{v}t = \frac{v_{\text{初}}+v_{\text{末}}}{2}t$，有两种绝佳转化路径：
+            </p>
+
+            <!-- 路径 A：全程平均速度法 -->
+            <div class="p-3.5 rounded-xl bg-amber-50/70 dark:bg-slate-800/80 formula-box space-y-1.5 text-xs sm:text-sm" style="border-left-color: #f59e0b;">
+              <p class="font-bold text-amber-800 dark:text-amber-300">路径 A：全程平均速度法（求前 $x_0, 2x_0, 3x_0$ 总时间比再作差）</p>
+              <p class="text-slate-700 dark:text-slate-300">对从静止出发的前 $nx_0$ 全过程，初速度 $v_0=0$，末速度为 $v_n$，列平均速度位移公式：</p>
+              $$n x_0 = \frac{0 + v_n}{2} \cdot t_{0\to n} \implies t_{0\to n} = \frac{2 n x_0}{v_n} \propto \frac{n}{v_n}$$
+              <p class="text-slate-700 dark:text-slate-300">代入末速度之比 $v_1 : v_2 : v_3 : \dots : v_n = 1 : \sqrt{2} : \sqrt{3} : \dots : \sqrt{n}$：</p>
+              $$t_{0\to 1} : t_{0\to 2} : t_{0\to 3} : \dots : t_{0\to n} = \frac{1}{1} : \frac{2}{\sqrt{2}} : \frac{3}{\sqrt{3}} : \dots : \frac{n}{\sqrt{n}} = 1 : \sqrt{2} : \sqrt{3} : \dots : \sqrt{n}$$
+              <p class="text-slate-700 dark:text-slate-300">再将相邻总时间作差 $t_N = t_{0\to n} - t_{0\to n-1}$，即得各段位移时间之比 $1:(\sqrt{2}-1):(\sqrt{3}-\sqrt{2}):\dots$</p>
+            </div>
+
+            <!-- 路径 B：分段平均速度 + 分母有理化法 -->
+            <div class="p-3.5 rounded-xl bg-orange-50/80 dark:bg-slate-800/90 formula-box space-y-1.5 text-xs sm:text-sm" style="border-left-color: #ea580c;">
+              <p class="font-bold text-orange-800 dark:text-orange-300">路径 B：分段平均速度 + 分母有理化（直接求第 $1, 2, 3$ 个 $x_0$ 时间比）</p>
+              <p class="text-slate-700 dark:text-slate-300">对<strong>第 $n$ 个相等位移 $x_0$</strong>，其初速度为 $v_{n-1}$，末速度为 $v_n$（其中 $v_0=0$），直接列式：</p>
+              $$x_0 = \bar{v}_n \cdot t_N = \frac{v_{n-1} + v_n}{2} \cdot t_N \implies t_N = \frac{2x_0}{v_{n-1} + v_n}$$
+              <p class="text-slate-700 dark:text-slate-300">因每段位移 $x_0$ 均相等，故<strong>各段耗时 $t_N$ 与该段初、末速度之和 $(v_{n-1}+v_n)$ 成反比</strong>：</p>
+              $$t_{\text{I}} : t_{\text{II}} : t_{\text{III}} : \dots : t_N = \frac{1}{0+v_1} : \frac{1}{v_1+v_2} : \frac{1}{v_2+v_3} : \dots : \frac{1}{v_{n-1}+v_n}$$
+              <p class="text-slate-700 dark:text-slate-300">将 $v_1 : v_2 : v_3 : \dots : v_n = 1 : \sqrt{2} : \sqrt{3} : \dots : \sqrt{n}$ 代入上式得：</p>
+              $$t_{\text{I}} : t_{\text{II}} : t_{\text{III}} : \dots : t_N = \frac{1}{1} : \frac{1}{\sqrt{2}+1} : \frac{1}{\sqrt{3}+\sqrt{2}} : \dots : \frac{1}{\sqrt{n}+\sqrt{n-1}}$$
+              <p class="text-slate-700 dark:text-slate-300">利用平方差公式进行<strong>分母有理化</strong> $\dfrac{1}{\sqrt{n}+\sqrt{n-1}} = \dfrac{\sqrt{n}-\sqrt{n-1}}{(\sqrt{n})^2-(\sqrt{n-1})^2} = \sqrt{n}-\sqrt{n-1}$：</p>
+              $$\mathbf{t_{\text{I}} : t_{\text{II}} : t_{\text{III}} : \dots : t_N = 1 : (\sqrt{2}-1) : (\sqrt{3}-\sqrt{2}) : \dots : (\sqrt{n}-\sqrt{n-1})}$$
+            </div>
+          </div>
+        </div>
+
+        <!-- 右侧：等距光电门轨道与 v-t 等面积切片仿真 (7列) -->
+        <div class="lg:col-span-7 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
+            <div>
+              <h3 class="font-bold text-base sm:text-lg text-slate-900 dark:text-white flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse"></span>
+                等距光电门测速计时 & $v\text{-}t$ 梯形中位线 $\bar{v}_n = \frac{v_{n-1}+v_n}{2}$ 切片图解
+              </h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400">同步展示各光电门末速度比 $1:\sqrt{2}:\sqrt{3}:2:\sqrt{5}$ 与竖直切片中位线高度（面积 $x_0 = \bar{v}_n \cdot \Delta t_n$ 恒定）</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="m4PlayBtn" onclick="toggleM4Play()" class="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold flex items-center gap-1.5 shadow-sm transition">
+                <span id="m4PlayIcon">▶</span> <span id="m4PlayText">启动光电门实验</span>
+              </button>
+              <button onclick="resetM4()" class="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-600 dark:text-slate-300 text-xs font-medium transition">
+                重置
+              </button>
+            </div>
+          </div>
+
+          <!-- 位移段选择按钮 -->
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 dark:bg-slate-800/60 p-3 rounded-xl border border-slate-200/60 dark:border-slate-700/60">
+            <span class="text-xs font-semibold text-slate-600 dark:text-slate-300">点击高亮指定等距位移段（检视速度转化关系）：</span>
+            <div class="flex flex-wrap gap-1.5" id="m4SegmentBtns">
+              <button onclick="selectM4Segment(0)" data-seg="0" class="m4-seg-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 transition">全部 5 段</button>
+              <button onclick="selectM4Segment(1)" data-seg="1" class="m4-seg-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 transition">第1个x₀ (1.000)</button>
+              <button onclick="selectM4Segment(2)" data-seg="2" class="m4-seg-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 transition">第2个x₀ (0.414)</button>
+              <button onclick="selectM4Segment(3)" data-seg="3" class="m4-seg-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 transition">第3个x₀ (0.318)</button>
+              <button onclick="selectM4Segment(4)" data-seg="4" class="m4-seg-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 transition">第4个x₀ (0.268)</button>
+              <button onclick="selectM4Segment(5)" data-seg="5" class="m4-seg-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 transition">第5个x₀ (0.236)</button>
+            </div>
+          </div>
+
+          <!-- 实时转化公式反馈条 -->
+          <div id="m4InfoBanner" class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+            <span id="m4InfoTitle" class="font-bold text-amber-700 dark:text-amber-300">当前检视：前 5x₀ 全过程（点击任意段查看 Δt = 2x₀/(vₙ₋₁+vₙ) 分母有理化转化）</span>
+            <span id="m4InfoDetail" class="font-mono text-slate-700 dark:text-slate-300">末速度比 v₁:v₂:v₃:v₄:v₅ = 1 : √2 : √3 : 2 : √5</span>
+          </div>
+
+          <!-- 光电门实时测速与计时对比简表 -->
+          <div class="grid grid-cols-5 gap-2 text-center">
+            <div class="p-2 rounded-xl bg-amber-500/10 border border-amber-500/30">
+              <span class="text-[11px] text-amber-600 dark:text-amber-300 font-semibold block">第 1 段 ($x_{\text{I}}$)</span>
+              <span class="text-[11px] font-mono text-slate-600 dark:text-slate-300 block">$v_0=0 \to v_1=1$</span>
+              <span class="font-mono text-xs font-bold text-slate-900 dark:text-white">$\frac{1}{1+0} = 1\,t_1$</span>
+            </div>
+            <div class="p-2 rounded-xl bg-blue-500/10 border border-blue-500/30">
+              <span class="text-[11px] text-blue-600 dark:text-blue-300 font-semibold block">第 2 段 ($x_{\text{II}}$)</span>
+              <span class="text-[11px] font-mono text-slate-600 dark:text-slate-300 block">$v_1=1 \to v_2=\sqrt{2}$</span>
+              <span class="font-mono text-xs font-bold text-slate-900 dark:text-white">$\frac{1}{\sqrt{2}+1}=(\sqrt{2}-1)t_1$</span>
+            </div>
+            <div class="p-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30">
+              <span class="text-[11px] text-emerald-600 dark:text-emerald-300 font-semibold block">第 3 段 ($x_{\text{III}}$)</span>
+              <span class="text-[11px] font-mono text-slate-600 dark:text-slate-300 block">$v_2=\sqrt{2} \to v_3=\sqrt{3}$</span>
+              <span class="font-mono text-xs font-bold text-slate-900 dark:text-white">$\frac{1}{\sqrt{3}+\sqrt{2}}=(\sqrt{3}-\sqrt{2})t_1$</span>
+            </div>
+            <div class="p-2 rounded-xl bg-purple-500/10 border border-purple-500/30">
+              <span class="text-[11px] text-purple-600 dark:text-purple-300 font-semibold block">第 4 段 ($x_{\text{IV}}$)</span>
+              <span class="text-[11px] font-mono text-slate-600 dark:text-slate-300 block">$v_3=\sqrt{3} \to v_4=2$</span>
+              <span class="font-mono text-xs font-bold text-slate-900 dark:text-white">$\frac{1}{2+\sqrt{3}}=(2-\sqrt{3})t_1$</span>
+            </div>
+            <div class="p-2 rounded-xl bg-rose-500/10 border border-rose-500/30">
+              <span class="text-[11px] text-rose-600 dark:text-rose-300 font-semibold block">第 5 段 ($x_{\text{V}}$)</span>
+              <span class="text-[11px] font-mono text-slate-600 dark:text-slate-300 block">$v_4=2 \to v_5=\sqrt{5}$</span>
+              <span class="font-mono text-xs font-bold text-slate-900 dark:text-white">$\frac{1}{\sqrt{5}+2}=(\sqrt{5}-2)t_1$</span>
+            </div>
+          </div>
+
+          <!-- Canvas 画布 -->
+          <div class="relative rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-950/5 dark:bg-slate-950/60">
+            <canvas id="canvasM4" class="w-full block cursor-pointer" style="height: 525px;"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 模块五：汇总速查表与课堂易错辨析互动 ==================== -->
+    <section id="module-5" class="module-section hidden space-y-8">
+      <!-- 速查对比总表 -->
+      <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-amber-500">核心规律汇总与适用边界辨析</span>
+            <h2 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white mt-0.5">
+              匀变速直线运动核心推论公式与适用条件对比速查表
+            </h2>
+          </div>
+          <span class="px-3 py-1 rounded-full text-xs font-semibold bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">
+            ⚠️ 解题第一要务：先看初速度 $v_0$ 是否为 0！
+          </span>
+        </div>
+
+        <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="bg-slate-100 dark:bg-slate-800/90 text-slate-700 dark:text-slate-200 border-b border-slate-200 dark:border-slate-700">
+                <th class="py-3.5 px-4 font-bold">推论名称</th>
+                <th class="py-3.5 px-4 font-bold">数学表达式</th>
+                <th class="py-3.5 px-4 font-bold">适用前提条件</th>
+                <th class="py-3.5 px-4 font-bold">高频实战场景与易错提醒</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
+              <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40">
+                <td class="py-3.5 px-4 font-semibold text-blue-600 dark:text-blue-400">平均速度与中间时刻速度</td>
+                <td class="py-3.5 px-4">$\bar{v} = v_{\frac{t}{2}} = \dfrac{v_0 + v}{2}$</td>
+                <td class="py-3.5 px-4">
+                  <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">任意匀变速直线运动</span>
+                </td>
+                <td class="py-3.5 px-4 text-slate-600 dark:text-slate-300 text-xs sm:text-sm">
+                  打点计时器纸带求某计数点瞬时速度：$v_n = \dfrac{x_n + x_{n+1}}{2T}$；无论 $v_0$ 是否为0均成立。
+                </td>
+              </tr>
+              <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40">
+                <td class="py-3.5 px-4 font-semibold text-purple-600 dark:text-purple-400">中间位置瞬时速度及比较</td>
+                <td class="py-3.5 px-4">$v_{\frac{x}{2}} = \sqrt{\dfrac{v_0^2 + v^2}{2}} > v_{\frac{t}{2}}$</td>
+                <td class="py-3.5 px-4">
+                  <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">任意匀变速直线运动</span>
+                </td>
+                <td class="py-3.5 px-4 text-slate-600 dark:text-slate-300 text-xs sm:text-sm">
+                  加速与减速均满足 $v_{\frac{x}{2}} > v_{\frac{t}{2}}$！加速时先过 $x(t/2)$ 后过 $x/2$；减速时先过 $x/2$ 后过 $x(t/2)$。
+                </td>
+              </tr>
+              <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40">
+                <td class="py-3.5 px-4 font-semibold text-emerald-600 dark:text-emerald-400">等分时间 $T$ 末速度比</td>
+                <td class="py-3.5 px-4">$v_1 : v_2 : v_3 : \dots : v_n = 1 : 2 : 3 : \dots : n$</td>
+                <td class="py-3.5 px-4">
+                  <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-rose-500/15 text-rose-600 dark:text-rose-400">仅限 $v_0 = 0$（或逆向 $v=0$）</span>
+                </td>
+                <td class="py-3.5 px-4 text-slate-600 dark:text-slate-300 text-xs sm:text-sm">
+                  若 $v_0 \neq 0$，则 $v_n = v_0 + naT$，不成正比！切勿在非零初速度题目中套用。
+                </td>
+              </tr>
+              <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40">
+                <td class="py-3.5 px-4 font-semibold text-emerald-600 dark:text-emerald-400">等分时间 $T$ 累计位移比</td>
+                <td class="py-3.5 px-4">$x_1 : x_2 : x_3 : \dots : x_n = 1^2 : 2^2 : 3^2 : \dots : n^2$</td>
+                <td class="py-3.5 px-4">
+                  <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-rose-500/15 text-rose-600 dark:text-rose-400">仅限 $v_0 = 0$（或逆向 $v=0$）</span>
+                </td>
+                <td class="py-3.5 px-4 text-slate-600 dark:text-slate-300 text-xs sm:text-sm">
+                  注意区分“前 $nT$ 的总位移 ($n^2$)”与“第 $n$ 个 $T$ 内的位移 ($2n-1$)”！
+                </td>
+              </tr>
+              <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40">
+                <td class="py-3.5 px-4 font-semibold text-emerald-600 dark:text-emerald-400">连续相等时间 $T$ 内位移比</td>
+                <td class="py-3.5 px-4">$x_{\text{I}} : x_{\text{II}} : x_{\text{III}} : \dots : x_N = 1 : 3 : 5 : \dots : (2n-1)$</td>
+                <td class="py-3.5 px-4">
+                  <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-rose-500/15 text-rose-600 dark:text-rose-400">仅限 $v_0 = 0$（或逆向 $v=0$）</span>
+                </td>
+                <td class="py-3.5 px-4 text-slate-600 dark:text-slate-300 text-xs sm:text-sm">
+                  常用于刹车/进站匀减速至停止问题（采用<strong>逆向思维法</strong>看作从静止出发的匀加速运动）。
+                </td>
+              </tr>
+              <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40">
+                <td class="py-3.5 px-4 font-semibold text-amber-600 dark:text-amber-400">等分位移 $x_0$ 末速度比</td>
+                <td class="py-3.5 px-4">$v_1 : v_2 : v_3 : \dots : v_n = 1 : \sqrt{2} : \sqrt{3} : \dots : \sqrt{n}$</td>
+                <td class="py-3.5 px-4">
+                  <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-rose-500/15 text-rose-600 dark:text-rose-400">仅限 $v_0 = 0$（或逆向 $v=0$）</span>
+                </td>
+                <td class="py-3.5 px-4 text-slate-600 dark:text-slate-300 text-xs sm:text-sm">
+                  由 $v^2 = 2ax$ 直接导出；结合 $x_0 = \frac{v_{n-1}+v_n}{2}t_n$ 可将各段时间比转化为 $\frac{1}{\sqrt{n}+\sqrt{n-1}}$。
+                </td>
+              </tr>
+              <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40">
+                <td class="py-3.5 px-4 font-semibold text-amber-600 dark:text-amber-400">等分位移 $x_0$ 时间比</td>
+                <td class="py-3.5 px-4">
+                  总时间：$1:\sqrt{2}:\sqrt{3}:\dots:\sqrt{n}$<br/>
+                  分段：$\frac{1}{1}:\frac{1}{\sqrt{2}+1}:\dots = 1:(\sqrt{2}-1):(\sqrt{3}-\sqrt{2}):\dots$
+                </td>
+                <td class="py-3.5 px-4">
+                  <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-rose-500/15 text-rose-600 dark:text-rose-400">仅限 $v_0 = 0$（或逆向 $v=0$）</span>
+                </td>
+                <td class="py-3.5 px-4 text-slate-600 dark:text-slate-300 text-xs sm:text-sm">
+                  常见于列车车厢依次通过站台观察者、水滴下落通过等高窗户、子弹穿透多块紧挨木板问题。
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 3道经典课堂即时辨析互动小题 -->
+      <div class="space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <span class="w-7 h-7 rounded-lg bg-amber-500 text-slate-950 font-bold text-sm flex items-center justify-center">?</span>
+            课堂即时辨析互动小题（点击选项作答，支持展开详细解析）
+          </h3>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <!-- 辨析题 1 -->
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between space-y-4">
+            <div class="space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="px-2.5 py-0.5 rounded-md bg-purple-100 dark:bg-purple-900/50 text-purple-700 dark:text-purple-300 text-xs font-bold">辨析题 01 · 减速过程速度比较</span>
+                <span id="q1Badge" class="text-xs font-semibold text-slate-400">待作答</span>
+              </div>
+              <p class="text-sm font-medium text-slate-800 dark:text-slate-100 leading-relaxed">
+                一辆汽车在平直公路上以初速度 $v_0 = 14\text{ m/s}$ 刹车做<strong>匀减速直线运动</strong>，经过某段位移后速度减为 $v = 2\text{ m/s}$。关于该段运动中的中间时刻速度 $v_{\frac{t}{2}}$ 与中间位置速度 $v_{\frac{x}{2}}$，下列说法正确的是：
+              </p>
+              <div class="space-y-2 pt-1">
+                <button onclick="answerQuiz(1, 'A', false)" class="quiz-btn-1 w-full text-left p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-blue-500 text-xs sm:text-sm transition">
+                  A. 因为是匀减速，所以 $v_{\frac{x}{2}} < v_{\frac{t}{2}}$
+                </button>
+                <button onclick="answerQuiz(1, 'B', true)" class="quiz-btn-1 w-full text-left p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-blue-500 text-xs sm:text-sm transition">
+                  B. $v_{\frac{t}{2}} = 8\text{ m/s}$，$v_{\frac{x}{2}} = 10\text{ m/s}$，且汽车先经过位移中点 $\frac{x}{2}$
+                </button>
+                <button onclick="answerQuiz(1, 'C', false)" class="quiz-btn-1 w-full text-left p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-blue-500 text-xs sm:text-sm transition">
+                  C. $v_{\frac{t}{2}} = 8\text{ m/s}$，$v_{\frac{x}{2}} = 10\text{ m/s}$，且汽车先经过中间时刻位置 $x(\frac{t}{2})$
+                </button>
+              </div>
+            </div>
+            <div class="space-y-2">
+              <button onclick="toggleExplain(1)" class="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1">
+                <span>查看/收起深度解析</span>
+              </button>
+              <div id="explain-1" class="hidden p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-300 space-y-1.5 leading-relaxed">
+                <p class="font-bold text-emerald-600 dark:text-emerald-400">正确答案：B</p>
+                <p>1. 计算数值：$v_{\frac{t}{2}} = \frac{v_0+v}{2} = \frac{14+2}{2} = 8\text{ m/s}$；$v_{\frac{x}{2}} = \sqrt{\frac{14^2+2^2}{2}} = \sqrt{\frac{200}{2}} = 10\text{ m/s}$。可见即便匀减速，依然有 $v_{\frac{x}{2}} > v_{\frac{t}{2}}$。</p>
+                <p>2. 先后顺序：匀减速运动前半段时间速度较大，走过的路程已超过总位移的一半！因此汽车<strong>先到达位移中点 $\frac{x}{2}$（此时速度为 $10\text{ m/s}$），后到达中间时刻 $\frac{t}{2}$（此时速度已降至 $8\text{ m/s}$）</strong>。</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- 辨析题 2 -->
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between space-y-4">
+            <div class="space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="px-2.5 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 text-xs font-bold">辨析题 02 · 初速度非零陷阱</span>
+                <span id="q2Badge" class="text-xs font-semibold text-slate-400">待作答</span>
+              </div>
+              <p class="text-sm font-medium text-slate-800 dark:text-slate-100 leading-relaxed">
+                质点以初速度 $v_0 = 2\text{ m/s}$、加速度 $a = 2\text{ m/s}^2$ 做匀加速直线运动。则质点在第 $1\text{ s}$ 内、第 $2\text{ s}$ 内、第 $3\text{ s}$ 内的位移大小之比 $x_{\text{I}} : x_{\text{II}} : x_{\text{III}}$ 为：
+              </p>
+              <div class="space-y-2 pt-1">
+                <button onclick="answerQuiz(2, 'A', false)" class="quiz-btn-2 w-full text-left p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-blue-500 text-xs sm:text-sm transition">
+                  A. $1 : 3 : 5$（直接套用奇数比推论）
+                </button>
+                <button onclick="answerQuiz(2, 'B', false)" class="quiz-btn-2 w-full text-left p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-blue-500 text-xs sm:text-sm transition">
+                  B. $1 : 4 : 9$
+                </button>
+                <button onclick="answerQuiz(2, 'C', true)" class="quiz-btn-2 w-full text-left p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-blue-500 text-xs sm:text-sm transition">
+                  C. $3 : 5 : 7$（因 $v_0 \neq 0$，需从基本公式或图像平移计算）
+                </button>
+              </div>
+            </div>
+            <div class="space-y-2">
+              <button onclick="toggleExplain(2)" class="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1">
+                <span>查看/收起深度解析</span>
+              </button>
+              <div id="explain-2" class="hidden p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-300 space-y-1.5 leading-relaxed">
+                <p class="font-bold text-emerald-600 dark:text-emerald-400">正确答案：C</p>
+                <p>1. <strong>易错警示</strong>：$1:3:5$ 仅适用于 $v_0 = 0$ 的匀加速直线运动！本题 $v_0 = 2\text{ m/s} \neq 0$，严禁盲目套用 $1:3:5$。</p>
+                <p>2. <strong>巧妙解法</strong>：因为 $v_0 = 2\text{ m/s} = a \cdot (1\text{ s})$，相当于质点在 $t=0$ 之前已经从静止开始匀加速运动了 $1\text{ s}$（走过了第1个单位位移 $1\text{ m}$）。因此题中的第1、2、3秒实际上对应从静止出发的第2、3、4秒，位移比为 $3 : 5 : 7$（分别为 $3\text{ m}, 5\text{ m}, 7\text{ m}$）！</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- 辨析题 3 -->
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between space-y-4">
+            <div class="space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="px-2.5 py-0.5 rounded-md bg-amber-100 dark:bg-amber-900/50 text-amber-700 dark:text-amber-300 text-xs font-bold">辨析题 03 · 逆向思维与等距比例</span>
+                <span id="q3Badge" class="text-xs font-semibold text-slate-400">待作答</span>
+              </div>
+              <p class="text-sm font-medium text-slate-800 dark:text-slate-100 leading-relaxed">
+                一颗子弹以水平初速度 $v_0$ 射入紧挨着的 3 块完全相同的固定木板，子弹在木板中做匀减速直线运动，且<strong>穿出第 3 块木板时速度恰好减为 0</strong>。则子弹依次穿过第 1 块、第 2 块、第 3 块木板所用的时间之比 $t_{\text{I}} : t_{\text{II}} : t_{\text{III}}$ 为：
+              </p>
+              <div class="space-y-2 pt-1">
+                <button onclick="answerQuiz(3, 'A', false)" class="quiz-btn-3 w-full text-left p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-blue-500 text-xs sm:text-sm transition">
+                  A. $1 : (\sqrt{2}-1) : (\sqrt{3}-\sqrt{2})$
+                </button>
+                <button onclick="answerQuiz(3, 'B', true)" class="quiz-btn-3 w-full text-left p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-blue-500 text-xs sm:text-sm transition">
+                  B. $(\sqrt{3}-\sqrt{2}) : (\sqrt{2}-1) : 1$
+                </button>
+                <button onclick="answerQuiz(3, 'C', false)" class="quiz-btn-3 w-full text-left p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-blue-500 text-xs sm:text-sm transition">
+                  C. $\sqrt{3} : \sqrt{2} : 1$
+                </button>
+              </div>
+            </div>
+            <div class="space-y-2">
+              <button onclick="toggleExplain(3)" class="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1">
+                <span>查看/收起深度解析</span>
+              </button>
+              <div id="explain-3" class="hidden p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-300 space-y-1.5 leading-relaxed">
+                <p class="font-bold text-emerald-600 dark:text-emerald-400">正确答案：B</p>
+                <p>1. <strong>逆向思维法</strong>：子弹穿出第 3 块木板时末速度恰为 $0$，可将全过程逆向看作从第 3 块木板右端由静止 ($v_0'=0$) 开始向左做匀加速直线运动。</p>
+                <p>2. 逆向看时，依次通过第 3 块、第 2 块、第 1 块木板（连续相等位移 $x_0$）的时间之比为 $t_{\text{III}} : t_{\text{II}} : t_{\text{I}} = 1 : (\sqrt{2}-1) : (\sqrt{3}-\sqrt{2})$。</p>
+                <p>3. 倒回正向顺序，依次穿过第 1、2、3 块木板的时间之比即为 $(\sqrt{3}-\sqrt{2}) : (\sqrt{2}-1) : 1$！</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 页脚 -->
+  <footer class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 border-t border-slate-200 dark:border-slate-800/80 text-center text-xs text-slate-500 dark:text-slate-400">
+    高中物理必修一 · 匀变速直线运动核心推论交互式数字化讲义 ｜ 支持课堂大屏投屏与自主探究学习
+  </footer>
+
+  <!-- ==================== 核心交互与物理仿真脚本 ==================== -->
+  <script>
+    // ==================== 全局状态与主题/模式控制 ====================
+    let isLectureMode = false;
+    let activeTab = 1;
+
+    function renderAllMath() {
+      if (typeof renderMathInElement === 'function') {
+        renderMathInElement(document.body, {
+          delimiters: [
+            { left: '$$', right: '$$', display: true },
+            { left: '$', right: '$', display: false }
+          ],
+          throwOnError: false
+        });
+      }
+    }
+
+    function isDark() {
+      return document.documentElement.classList.contains('dark');
+    }
+
+    function getThemeColors() {
+      const dark = isDark();
+      return {
+        bg: dark ? '#0b1120' : '#f8fafc',
+        panelBg: dark ? '#111827' : '#ffffff',
+        subPanelBg: dark ? '#1e293b' : '#f1f5f9',
+        border: dark ? '#334155' : '#cbd5e1',
+        grid: dark ? 'rgba(148, 163, 184, 0.14)' : 'rgba(100, 116, 139, 0.16)',
+        textMain: dark ? '#f8fafc' : '#0f172a',
+        textMuted: dark ? '#94a3b8' : '#475569',
+        axis: dark ? '#cbd5e1' : '#334155',
+        badgeBg: dark ? 'rgba(15, 23, 42, 0.92)' : 'rgba(255, 255, 255, 0.94)'
+      };
+    }
+
+    function toggleTheme() {
+      document.documentElement.classList.toggle('dark');
+      drawAllCanvases();
+    }
+
+    function switchTab(tabIndex) {
+      if (isLectureMode) {
+        const target = document.getElementById(`module-${tabIndex}`);
+        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
+      }
+      activeTab = tabIndex;
+      for (let i = 1; i <= 5; i++) {
+        const sec = document.getElementById(`module-${i}`);
+        const btn = document.getElementById(`tabBtn-${i}`);
+        if (i === tabIndex) {
+          sec.classList.remove('hidden');
+          btn.className = 'tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition flex items-center gap-1.5 bg-blue-600 text-white shadow-sm shadow-blue-500/30';
+        } else {
+          sec.classList.add('hidden');
+          btn.className = 'tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition flex items-center gap-1.5 bg-slate-200/70 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 hover:bg-slate-300/60 dark:hover:bg-slate-700';
+        }
+      }
+      setTimeout(() => {
+        drawAllCanvases();
+      }, 20);
+    }
+
+    function toggleLectureMode() {
+      isLectureMode = !isLectureMode;
+      const textEl = document.getElementById('viewModeText');
+      for (let i = 1; i <= 5; i++) {
+        const sec = document.getElementById(`module-${i}`);
+        if (isLectureMode) {
+          sec.classList.remove('hidden');
+        } else {
+          if (i === activeTab) sec.classList.remove('hidden');
+          else sec.classList.add('hidden');
+        }
+      }
+      textEl.textContent = isLectureMode ? '切换：分模块标签模式' : '切换：全部展开讲义模式';
+      setTimeout(() => {
+        drawAllCanvases();
+      }, 30);
+    }
+
+    // ==================== Canvas 通用绘图辅助函数（防重叠徽章与矢量） ====================
+    function setupHiDPICanvas(canvas) {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      const width = rect.width || 720;
+      const height = rect.height || 490;
+      if (canvas.width !== Math.round(width * dpr) || canvas.height !== Math.round(height * dpr)) {
+        canvas.width = Math.round(width * dpr);
+        canvas.height = Math.round(height * dpr);
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, width, height };
+    }
+
+    function drawRoundedRect(ctx, x, y, w, h, r) {
+      const radius = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.arcTo(x + w, y, x + w, y + h, radius);
+      ctx.arcTo(x + w, y + h, x, y + h, radius);
+      ctx.arcTo(x, y + h, x, y, radius);
+      ctx.arcTo(x, y, x + w, y, radius);
+      ctx.closePath();
+    }
+
+    // 绘制带背景边框的胶囊标签，彻底杜绝文字与线条重叠
+    function drawPillBadge(ctx, text, x, y, options = {}) {
+      const {
+        font = 'bold 11.5px Inter, sans-serif',
+        textColor = '#f8fafc',
+        bgColor = 'rgba(15, 23, 42, 0.9)',
+        borderColor = '#3b82f6',
+        paddingX = 7,
+        paddingY = 4,
+        align = 'center',
+        baseline = 'middle',
+        radius = 6
+      } = options;
+
+      ctx.save();
+      ctx.font = font;
+      const metrics = ctx.measureText(text);
+      const textW = metrics.width;
+      const boxW = textW + paddingX * 2;
+      const boxH = 14 + paddingY * 2;
+
+      let boxX = x - boxW / 2;
+      if (align === 'left') boxX = x;
+      if (align === 'right') boxX = x - boxW;
+
+      let boxY = y - boxH / 2;
+      if (baseline === 'bottom') boxY = y - boxH;
+      if (baseline === 'top') boxY = y;
+
+      drawRoundedRect(ctx, boxX, boxY, boxW, boxH, radius);
+      ctx.fillStyle = bgColor;
+      ctx.fill();
+      if (borderColor) {
+        ctx.strokeStyle = borderColor;
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = textColor;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, boxX + boxW / 2, boxY + boxH / 2 + 0.5);
+      ctx.restore();
+      return { x: boxX, y: boxY, w: boxW, h: boxH };
+    }
+
+    function drawArrow(ctx, x1, y1, x2, y2, color, lineWidth = 2, headLen = 7) {
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const len = Math.hypot(dx, dy);
+      if (len < 1) return;
+      const angle = Math.atan2(dy, dx);
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = lineWidth;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - headLen * Math.cos(angle - Math.PI / 6), y2 - headLen * Math.sin(angle - Math.PI / 6));
+      ctx.lineTo(x2 - headLen * Math.cos(angle + Math.PI / 6), y2 - headLen * Math.sin(angle + Math.PI / 6));
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // ==================== 模块一：平均速度与中间时刻瞬时速度仿真 ====================
+    const m1State = {
+      v0: 2.0,
+      a: 2.0,
+      tMax: 4.0,
+      curT: 0,
+      playing: false,
+      cutPasteAlpha: 0, // 0: 原始梯形, 1: 旋转180度割补成矩形
+      cutPasteAnimating: false,
+      cutPasteTarget: 1,
+      lastTime: 0
+    };
+
+    function updateM1Params() {
+      m1State.v0 = parseFloat(document.getElementById('m1V0Slider').value);
+      m1State.a = parseFloat(document.getElementById('m1ASlider').value);
+      m1State.tMax = parseFloat(document.getElementById('m1TSlider').value);
+
+      // 防止末速度小于0导致反向运动影响梯形直观教学（保持 v >= 0）
+      if (m1State.v0 + m1State.a * m1State.tMax < 0) {
+        m1State.a = -m1State.v0 / m1State.tMax;
+        document.getElementById('m1ASlider').value = m1State.a;
+      }
+
+      const vEnd = m1State.v0 + m1State.a * m1State.tMax;
+      const vBar = (m1State.v0 + vEnd) / 2;
+      const xTotal = vBar * m1State.tMax;
+
+      document.getElementById('m1V0Val').textContent = `${m1State.v0.toFixed(1)} m/s`;
+      document.getElementById('m1AVal').textContent = `${m1State.a.toFixed(1)} m/s²`;
+      document.getElementById('m1TVal').textContent = `${m1State.tMax.toFixed(1)} s`;
+
+      document.getElementById('m1StatV').textContent = `${vEnd.toFixed(2)} m/s`;
+      document.getElementById('m1StatVt2').textContent = `${vBar.toFixed(2)} m/s`;
+      document.getElementById('m1StatVbar').textContent = `${vBar.toFixed(2)} m/s`;
+      document.getElementById('m1StatX').textContent = `${xTotal.toFixed(2)} m`;
+
+      if (m1State.curT > m1State.tMax) m1State.curT = m1State.tMax;
+      drawM1Canvas();
+    }
+
+    function toggleM1Play() {
+      if (m1State.playing) {
+        m1State.playing = false;
+        document.getElementById('m1PlayIcon').textContent = '▶';
+        document.getElementById('m1PlayText').textContent = '继续运动';
+      } else {
+        if (m1State.curT >= m1State.tMax - 0.01) m1State.curT = 0;
+        m1State.playing = true;
+        m1State.lastTime = performance.now();
+        document.getElementById('m1PlayIcon').textContent = '⏸';
+        document.getElementById('m1PlayText').textContent = '暂停';
+        requestAnimationFrame(stepM1Animation);
+      }
+    }
+
+    function triggerM1CutPaste() {
+      m1State.cutPasteTarget = m1State.cutPasteAlpha > 0.5 ? 0 : 1;
+      m1State.cutPasteAnimating = true;
+      m1State.lastTime = performance.now();
+      requestAnimationFrame(stepM1Animation);
+    }
+
+    function resetM1() {
+      m1State.playing = false;
+      m1State.curT = 0;
+      m1State.cutPasteAlpha = 0;
+      m1State.cutPasteAnimating = false;
+      document.getElementById('m1PlayIcon').textContent = '▶';
+      document.getElementById('m1PlayText').textContent = '播放运动';
+      document.getElementById('m1CutPasteText').textContent = '演示三角形割补动画';
+      drawM1Canvas();
+    }
+
+    function stepM1Animation(now) {
+      const dt = Math.min((now - m1State.lastTime) / 1000, 0.05);
+      m1State.lastTime = now;
+
+      let needNext = false;
+
+      if (m1State.playing) {
+        m1State.curT += dt;
+        if (m1State.curT >= m1State.tMax) {
+          m1State.curT = m1State.tMax;
+          m1State.playing = false;
+          document.getElementById('m1PlayIcon').textContent = '▶';
+          document.getElementById('m1PlayText').textContent = '重新播放';
+        } else {
+          needNext = true;
+        }
+      }
+
+      if (m1State.cutPasteAnimating) {
+        const speed = 1.25;
+        if (m1State.cutPasteTarget === 1) {
+          m1State.cutPasteAlpha = Math.min(1, m1State.cutPasteAlpha + dt * speed);
+          if (m1State.cutPasteAlpha >= 1) {
+            m1State.cutPasteAnimating = false;
+            document.getElementById('m1CutPasteText').textContent = '还原梯形图像';
+          } else {
+            needNext = true;
+          }
+        } else {
+          m1State.cutPasteAlpha = Math.max(0, m1State.cutPasteAlpha - dt * speed);
+          if (m1State.cutPasteAlpha <= 0) {
+            m1State.cutPasteAnimating = false;
+            document.getElementById('m1CutPasteText').textContent = '演示三角形割补动画';
+          } else {
+            needNext = true;
+          }
+        }
+      }
+
+      drawM1Canvas();
+      if (needNext) requestAnimationFrame(stepM1Animation);
+    }
+
+    function drawM1Canvas() {
+      const canvas = document.getElementById('canvasM1');
+      if (!canvas || canvas.offsetParent === null) return;
+      const { ctx, width, height } = setupHiDPICanvas(canvas);
+      const theme = getThemeColors();
+
+      ctx.fillStyle = theme.bg;
+      ctx.fillRect(0, 0, width, height);
+
+      const { v0, a, tMax, curT, cutPasteAlpha } = m1State;
+      const vEnd = v0 + a * tMax;
+      const vBar = (v0 + vEnd) / 2;
+      const xTotal = Math.max(0.1, vBar * tMax);
+
+      const curX_A = v0 * curT + 0.5 * a * curT * curT;
+      const curV_A = v0 + a * curT;
+      const curX_B = vBar * curT;
+      const xHalfT = v0 * (tMax / 2) + 0.5 * a * Math.pow(tMax / 2, 2);
+
+      // -------- 上半部分：双轨道 1D 运动对比 (高度 0 ~ 165) --------
+      const trackPanelH = 162;
+      drawRoundedRect(ctx, 12, 10, width - 24, trackPanelH - 12, 12);
+      ctx.fillStyle = theme.panelBg;
+      ctx.fill();
+      ctx.strokeStyle = theme.border;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      const trackLeft = 95;
+      const trackRight = width - 48;
+      const trackW = trackRight - trackLeft;
+      const yTrackA = 56;
+      const yTrackB = 118;
+
+      // 起点与终点对齐参考线
+      ctx.save();
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = theme.border;
+      ctx.beginPath();
+      ctx.moveTo(trackLeft, 24);
+      ctx.lineTo(trackLeft, trackPanelH - 12);
+      ctx.moveTo(trackRight, 24);
+      ctx.lineTo(trackRight, trackPanelH - 12);
+      ctx.stroke();
+      ctx.restore();
+
+      // 轨道名称标签
+      ctx.font = 'bold 12px Inter, sans-serif';
+      ctx.fillStyle = '#3b82f6';
+      ctx.textAlign = 'left';
+      ctx.fillText('轨道 A (匀变速)', 24, yTrackA - 4);
+      ctx.font = '11px Inter, sans-serif';
+      ctx.fillStyle = theme.textMuted;
+      ctx.fillText(`a=${a.toFixed(1)}m/s²`, 24, yTrackA + 12);
+
+      ctx.font = 'bold 12px Inter, sans-serif';
+      ctx.fillStyle = '#10b981';
+      ctx.fillText('轨道 B (匀速 v̄)', 24, yTrackB - 4);
+      ctx.font = '11px Inter, sans-serif';
+      ctx.fillStyle = theme.textMuted;
+      ctx.fillText(`v̄=${vBar.toFixed(1)}m/s`, 24, yTrackB + 12);
+
+      // 绘制导轨基线
+      [yTrackA, yTrackB].forEach((y) => {
+        ctx.strokeStyle = theme.border;
+        ctx.lineWidth = 4;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(trackLeft, y);
+        ctx.lineTo(trackRight, y);
+        ctx.stroke();
+      });
+
+      // 轨道 A 上的 t/2 位置标记
+      const pxHalfT = trackLeft + (xHalfT / xTotal) * trackW;
+      ctx.save();
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath();
+      ctx.moveTo(pxHalfT, yTrackA - 18);
+      ctx.lineTo(pxHalfT, yTrackA + 18);
+      ctx.stroke();
+      ctx.restore();
+      drawPillBadge(ctx, `t/2 位置 (${xHalfT.toFixed(1)}m)`, pxHalfT, yTrackA + 26, {
+        bgColor: theme.badgeBg,
+        borderColor: '#f59e0b',
+        textColor: '#f59e0b',
+        font: 'bold 10.5px Inter, sans-serif',
+        paddingX: 5,
+        paddingY: 2
+      });
+
+      // 绘制物块 A 和 物块 B
+      const pxA = trackLeft + Math.min(1, Math.max(0, curX_A / xTotal)) * trackW;
+      const pxB = trackLeft + Math.min(1, Math.max(0, curX_B / xTotal)) * trackW;
+
+      // 轨迹高亮
+      ctx.strokeStyle = '#3b82f6';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(trackLeft, yTrackA);
+      ctx.lineTo(pxA, yTrackA);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#10b981';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(trackLeft, yTrackB);
+      ctx.lineTo(pxB, yTrackB);
+      ctx.stroke();
+
+      // 物块 A
+      drawRoundedRect(ctx, pxA - 13, yTrackA - 11, 26, 22, 6);
+      ctx.fillStyle = '#3b82f6';
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 11px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('A', pxA, yTrackA + 4);
+
+      drawPillBadge(ctx, `vA=${curV_A.toFixed(1)}m/s`, Math.min(trackRight - 28, Math.max(trackLeft + 28, pxA)), yTrackA - 24, {
+        bgColor: theme.badgeBg,
+        borderColor: '#3b82f6',
+        textColor: '#3b82f6',
+        font: 'bold 10.5px Inter, sans-serif',
+        paddingX: 5,
+        paddingY: 2
+      });
+
+      // 物块 B
+      drawRoundedRect(ctx, pxB - 13, yTrackB - 11, 26, 22, 6);
+      ctx.fillStyle = '#10b981';
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 11px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('B', pxB, yTrackB + 4);
+
+      drawPillBadge(ctx, `vB=v̄=${vBar.toFixed(1)}m/s`, Math.min(trackRight - 36, Math.max(trackLeft + 36, pxB)), yTrackB - 24, {
+        bgColor: theme.badgeBg,
+        borderColor: '#10b981',
+        textColor: '#10b981',
+        font: 'bold 10.5px Inter, sans-serif',
+        paddingX: 5,
+        paddingY: 2
+      });
+
+      // 终点标签
+      drawPillBadge(ctx, `终点 x=${xTotal.toFixed(1)}m`, trackRight, trackPanelH - 22, {
+        bgColor: theme.badgeBg,
+        borderColor: theme.border,
+        textColor: theme.textMain,
+        align: 'right',
+        font: 'bold 10.5px Inter, sans-serif',
+        paddingX: 6,
+        paddingY: 2
+      });
+
+      // -------- 下半部分：v-t 图像与全等三角形旋转割补 (高度 172 ~ height-10) --------
+      const graphTop = 198;
+      const graphBottom = height - 42;
+      const graphLeft = 72;
+      const graphRight = width - 105;
+      const graphW = graphRight - graphLeft;
+      const graphH = graphBottom - graphTop;
+
+      const vMaxScale = Math.max(v0, vEnd, vBar, 4) * 1.22;
+      const tToX = (t) => graphLeft + (t / tMax) * graphW;
+      const vToY = (v) => graphBottom - (v / vMaxScale) * graphH;
+
+      // 背景网格
+      ctx.strokeStyle = theme.grid;
+      ctx.lineWidth = 1;
+      for (let i = 1; i <= 4; i++) {
+        const gy = graphBottom - (i / 4) * graphH;
+        ctx.beginPath();
+        ctx.moveTo(graphLeft, gy);
+        ctx.lineTo(graphRight, gy);
+        ctx.stroke();
+      }
+
+      const x0 = tToX(0);
+      const xMid = tToX(tMax / 2);
+      const xEnd = tToX(tMax);
+
+      const yV0 = vToY(v0);
+      const yVMid = vToY(vBar);
+      const yVEnd = vToY(vEnd);
+      const yZero = graphBottom;
+
+      // 1. 绘制不随割补改变的公共基底区域（下半部分 + 右半部分到 yVMid 的部分）
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(x0, yZero);
+      ctx.lineTo(xEnd, yZero);
+      ctx.lineTo(xEnd, yVEnd);
+      ctx.lineTo(xMid, yVMid);
+      ctx.lineTo(x0, yVMid);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(59, 130, 246, 0.16)';
+      ctx.fill();
+      ctx.restore();
+
+      // 2. 绘制左半部分绕中点 M(xMid, yVMid) 旋转 180° 割补到右半部分的三角形
+      ctx.save();
+      ctx.translate(xMid, yVMid);
+      ctx.rotate(cutPasteAlpha * Math.PI);
+      ctx.translate(-xMid, -yVMid);
+
+      ctx.beginPath();
+      ctx.moveTo(x0, yV0);
+      ctx.lineTo(x0, yVMid);
+      ctx.lineTo(xMid, yVMid);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(245, 158, 11, 0.42)';
+      ctx.fill();
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.restore();
+
+      // 3. 绘制目标等效矩形虚线轮廓 (高为 vBar, 宽为 tMax)
+      ctx.save();
+      ctx.setLineDash([6, 4]);
+      ctx.strokeStyle = '#10b981';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x0, yVMid, xEnd - x0, yZero - yVMid);
+      ctx.restore();
+
+      // 4. 绘制原始匀变速 v-t 直线
+      ctx.strokeStyle = '#3b82f6';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(x0, yV0);
+      ctx.lineTo(xEnd, yVEnd);
+      ctx.stroke();
+
+      // 5. 绘制当前运动时刻扫描线 (curT)
+      if (curT > 0.01) {
+        const xCur = tToX(curT);
+        const yCur = vToY(curV_A);
+        ctx.save();
+        ctx.strokeStyle = 'rgba(59, 130, 246, 0.7)';
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.moveTo(xCur, yZero);
+        ctx.lineTo(xCur, yCur);
+        ctx.stroke();
+        ctx.fillStyle = '#3b82f6';
+        ctx.beginPath();
+        ctx.arc(xCur, yCur, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // 6. 中位线/旋转中心点 M(t/2, v_{t/2})
+      ctx.save();
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(xMid, yZero);
+      ctx.lineTo(xMid, yVMid);
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.fillStyle = '#f59e0b';
+      ctx.beginPath();
+      ctx.arc(xMid, yVMid, 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // 坐标轴绘制
+      drawArrow(ctx, graphLeft, graphBottom, graphRight + 24, graphBottom, theme.axis, 2);
+      drawArrow(ctx, graphLeft, graphBottom, graphLeft, graphTop - 16, theme.axis, 2);
+
+      ctx.font = 'bold 12px Inter, sans-serif';
+      ctx.fillStyle = theme.textMain;
+      ctx.textAlign = 'left';
+      ctx.fillText('v (m/s)', graphLeft + 8, graphTop - 6);
+      ctx.fillText('t (s)', graphRight + 28, graphBottom + 4);
+
+      // 纵轴刻度标签（使用防重叠偏移计算）
+      const yLabels = [
+        { y: yV0, text: `v₀=${v0.toFixed(1)}`, color: '#3b82f6' },
+        { y: yVMid, text: `v̄=v(t/2)=${vBar.toFixed(1)}`, color: '#10b981' },
+        { y: yVEnd, text: `v=${vEnd.toFixed(1)}`, color: '#6366f1' }
+      ].sort((p, q) => p.y - q.y);
+
+      for (let i = 1; i < yLabels.length; i++) {
+        if (yLabels[i].y - yLabels[i - 1].y < 22) {
+          yLabels[i].y = yLabels[i - 1].y + 22;
+        }
+      }
+      yLabels.forEach((lbl) => {
+        ctx.font = 'bold 11px JetBrains Mono, monospace';
+        ctx.fillStyle = lbl.color;
+        ctx.textAlign = 'right';
+        ctx.fillText(lbl.text, graphLeft - 8, lbl.y + 4);
+      });
+
+      // 横轴刻度标签
+      ctx.font = 'bold 11.5px JetBrains Mono, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = theme.textMuted;
+      ctx.fillText('0', x0, yZero + 18);
+      ctx.fillStyle = '#f59e0b';
+      ctx.fillText(`t/2 (${(tMax / 2).toFixed(1)}s)`, xMid, yZero + 18);
+      ctx.fillStyle = theme.textMain;
+      ctx.fillText(`t (${tMax.toFixed(1)}s)`, xEnd, yZero + 18);
+
+      // 中点 M 与割补说明标签
+      drawPillBadge(ctx, `旋转中心 M(t/2, v̄)`, xMid, Math.max(graphTop + 14, yVMid - 22), {
+        bgColor: theme.badgeBg,
+        borderColor: '#f59e0b',
+        textColor: '#f59e0b'
+      });
+
+      const statusStr = cutPasteAlpha > 0.5
+        ? `已割补为等面积矩形：S矩形 = v̄ · t = ${xTotal.toFixed(1)} m`
+        : `梯形面积 S梯形 = (v₀+v)t/2 = ${xTotal.toFixed(1)} m`;
+      drawPillBadge(ctx, statusStr, (x0 + xEnd) / 2, yZero - Math.max(22, (yZero - yVMid) * 0.42), {
+        bgColor: theme.badgeBg,
+        borderColor: cutPasteAlpha > 0.5 ? '#10b981' : '#3b82f6',
+        textColor: cutPasteAlpha > 0.5 ? '#10b981' : '#3b82f6'
+      });
+    }
+
+    // ==================== 模块二：中间位置速度 v_{x/2} 与 v_{t/2} 比较仿真 ====================
+    const m2State = {
+      v0: 2.0,
+      v: 10.0,
+      tMax: 4.0,
+      curT: 0,
+      playing: false,
+      lastTime: 0
+    };
+
+    function setM2Preset(mode) {
+      const btnAccel = document.getElementById('m2PresetAccel');
+      const btnDecel = document.getElementById('m2PresetDecel');
+      if (mode === 'accel') {
+        document.getElementById('m2V0Slider').value = 2.0;
+        document.getElementById('m2VSlider').value = 10.0;
+        btnAccel.className = 'px-3 py-1.5 rounded-xl bg-purple-600 text-white text-xs font-semibold transition shadow-sm';
+        btnDecel.className = 'px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 text-xs font-semibold transition';
+      } else {
+        document.getElementById('m2V0Slider').value = 10.0;
+        document.getElementById('m2VSlider').value = 2.0;
+        btnDecel.className = 'px-3 py-1.5 rounded-xl bg-purple-600 text-white text-xs font-semibold transition shadow-sm';
+        btnAccel.className = 'px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 text-xs font-semibold transition';
+      }
+      m2State.curT = 0;
+      m2State.playing = false;
+      updateM2Params();
+    }
+
+    function updateM2Params() {
+      m2State.v0 = parseFloat(document.getElementById('m2V0Slider').value);
+      m2State.v = parseFloat(document.getElementById('m2VSlider').value);
+      if (m2State.v0 === 0 && m2State.v === 0) {
+        m2State.v = 4.0;
+        document.getElementById('m2VSlider').value = 4.0;
+      }
+
+      const { v0, v, tMax } = m2State;
+      const vt2 = (v0 + v) / 2;
+      const vx2 = Math.sqrt((v0 * v0 + v * v) / 2);
+      const diff = vx2 - vt2;
+      const a = (v - v0) / tMax;
+      const tx2 = Math.abs(a) < 1e-5 ? tMax / 2 : (vx2 - v0) / a;
+
+      document.getElementById('m2V0Val').textContent = `${v0.toFixed(1)} m/s`;
+      document.getElementById('m2VVal').textContent = `${v.toFixed(1)} m/s`;
+
+      document.getElementById('m2StatVt2').textContent = `${vt2.toFixed(2)} m/s`;
+      document.getElementById('m2StatVx2').textContent = `${vx2.toFixed(2)} m/s`;
+      document.getElementById('m2StatDiff').textContent = diff > 1e-4 ? `+${diff.toFixed(2)} m/s (>0)` : `0.00 m/s (匀速)`;
+      document.getElementById('m2StatTx2').textContent = `${tx2.toFixed(2)} s (总 ${tMax.toFixed(1)}s)`;
+
+      drawM2Canvas();
+    }
+
+    function toggleM2Play() {
+      if (m2State.playing) {
+        m2State.playing = false;
+        document.getElementById('m2PlayIcon').textContent = '▶';
+        document.getElementById('m2PlayText').textContent = '继续运动';
+      } else {
+        if (m2State.curT >= m2State.tMax - 0.01) m2State.curT = 0;
+        m2State.playing = true;
+        m2State.lastTime = performance.now();
+        document.getElementById('m2PlayIcon').textContent = '⏸';
+        document.getElementById('m2PlayText').textContent = '暂停';
+        requestAnimationFrame(stepM2Animation);
+      }
+    }
+
+    function stepM2Animation(now) {
+      if (!m2State.playing) return;
+      const dt = Math.min((now - m2State.lastTime) / 1000, 0.05);
+      m2State.lastTime = now;
+      m2State.curT += dt;
+      if (m2State.curT >= m2State.tMax) {
+        m2State.curT = m2State.tMax;
+        m2State.playing = false;
+        document.getElementById('m2PlayIcon').textContent = '▶';
+        document.getElementById('m2PlayText').textContent = '重新播放';
+      } else {
+        requestAnimationFrame(stepM2Animation);
+      }
+      drawM2Canvas();
+    }
+
+    function drawM2Canvas() {
+      const canvas = document.getElementById('canvasM2');
+      if (!canvas || canvas.offsetParent === null) return;
+      const { ctx, width, height } = setupHiDPICanvas(canvas);
+      const theme = getThemeColors();
+
+      ctx.fillStyle = theme.bg;
+      ctx.fillRect(0, 0, width, height);
+
+      const { v0, v, tMax, curT } = m2State;
+      const a = (v - v0) / tMax;
+      const vt2 = (v0 + v) / 2;
+      const vx2 = Math.sqrt((v0 * v0 + v * v) / 2);
+      const xTotal = Math.max(0.1, vt2 * tMax);
+      const xHalfPos = xTotal / 2;
+      const xAtHalfTime = v0 * (tMax / 2) + 0.5 * a * Math.pow(tMax / 2, 2);
+      const tx2 = Math.abs(a) < 1e-5 ? tMax / 2 : (vx2 - v0) / a;
+
+      // -------- 上半部分：1D 轨道显示 x(t/2) 与 x/2 的空间先后关系 --------
+      const trackPanelH = 148;
+      drawRoundedRect(ctx, 12, 10, width - 24, trackPanelH - 12, 12);
+      ctx.fillStyle = theme.panelBg;
+      ctx.fill();
+      ctx.strokeStyle = theme.border;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      const trackLeft = 58;
+      const trackRight = width - 58;
+      const trackW = trackRight - trackLeft;
+      const yTrack = 76;
+
+      // 轨道标题
+      const modeLabel = a >= 0
+        ? '匀加速模式 (a > 0)：前半段时间慢 → 先经过 x(t/2)，后经过位移中点 x/2'
+        : '匀减速模式 (a < 0)：前半段时间快 → 先经过位移中点 x/2，后经过 x(t/2)';
+      ctx.font = 'bold 11.5px Inter, sans-serif';
+      ctx.fillStyle = a >= 0 ? '#a855f7' : '#f43f5e';
+      ctx.textAlign = 'left';
+      ctx.fillText(modeLabel, 26, 30);
+
+      // 轨道基线
+      ctx.strokeStyle = theme.border;
+      ctx.lineWidth = 5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(trackLeft, yTrack);
+      ctx.lineTo(trackRight, yTrack);
+      ctx.stroke();
+
+      // 标记 x(t/2) 和 x/2
+      const pxHalfTime = trackLeft + (xAtHalfTime / xTotal) * trackW;
+      const pxHalfDisp = trackLeft + 0.5 * trackW;
+
+      // x(t/2) 标记（蓝色，标注在轨道上方）
+      ctx.save();
+      ctx.strokeStyle = '#3b82f6';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(pxHalfTime, yTrack - 18);
+      ctx.lineTo(pxHalfTime, yTrack + 12);
+      ctx.stroke();
+      ctx.restore();
+      drawPillBadge(ctx, `中间时刻位置 x(t/2)=${xAtHalfTime.toFixed(1)}m (v=${vt2.toFixed(1)})`, pxHalfTime, yTrack - 28, {
+        bgColor: theme.badgeBg,
+        borderColor: '#3b82f6',
+        textColor: '#3b82f6'
+      });
+
+      // x/2 标记（紫色，标注在轨道下方，上下分层绝不重叠）
+      ctx.save();
+      ctx.strokeStyle = '#a855f7';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(pxHalfDisp, yTrack - 12);
+      ctx.lineTo(pxHalfDisp, yTrack + 18);
+      ctx.stroke();
+      ctx.restore();
+      drawPillBadge(ctx, `位移中点 x/2=${xHalfPos.toFixed(1)}m (v=${vx2.toFixed(2)})`, pxHalfDisp, yTrack + 32, {
+        bgColor: theme.badgeBg,
+        borderColor: '#a855f7',
+        textColor: '#a855f7'
+      });
+
+      // 运动小球
+      const curX = v0 * curT + 0.5 * a * curT * curT;
+      const pxBall = trackLeft + Math.min(1, Math.max(0, curX / xTotal)) * trackW;
+      ctx.fillStyle = '#f59e0b';
+      ctx.beginPath();
+      ctx.arc(pxBall, yTrack, 9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // -------- 下半部分：v-t 图像面积平分 vs 时间平分对比 --------
+      const graphTop = 186;
+      const graphBottom = height - 44;
+      const graphLeft = 78;
+      const graphRight = width - 90;
+      const graphW = graphRight - graphLeft;
+      const graphH = graphBottom - graphTop;
+
+      const vMaxScale = Math.max(v0, v, vx2, 4) * 1.2;
+      const tToX = (t) => graphLeft + (t / tMax) * graphW;
+      const vToY = (vel) => graphBottom - (vel / vMaxScale) * graphH;
+
+      const x0 = tToX(0);
+      const xHalfT = tToX(tMax / 2);
+      const xHalfX = tToX(tx2);
+      const xEnd = tToX(tMax);
+
+      const yV0 = vToY(v0);
+      const yVt2 = vToY(vt2);
+      const yVx2 = vToY(vx2);
+      const yV = vToY(v);
+      const yZero = graphBottom;
+
+      // 左半位移面积 (0 ~ tx2，面积为 x/2)
+      ctx.beginPath();
+      ctx.moveTo(x0, yZero);
+      ctx.lineTo(xHalfX, yZero);
+      ctx.lineTo(xHalfX, yVx2);
+      ctx.lineTo(x0, yV0);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(59, 130, 246, 0.22)';
+      ctx.fill();
+
+      // 右半位移面积 (tx2 ~ tMax，面积也为 x/2)
+      ctx.beginPath();
+      ctx.moveTo(xHalfX, yZero);
+      ctx.lineTo(xEnd, yZero);
+      ctx.lineTo(xEnd, yV);
+      ctx.lineTo(xHalfX, yVx2);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(168, 85, 247, 0.24)';
+      ctx.fill();
+
+      // 标注左右相等面积 x/2
+      drawPillBadge(ctx, `前半位移 x/2 = ${xHalfPos.toFixed(1)}m`, (x0 + xHalfX) / 2, yZero - 24, {
+        bgColor: theme.badgeBg,
+        borderColor: '#3b82f6',
+        textColor: '#3b82f6'
+      });
+      drawPillBadge(ctx, `后半位移 x/2 = ${xHalfPos.toFixed(1)}m`, (xHalfX + xEnd) / 2, yZero - 24, {
+        bgColor: theme.badgeBg,
+        borderColor: '#a855f7',
+        textColor: '#a855f7'
+      });
+
+      // 绘制 t/2 竖直虚线与水平线 (蓝色)
+      ctx.save();
+      ctx.setLineDash([5, 4]);
+      ctx.strokeStyle = '#3b82f6';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(xHalfT, yZero);
+      ctx.lineTo(xHalfT, yVt2);
+      ctx.lineTo(graphLeft, yVt2);
+      ctx.stroke();
+      ctx.restore();
+
+      // 绘制 tx2 面积平分竖直实线与水平线 (紫色)
+      ctx.save();
+      ctx.strokeStyle = '#a855f7';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(xHalfX, yZero);
+      ctx.lineTo(xHalfX, yVx2);
+      ctx.stroke();
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      ctx.moveTo(xHalfX, yVx2);
+      ctx.lineTo(graphLeft, yVx2);
+      ctx.stroke();
+      ctx.restore();
+
+      // 绘制 v-t 图线主线
+      ctx.strokeStyle = theme.textMain;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(x0, yV0);
+      ctx.lineTo(xEnd, yV);
+      ctx.stroke();
+
+      // 关键特征点圆点
+      ctx.fillStyle = '#3b82f6';
+      ctx.beginPath();
+      ctx.arc(xHalfT, yVt2, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#a855f7';
+      ctx.beginPath();
+      ctx.arc(xHalfX, yVx2, 6, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 坐标轴
+      drawArrow(ctx, graphLeft, graphBottom, graphRight + 24, graphBottom, theme.axis, 2);
+      drawArrow(ctx, graphLeft, graphBottom, graphLeft, graphTop - 16, theme.axis, 2);
+
+      ctx.font = 'bold 12px Inter, sans-serif';
+      ctx.fillStyle = theme.textMain;
+      ctx.textAlign = 'left';
+      ctx.fillText('v (m/s)', graphLeft + 8, graphTop - 6);
+      ctx.fillText('t (s)', graphRight + 28, graphBottom + 4);
+
+      // 纵轴标签（排序防重叠）
+      const yTicks = [
+        { y: yVx2, text: `v(x/2)=${vx2.toFixed(2)}`, color: '#a855f7' },
+        { y: yVt2, text: `v(t/2)=${vt2.toFixed(2)}`, color: '#3b82f6' }
+      ].sort((p, q) => p.y - q.y);
+
+      if (yTicks.length === 2 && yTicks[1].y - yTicks[0].y < 20) {
+        yTicks[0].y -= 8;
+        yTicks[1].y += 10;
+      }
+      yTicks.forEach((tk) => {
+        ctx.font = 'bold 11px JetBrains Mono, monospace';
+        ctx.fillStyle = tk.color;
+        ctx.textAlign = 'right';
+        ctx.fillText(tk.text, graphLeft - 8, tk.y + 4);
+      });
+
+      // 横轴标签（分层防重叠）
+      ctx.font = 'bold 11px JetBrains Mono, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = theme.textMuted;
+      ctx.fillText('0', x0, yZero + 16);
+      ctx.fillText(`t=${tMax.toFixed(1)}s`, xEnd, yZero + 16);
+
+      const xDist = Math.abs(xHalfX - xHalfT);
+      const yOffsetTx2 = xDist < 75 ? 32 : 16;
+      ctx.fillStyle = '#3b82f6';
+      ctx.fillText(`t/2=${(tMax / 2).toFixed(2)}s`, xHalfT, yZero + 16);
+      ctx.fillStyle = '#a855f7';
+      ctx.fillText(`t(x/2)=${tx2.toFixed(2)}s`, xHalfX, yZero + yOffsetTx2);
+
+      // 图上高亮标签：直观指出 v_{x/2} > v_{t/2}
+      drawPillBadge(
+        ctx,
+        `v(x/2)=${vx2.toFixed(2)} > v(t/2)=${vt2.toFixed(2)} (高出 ${(vx2 - vt2).toFixed(2)} m/s)`,
+        (graphLeft + graphRight) / 2,
+        graphTop + 8,
+        {
+          bgColor: theme.badgeBg,
+          borderColor: '#f43f5e',
+          textColor: '#f43f5e'
+        }
+      );
+    }
+
+    // ==================== 模块三：v0=0 等分时间(T) 频闪轨道与单位三角形网格 ====================
+    const m3State = {
+      selectedSeg: 0, // 0 表示全部，1~5 表示第 1~5 个 T
+      curT: 5.0,
+      playing: false,
+      lastTime: 0
+    };
+
+    const segColors = ['#10b981', '#3b82f6', '#f59e0b', '#a855f7', '#f43f5e'];
+
+    function selectM3Segment(seg) {
+      m3State.selectedSeg = seg;
+      document.querySelectorAll('.m3-seg-btn').forEach((btn) => {
+        const bSeg = parseInt(btn.getAttribute('data-seg'), 10);
+        if (bSeg === seg) {
+          btn.className = 'm3-seg-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-600 text-white transition shadow-sm';
+        } else {
+          btn.className = 'm3-seg-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 hover:bg-emerald-500/20 transition';
+        }
+      });
+
+      const titleEl = document.getElementById('m3InfoTitle');
+      const detailEl = document.getElementById('m3InfoDetail');
+      if (seg === 0) {
+        titleEl.textContent = '当前检视：前 5T 全过程总览（共包含 25 个全等单位三角形）';
+        detailEl.textContent = '累计位移比 1 : 4 : 9 : 16 : 25 ｜ 分段位移比 1 : 3 : 5 : 7 : 9';
+      } else {
+        const oddCount = 2 * seg - 1;
+        const prevSq = (seg - 1) * (seg - 1);
+        const curSq = seg * seg;
+        titleEl.textContent = `当前高亮：第 ${seg} 个 T 内（即 ${seg - 1}T ~ ${seg}T 时间段）`;
+        detailEl.textContent = `包含单位三角形个数：${curSq} - ${prevSq} = ${oddCount} 个 (x_${seg} = ${oddCount}x₀)，末速度 v_${seg} = ${seg}v₁`;
+      }
+      drawM3Canvas();
+    }
+
+    function toggleM3Play() {
+      if (m3State.playing) {
+        m3State.playing = false;
+        document.getElementById('m3PlayIcon').textContent = '▶';
+        document.getElementById('m3PlayText').textContent = '继续演示';
+      } else {
+        m3State.curT = 0;
+        m3State.playing = true;
+        m3State.lastTime = performance.now();
+        document.getElementById('m3PlayIcon').textContent = '⏸';
+        document.getElementById('m3PlayText').textContent = '暂停演示';
+        requestAnimationFrame(stepM3Animation);
+      }
+    }
+
+    function resetM3() {
+      m3State.playing = false;
+      m3State.curT = 5.0;
+      selectM3Segment(0);
+      document.getElementById('m3PlayIcon').textContent = '▶';
+      document.getElementById('m3PlayText').textContent = '频闪运动演示';
+      drawM3Canvas();
+    }
+
+    function stepM3Animation(now) {
+      if (!m3State.playing) return;
+      const dt = Math.min((now - m3State.lastTime) / 1000, 0.05);
+      m3State.lastTime = now;
+      m3State.curT += dt * 1.15;
+      if (m3State.curT >= 5.0) {
+        m3State.curT = 5.0;
+        m3State.playing = false;
+        document.getElementById('m3PlayIcon').textContent = '▶';
+        document.getElementById('m3PlayText').textContent = '重新频闪演示';
+      } else {
+        requestAnimationFrame(stepM3Animation);
+      }
+      drawM3Canvas();
+    }
+
+    function drawM3Canvas() {
+      const canvas = document.getElementById('canvasM3');
+      if (!canvas || canvas.offsetParent === null) return;
+      const { ctx, width, height } = setupHiDPICanvas(canvas);
+      const theme = getThemeColors();
+
+      ctx.fillStyle = theme.bg;
+      ctx.fillRect(0, 0, width, height);
+
+      const { selectedSeg, curT } = m3State;
+
+      // -------- 上半部分：频闪摄影小球轨道 (0 ~ 25x0) --------
+      const trackPanelH = 160;
+      drawRoundedRect(ctx, 12, 10, width - 24, trackPanelH - 10, 12);
+      ctx.fillStyle = theme.panelBg;
+      ctx.fill();
+      ctx.strokeStyle = theme.border;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      const trackLeft = 52;
+      const trackRight = width - 44;
+      const trackW = trackRight - trackLeft;
+      const yTrack = 78;
+
+      ctx.font = 'bold 11.5px Inter, sans-serif';
+      ctx.fillStyle = theme.textMuted;
+      ctx.textAlign = 'left';
+      ctx.fillText('频闪摄影轨道 (时间间隔 T 相等，相邻频闪间距比为 1 : 3 : 5 : 7 : 9)', 24, 28);
+
+      // 分段彩色导轨绘制
+      for (let k = 1; k <= 5; k++) {
+        const xStart = trackLeft + (((k - 1) * (k - 1)) / 25) * trackW;
+        const xEnd = trackLeft + ((k * k) / 25) * trackW;
+        const isHigh = selectedSeg === 0 || selectedSeg === k;
+
+        ctx.strokeStyle = segColors[k - 1];
+        ctx.globalAlpha = isHigh ? 1.0 : 0.25;
+        ctx.lineWidth = isHigh ? 6 : 3;
+        ctx.beginPath();
+        ctx.moveTo(xStart, yTrack);
+        ctx.lineTo(xEnd, yTrack);
+        ctx.stroke();
+
+        // 下方分段位移标注 (1x0, 3x0, 5x0, 7x0, 9x0)
+        const midX = (xStart + xEnd) / 2;
+        const badgeY = k === 1 ? yTrack + 42 : yTrack + 26;
+        drawPillBadge(ctx, `${2 * k - 1}x₀`, midX, badgeY, {
+          bgColor: theme.badgeBg,
+          borderColor: segColors[k - 1],
+          textColor: segColors[k - 1],
+          font: 'bold 10.5px JetBrains Mono, monospace',
+          paddingX: 4,
+          paddingY: 2
+        });
+      }
+      ctx.globalAlpha = 1.0;
+
+      // 频闪时刻位置点 n = 0, 1, 2, 3, 4, 5
+      for (let n = 0; n <= 5; n++) {
+        if (curT < n - 0.02) continue;
+        const px = trackLeft + ((n * n) / 25) * trackW;
+        ctx.fillStyle = n === 0 ? '#64748b' : segColors[n - 1];
+        ctx.beginPath();
+        ctx.arc(px, yTrack, 6.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+
+        const labelY = n === 1 ? yTrack - 36 : yTrack - 18;
+        ctx.font = 'bold 10.5px JetBrains Mono, monospace';
+        ctx.fillStyle = n === 0 ? theme.textMuted : segColors[n - 1];
+        ctx.textAlign = 'center';
+        ctx.fillText(n === 0 ? '0' : `${n}T(${n * n}x₀)`, px, labelY);
+      }
+
+      // 实时运动小球
+      const curPosRatio = Math.min(1, (curT * curT) / 25);
+      const pxMoving = trackLeft + curPosRatio * trackW;
+      ctx.fillStyle = '#10b981';
+      ctx.beginPath();
+      ctx.arc(pxMoving, yTrack, 8.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // -------- 下半部分：v-t 图像 25 个单位三角形网格分解图 --------
+      const graphTop = 195;
+      const graphBottom = height - 42;
+      const graphLeft = 78;
+      const graphRight = width - 54;
+      const graphW = graphRight - graphLeft;
+      const graphH = graphBottom - graphTop;
+
+      const tToX = (t) => graphLeft + (t / 5) * graphW;
+      const vToY = (v) => graphBottom - (v / 5) * graphH;
+
+      // 绘制每一列 k = 1..5 内的 (2k-1) 个全等单位直角三角形
+      for (let k = 1; k <= 5; k++) {
+        if (curT < k - 1) continue;
+        const isHigh = selectedSeg === 0 || selectedSeg === k;
+        const colColor = segColors[k - 1];
+        const xL = tToX(k - 1);
+        const xR = tToX(k);
+
+        let triIndexInCol = 0;
+
+        for (let m = 0; m < k; m++) {
+          const yBot = vToY(m);
+          const yTop = vToY(m + 1);
+
+          if (m < k - 1) {
+            // 1. 下右单位三角形：(xL, yBot), (xR, yBot), (xR, yTop)
+            triIndexInCol++;
+            ctx.beginPath();
+            ctx.moveTo(xL, yBot);
+            ctx.lineTo(xR, yBot);
+            ctx.lineTo(xR, yTop);
+            ctx.closePath();
+            ctx.fillStyle = colColor;
+            ctx.globalAlpha = isHigh ? 0.32 : 0.08;
+            ctx.fill();
+            ctx.globalAlpha = isHigh ? 0.85 : 0.25;
+            ctx.strokeStyle = colColor;
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+
+            ctx.globalAlpha = isHigh ? 0.95 : 0.3;
+            ctx.fillStyle = theme.textMain;
+            ctx.font = 'bold 10px JetBrains Mono, monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText(`${triIndexInCol}`, xL + (xR - xL) * 0.68, yBot - (yBot - yTop) * 0.32);
+
+            // 2. 上左单位三角形：(xL, yBot), (xR, yTop), (xL, yTop)
+            triIndexInCol++;
+            ctx.beginPath();
+            ctx.moveTo(xL, yBot);
+            ctx.lineTo(xR, yTop);
+            ctx.lineTo(xL, yTop);
+            ctx.closePath();
+            ctx.fillStyle = colColor;
+            ctx.globalAlpha = isHigh ? 0.22 : 0.06;
+            ctx.fill();
+            ctx.globalAlpha = isHigh ? 0.85 : 0.25;
+            ctx.strokeStyle = colColor;
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+
+            ctx.globalAlpha = isHigh ? 0.95 : 0.3;
+            ctx.fillStyle = theme.textMain;
+            ctx.fillText(`${triIndexInCol}`, xL + (xR - xL) * 0.32, yBot - (yBot - yTop) * 0.68);
+          } else {
+            // 最顶部的单位直角三角形：(xL, yBot), (xR, yBot), (xR, yTop)
+            triIndexInCol++;
+            ctx.beginPath();
+            ctx.moveTo(xL, yBot);
+            ctx.lineTo(xR, yBot);
+            ctx.lineTo(xR, yTop);
+            ctx.closePath();
+            ctx.fillStyle = colColor;
+            ctx.globalAlpha = isHigh ? 0.38 : 0.1;
+            ctx.fill();
+            ctx.globalAlpha = isHigh ? 0.9 : 0.25;
+            ctx.strokeStyle = colColor;
+            ctx.lineWidth = 1.4;
+            ctx.stroke();
+
+            ctx.globalAlpha = isHigh ? 1.0 : 0.35;
+            ctx.fillStyle = theme.textMain;
+            ctx.font = 'bold 10px JetBrains Mono, monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText(`${triIndexInCol}`, xL + (xR - xL) * 0.66, yBot - (yBot - yTop) * 0.32);
+          }
+        }
+
+        ctx.globalAlpha = isHigh ? 1.0 : 0.45;
+        drawPillBadge(ctx, `${2 * k - 1}x₀`, (xL + xR) / 2, vToY(k) - 14, {
+          bgColor: theme.badgeBg,
+          borderColor: colColor,
+          textColor: colColor,
+          font: 'bold 11px JetBrains Mono, monospace',
+          paddingX: 5,
+          paddingY: 2
+        });
+      }
+      ctx.globalAlpha = 1.0;
+
+      // 主斜线 v = at
+      ctx.strokeStyle = theme.textMain;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(tToX(0), vToY(0));
+      ctx.lineTo(tToX(5), vToY(5));
+      ctx.stroke();
+
+      // 坐标轴
+      drawArrow(ctx, graphLeft, graphBottom, graphRight + 22, graphBottom, theme.axis, 2);
+      drawArrow(ctx, graphLeft, graphBottom, graphLeft, graphTop - 18, theme.axis, 2);
+
+      ctx.font = 'bold 12px Inter, sans-serif';
+      ctx.fillStyle = theme.textMain;
+      ctx.textAlign = 'left';
+      ctx.fillText('v', graphLeft + 8, graphTop - 6);
+      ctx.fillText('t', graphRight + 26, graphBottom + 4);
+
+      // 横纵坐标刻度
+      for (let i = 1; i <= 5; i++) {
+        const px = tToX(i);
+        const py = vToY(i);
+        ctx.font = 'bold 11px JetBrains Mono, monospace';
+        ctx.fillStyle = segColors[i - 1];
+        ctx.textAlign = 'center';
+        ctx.fillText(`${i}T`, px, graphBottom + 18);
+
+        ctx.textAlign = 'right';
+        ctx.fillText(`${i}v₁`, graphLeft - 10, py + 4);
+      }
+    }
+
+    // ==================== 模块四：v0=0 等分位移(x0) 光电门轨道与等面积切片 ====================
+    const m4State = {
+      selectedSeg: 0,
+      curT: Math.sqrt(5),
+      playing: false,
+      lastTime: 0
+    };
+
+    function selectM4Segment(seg) {
+      m4State.selectedSeg = seg;
+      document.querySelectorAll('.m4-seg-btn').forEach((btn) => {
+        const bSeg = parseInt(btn.getAttribute('data-seg'), 10);
+        if (bSeg === seg) {
+          btn.className = 'm4-seg-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 transition shadow-sm';
+        } else {
+          btn.className = 'm4-seg-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 transition';
+        }
+      });
+
+      const titleEl = document.getElementById('m4InfoTitle');
+      const detailEl = document.getElementById('m4InfoDetail');
+      const vSym = ['0', '1v₁', '√2v₁', '√3v₁', '2v₁', '√5v₁'];
+      const radTerms = ['', '1', '√2 - 1', '√3 - √2', '2 - √3', '√5 - 2'];
+      const decTerms = ['', '1.000', '0.414', '0.318', '0.268', '0.236'];
+
+      if (titleEl && detailEl) {
+        if (seg === 0) {
+          titleEl.textContent = '当前检视：前 5x₀ 全过程（点击任意段查看 Δt = 2x₀/(vₙ₋₁+vₙ) 分母有理化转化）';
+          detailEl.textContent = '末速度比 v₁:v₂:v₃:v₄:v₅ = 1 : √2 : √3 : 2 : √5 ｜ 各段耗时与 (vₙ₋₁+vₙ) 成反比';
+        } else {
+          const vPrev = seg - 1 === 0 ? '0' : `√${seg - 1}`;
+          const vCurr = `√${seg}`;
+          titleEl.textContent = `当前高亮：第 ${seg} 段位移 x₀（初速度 v_${seg - 1}=${vSym[seg - 1]} → 末速度 v_${seg}=${vSym[seg]}）`;
+          detailEl.textContent = `由 x₀ = [(v_${seg - 1}+v_${seg})/2]·Δt_${seg} 得 Δt_${seg} = [1/(${vCurr}+${vPrev})]t₁ = (${radTerms[seg]})t₁ ≈ ${decTerms[seg]}t₁`;
+        }
+      }
+      drawM4Canvas();
+    }
+
+    function toggleM4Play() {
+      if (m4State.playing) {
+        m4State.playing = false;
+        document.getElementById('m4PlayIcon').textContent = '▶';
+        document.getElementById('m4PlayText').textContent = '继续实验';
+      } else {
+        m4State.curT = 0;
+        m4State.playing = true;
+        m4State.lastTime = performance.now();
+        document.getElementById('m4PlayIcon').textContent = '⏸';
+        document.getElementById('m4PlayText').textContent = '暂停实验';
+        requestAnimationFrame(stepM4Animation);
+      }
+    }
+
+    function resetM4() {
+      m4State.playing = false;
+      m4State.curT = Math.sqrt(5);
+      selectM4Segment(0);
+      document.getElementById('m4PlayIcon').textContent = '▶';
+      document.getElementById('m4PlayText').textContent = '启动光电门实验';
+      drawM4Canvas();
+    }
+
+    function stepM4Animation(now) {
+      if (!m4State.playing) return;
+      const dt = Math.min((now - m4State.lastTime) / 1000, 0.05);
+      m4State.lastTime = now;
+      m4State.curT += dt * 0.75;
+      const tTotal = Math.sqrt(5);
+      if (m4State.curT >= tTotal) {
+        m4State.curT = tTotal;
+        m4State.playing = false;
+        document.getElementById('m4PlayIcon').textContent = '▶';
+        document.getElementById('m4PlayText').textContent = '重新启动光电门';
+      } else {
+        requestAnimationFrame(stepM4Animation);
+      }
+      drawM4Canvas();
+    }
+
+    function drawM4Canvas() {
+      const canvas = document.getElementById('canvasM4');
+      if (!canvas || canvas.offsetParent === null) return;
+      const { ctx, width, height } = setupHiDPICanvas(canvas);
+      const theme = getThemeColors();
+
+      ctx.fillStyle = theme.bg;
+      ctx.fillRect(0, 0, width, height);
+
+      const { selectedSeg, curT } = m4State;
+      const tMax = Math.sqrt(5);
+      const m4Colors = ['#f59e0b', '#3b82f6', '#10b981', '#a855f7', '#f43f5e'];
+      const radLabels = ['1', '√2-1', '√3-√2', '2-√3', '√5-2'];
+      const decLabels = ['1.000', '0.414', '0.318', '0.268', '0.236'];
+      const vGateLabels = ['v₀=0', 'v₁=1v₁', 'v₂=√2v₁', 'v₃=√3v₁', 'v₄=2v₁', 'v₅=√5v₁'];
+
+      // -------- 上半部分：等距光电门实验轨道 (5段相等位移 x0) --------
+      const trackPanelH = 166;
+      drawRoundedRect(ctx, 12, 10, width - 24, trackPanelH - 10, 12);
+      ctx.fillStyle = theme.panelBg;
+      ctx.fill();
+      ctx.strokeStyle = theme.border;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      const trackLeft = 58;
+      const trackRight = width - 58;
+      const trackW = trackRight - trackLeft;
+      const yTrack = 90;
+
+      ctx.font = 'bold 11.5px Inter, sans-serif';
+      ctx.fillStyle = theme.textMuted;
+      ctx.textAlign = 'left';
+      ctx.fillText('等距光电门测速与计时轨道 (光电门瞬时速度比 1:√2:√3:2:√5，分段耗时 Δtₙ = 2x₀/(vₙ₋₁+vₙ))', 24, 28);
+
+      // 5段等长位移导轨
+      for (let k = 1; k <= 5; k++) {
+        const xL = trackLeft + ((k - 1) / 5) * trackW;
+        const xR = trackLeft + (k / 5) * trackW;
+        const isHigh = selectedSeg === 0 || selectedSeg === k;
+
+        ctx.strokeStyle = m4Colors[k - 1];
+        ctx.globalAlpha = isHigh ? 1.0 : 0.25;
+        ctx.lineWidth = isHigh ? 6 : 3;
+        ctx.beginPath();
+        ctx.moveTo(xL, yTrack);
+        ctx.lineTo(xR, yTrack);
+        ctx.stroke();
+
+        // 段内耗时胶囊标签
+        drawPillBadge(ctx, `Δt_${k}=${radLabels[k - 1]}t₁ (${decLabels[k - 1]})`, (xL + xR) / 2, yTrack + 30, {
+          bgColor: theme.badgeBg,
+          borderColor: m4Colors[k - 1],
+          textColor: m4Colors[k - 1],
+          font: 'bold 10px JetBrains Mono, monospace',
+          paddingX: 4,
+          paddingY: 2
+        });
+      }
+      ctx.globalAlpha = 1.0;
+
+      // 绘制 6 个光电门拱门 (0, 1x0, 2x0, 3x0, 4x0, 5x0)
+      for (let n = 0; n <= 5; n++) {
+        const px = trackLeft + (n / 5) * trackW;
+        const tn = Math.sqrt(n);
+        const passed = curT >= tn - 0.01;
+
+        // 光电门支架
+        ctx.strokeStyle = passed ? (n === 0 ? '#64748b' : m4Colors[n - 1]) : theme.border;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(px - 6, yTrack + 10);
+        ctx.lineTo(px - 6, yTrack - 16);
+        ctx.lineTo(px + 6, yTrack - 16);
+        ctx.lineTo(px + 6, yTrack + 10);
+        ctx.stroke();
+
+        // 顶部第一行：位置与累计时间标注
+        ctx.font = 'bold 10px JetBrains Mono, monospace';
+        ctx.fillStyle = n === 0 ? theme.textMuted : m4Colors[n - 1];
+        ctx.textAlign = 'center';
+        ctx.fillText(n === 0 ? '起点 0' : `${n}x₀ (t=${n === 4 ? '2' : `√${n}`}t₁)`, px, yTrack - 36);
+
+        // 顶部第二行：通过每个光电门的末速度比值标注 v_n
+        ctx.font = 'bold 10.5px JetBrains Mono, monospace';
+        ctx.fillStyle = n === 0 ? theme.textMuted : theme.textMain;
+        ctx.fillText(vGateLabels[n], px, yTrack - 21);
+      }
+
+      // 运动小球位置 x = (curT^2 / 5)
+      const curXRatio = Math.min(1, (curT * curT) / 5);
+      const pxBall = trackLeft + curXRatio * trackW;
+      ctx.fillStyle = '#f59e0b';
+      ctx.beginPath();
+      ctx.arc(pxBall, yTrack, 8.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // -------- 下半部分：v-t 图像按相等面积 x0 竖直切片 + 梯形中位线 v̄_n --------
+      const graphTop = 202;
+      const graphBottom = height - 48;
+      const graphLeft = 82;
+      const graphRight = width - 56;
+      const graphW = graphRight - graphLeft;
+      const graphH = graphBottom - graphTop;
+
+      const tToX = (t) => graphLeft + (t / tMax) * graphW;
+      const vToY = (v) => graphBottom - (v / tMax) * graphH;
+
+      // 绘制 5 个相等面积 x0 的竖直切片条带
+      for (let k = 1; k <= 5; k++) {
+        const tL = Math.sqrt(k - 1);
+        const tR = Math.sqrt(k);
+        const xL = tToX(tL);
+        const xR = tToX(tR);
+        const yL = vToY(tL);
+        const yR = vToY(tR);
+        const isHigh = selectedSeg === 0 || selectedSeg === k;
+        const colColor = m4Colors[k - 1];
+
+        ctx.beginPath();
+        ctx.moveTo(xL, graphBottom);
+        ctx.lineTo(xR, graphBottom);
+        ctx.lineTo(xR, yR);
+        ctx.lineTo(xL, yL);
+        ctx.closePath();
+
+        ctx.fillStyle = colColor;
+        ctx.globalAlpha = isHigh ? 0.34 : 0.08;
+        ctx.fill();
+
+        ctx.globalAlpha = isHigh ? 0.9 : 0.3;
+        ctx.strokeStyle = colColor;
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+
+        // 绘制梯形中位线（分段平均速度 v̄_k = (v_{k-1} + v_k)/2 竖直虚线与中点）
+        const tMid = (tL + tR) / 2;
+        const xMid = tToX(tMid);
+        const yMid = vToY(tMid);
+        ctx.save();
+        ctx.globalAlpha = isHigh ? 0.85 : 0.2;
+        ctx.setLineDash([3, 3]);
+        ctx.strokeStyle = colColor;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(xMid, graphBottom);
+        ctx.lineTo(xMid, yMid);
+        ctx.stroke();
+        ctx.fillStyle = colColor;
+        ctx.beginPath();
+        ctx.arc(xMid, yMid, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // 在每个等面积切片内部中心标注 "x₀"
+        const midX = (xL + xR) / 2;
+        const midY = graphBottom - (graphBottom - (yL + yR) / 2) * 0.42;
+        ctx.globalAlpha = isHigh ? 1.0 : 0.35;
+        drawPillBadge(ctx, `x₀`, midX, midY, {
+          bgColor: theme.badgeBg,
+          borderColor: colColor,
+          textColor: colColor,
+          font: 'bold 10.5px JetBrains Mono, monospace',
+          paddingX: 4,
+          paddingY: 1.5
+        });
+
+        // 在斜线上方用错位引线标注每段的时间宽度 Δt_k（防止右侧窄条标签重叠）
+        const badgeY = yR - (k % 2 === 0 ? 28 : 14);
+        drawPillBadge(ctx, `Δt_${k}=${decLabels[k - 1]}t₁`, midX, Math.max(graphTop + 10, badgeY), {
+          bgColor: theme.badgeBg,
+          borderColor: colColor,
+          textColor: colColor,
+          font: 'bold 10px JetBrains Mono, monospace',
+          paddingX: 4,
+          paddingY: 1.5
+        });
+      }
+      ctx.globalAlpha = 1.0;
+
+      // 当单独选中某一段 k 时，绘制等效矩形框并标注 v̄_k = (v_{k-1}+v_k)/2
+      if (selectedSeg >= 1 && selectedSeg <= 5) {
+        const k = selectedSeg;
+        const tL = Math.sqrt(k - 1);
+        const tR = Math.sqrt(k);
+        const tMid = (tL + tR) / 2;
+        const xL = tToX(tL);
+        const xR = tToX(tR);
+        const yMid = vToY(tMid);
+
+        ctx.save();
+        ctx.setLineDash([5, 3]);
+        ctx.strokeStyle = m4Colors[k - 1];
+        ctx.lineWidth = 2;
+        ctx.strokeRect(xL, yMid, xR - xL, graphBottom - yMid);
+        ctx.restore();
+      }
+
+      // 主斜线 v = at
+      ctx.strokeStyle = theme.textMain;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(tToX(0), vToY(0));
+      ctx.lineTo(tToX(tMax), vToY(tMax));
+      ctx.stroke();
+
+      // 坐标轴
+      drawArrow(ctx, graphLeft, graphBottom, graphRight + 22, graphBottom, theme.axis, 2);
+      drawArrow(ctx, graphLeft, graphBottom, graphLeft, graphTop - 16, theme.axis, 2);
+
+      ctx.font = 'bold 12px Inter, sans-serif';
+      ctx.fillStyle = theme.textMain;
+      ctx.textAlign = 'left';
+      ctx.fillText('v (末速度比)', graphLeft + 8, graphTop - 6);
+      ctx.fillText('t', graphRight + 26, graphBottom + 4);
+
+      // 纵轴末速度比例刻度 (v1, √2v1, √3v1, 2v1, √5v1) 及水平虚线引线
+      const vTickNames = ['0', '1v₁', '√2v₁', '√3v₁', '2v₁', '√5v₁'];
+      for (let n = 1; n <= 5; n++) {
+        const vn = Math.sqrt(n);
+        const py = vToY(vn);
+        const px = tToX(vn);
+
+        ctx.save();
+        ctx.setLineDash([2, 3]);
+        ctx.strokeStyle = theme.grid;
+        ctx.beginPath();
+        ctx.moveTo(graphLeft, py);
+        ctx.lineTo(px, py);
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.font = 'bold 10.5px JetBrains Mono, monospace';
+        ctx.fillStyle = m4Colors[n - 1];
+        ctx.textAlign = 'right';
+        ctx.fillText(vTickNames[n], graphLeft - 8, py + 3.5);
+      }
+
+      // 横轴无理数时间刻度 (0, t1, √2t1, √3t1, √4t1, √5t1)，采用奇偶双层高度彻底防重叠
+      const tTickNames = ['0', '1t₁', '√2t₁', '√3t₁', '√4t₁(2t₁)', '√5t₁'];
+      for (let n = 0; n <= 5; n++) {
+        const px = tToX(Math.sqrt(n));
+        const rowY = n >= 2 && n % 2 === 1 ? graphBottom + 32 : graphBottom + 17;
+        ctx.font = 'bold 10.5px JetBrains Mono, monospace';
+        ctx.fillStyle = n === 0 ? theme.textMuted : m4Colors[n - 1];
+        ctx.textAlign = 'center';
+        ctx.fillText(tTickNames[n], px, rowY);
+      }
+    }
+
+    // ==================== 课堂即时辨析互动题逻辑 ====================
+    function answerQuiz(qNum, choice, isCorrect) {
+      const badge = document.getElementById(`q${qNum}Badge`);
+      const explain = document.getElementById(`explain-${qNum}`);
+      const btns = document.querySelectorAll(`.quiz-btn-${qNum}`);
+
+      btns.forEach((b) => {
+        b.classList.remove('border-emerald-500', 'bg-emerald-500/10', 'border-rose-500', 'bg-rose-500/10');
+        if (b.textContent.trim().startsWith(choice + '.')) {
+          if (isCorrect) {
+            b.classList.add('border-emerald-500', 'bg-emerald-500/10');
+          } else {
+            b.classList.add('border-rose-500', 'bg-rose-500/10');
+          }
+        }
+      });
+
+      if (isCorrect) {
+        badge.textContent = `✓ 回答正确 (${choice})`;
+        badge.className = 'text-xs font-bold text-emerald-600 dark:text-emerald-400';
+      } else {
+        badge.textContent = `✗ 再想想 (${choice})`;
+        badge.className = 'text-xs font-bold text-rose-600 dark:text-rose-400';
+      }
+      explain.classList.remove('hidden');
+    }
+
+    function toggleExplain(qNum) {
+      const explain = document.getElementById(`explain-${qNum}`);
+      explain.classList.toggle('hidden');
+    }
+
+    // ==================== 画布点击交互与响应式重绘 ====================
+    function bindCanvasInteractions() {
+      const c3 = document.getElementById('canvasM3');
+      if (c3) {
+        c3.addEventListener('click', (e) => {
+          const rect = c3.getBoundingClientRect();
+          const x = e.clientX - rect.left;
+          const graphLeft = 78;
+          const graphRight = rect.width - 54;
+          if (x >= graphLeft && x <= graphRight) {
+            const col = Math.min(5, Math.max(1, Math.ceil(((x - graphLeft) / (graphRight - graphLeft)) * 5)));
+            selectM3Segment(m3State.selectedSeg === col ? 0 : col);
+          }
+        });
+      }
+
+      const c4 = document.getElementById('canvasM4');
+      if (c4) {
+        c4.addEventListener('click', (e) => {
+          const rect = c4.getBoundingClientRect();
+          const x = e.clientX - rect.left;
+          const graphLeft = 82;
+          const graphRight = rect.width - 56;
+          if (x >= graphLeft && x <= graphRight) {
+            const ratio = (x - graphLeft) / (graphRight - graphLeft);
+            const tVal = ratio * Math.sqrt(5);
+            const seg = Math.min(5, Math.max(1, Math.ceil(tVal * tVal)));
+            selectM4Segment(m4State.selectedSeg === seg ? 0 : seg);
+          }
+        });
+      }
+    }
+
+    function drawAllCanvases() {
+      drawM1Canvas();
+      drawM2Canvas();
+      drawM3Canvas();
+      drawM4Canvas();
+    }
+
+    window.addEventListener('resize', () => {
+      drawAllCanvases();
+    });
+
+    window.onload = function () {
+      renderAllMath();
+      bindCanvasInteractions();
+      updateM1Params();
+      updateM2Params();
+      drawAllCanvases();
+    };
+  </script>
+</body>
+</html>
