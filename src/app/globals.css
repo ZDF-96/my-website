@@ -254,4 +254,31 @@ body {
     margin: 2rem auto;
     border-radius: 0.75rem;
   }
+
+  /* 光的粒子说 / 波动说对比图：统一图片框，保留原图比例 */
+  .markdown-content table:has(img[alt^="折射对比图"]) {
+    display: table;
+    width: 100%;
+    table-layout: fixed;
+    overflow: hidden;
+  }
+
+  .markdown-content table:has(img[alt^="折射对比图"]) th {
+    text-align: center;
+  }
+
+  .markdown-content img[alt^="折射对比图"] {
+    width: 100%;
+    height: clamp(12rem, 32vw, 24rem);
+    object-fit: contain;
+    background: #fff;
+    padding: 0.35rem;
+    margin: 0.4rem auto;
+  }
+
+  @media (max-width: 640px) {
+    .markdown-content img[alt^="折射对比图"] {
+      height: 12rem;
+    }
+  }
 }

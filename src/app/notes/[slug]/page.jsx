@@ -10,12 +10,12 @@ import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
 import 'katex/dist/katex.min.css';
 
-// 🌟 引入背景与通用交互组件
+// ==================== 通用背景与交互组件 ====================
 import QuantumBackground from '@/components/QuantumBackground';
 import ReadingProgress from '@/components/ReadingProgress';
 import GlobalSearchLauncher from '@/components/GlobalSearchLauncher';
 
-// 🚀 纯净静态引入所有物理动画组件 (不使用 dynamic，避免路径迷失)
+// ==================== 物理交互仿真组件（静态引入） ====================
 import InterferenceSimulator from '@/components/physics-dong-hua/InterferenceSimulator';
 import NewtonRingsSimulator from '@/components/physics-dong-hua/niu-dun-huan-donghua';
 import TheveninSimulator from '@/components/physics-dong-hua/TheveninSimulator';
@@ -46,11 +46,14 @@ import ElectrostaticsAndCapacitorFullLab from '@/components/physics-dong-hua/jin
 import QuanXiChengXiangSim from '@/components/physics-dong-hua/quan-xi-cheng-xiang';
 import KirchhoffLawSimulation from '@/components/physics-dong-hua/ji-er-huo-fu-ding-lv';
 import KonigTheoremLab from '@/components/physics-dong-hua/ke-ni-xi';
+import LightParticleOrWaveLab from '@/components/physics-dong-hua/guang-shi-li-zi-hai-shi-bo';
 
+// ==================== 目录与历史排序兜底配置 ====================
+// Markdown 笔记存放根目录
 const NOTES_ROOT = path.join(process.cwd(), 'ke-jian-notes');
 
 /**
- * 老文章兜底顺序（兼容尚未写 Frontmatter 的历史文件）
+ * 历史讲义兜底顺序（兼容尚未写 Frontmatter 的老文章）
  * 以后新增文章只需在 .md 顶部写 kind / order，无需再修改这里
  */
 const LEGACY_TEACHING_ORDER = [
@@ -68,6 +71,10 @@ const LEGACY_TEACHING_INDEX = new Map(
 
 const LEGACY_ESSAY_SLUGS = new Set(['interference-of-light', 'sui-bi1']);
 
+/**
+ * Slug 与交互仿真组件的统一映射表
+ * 新增 React 仿真组件时，只需在顶部 import 并在下方追加一行即可
+ */
 const SIMULATOR_MAP = {
   'interference-of-light': InterferenceSimulator,
   'niudunhuan': NewtonRingsSimulator,
@@ -100,8 +107,12 @@ const SIMULATOR_MAP = {
   'quan-xi-cheng-xiang': QuanXiChengXiangSim,
   'ji-er-huo-fu-ding-lv': KirchhoffLawSimulation,
   'ke-ni-xi': KonigTheoremLab,
+  // 新增：光是粒子还是波之争（同时兼容拼音与英文文件名）
+  'guang-shi-li-zi-hai-shi-bo': LightParticleOrWaveLab,
+  'light-particle-or-wave': LightParticleOrWaveLab,
 };
 
+// ==================== Frontmatter 解析工具 ====================
 function parseFrontmatterKind(value) {
   if (typeof value !== 'string') return null;
   const normalized = value.trim().toLowerCase();
@@ -138,11 +149,7 @@ function resolveKind(slug, frontmatter) {
   return '笔记';
 }
 
-function extractFirstHeading(markdown) {
-  const match = markdown.match(/^\s*#\s+(.+)$/m);
-  return match ? stripHeadingMarkup(match[1]) : '';
-}
-
+// ==================== 标题提取与目录锚点工具 ====================
 function stripHeadingMarkup(text) {
   return text
     .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
@@ -153,6 +160,12 @@ function stripHeadingMarkup(text) {
     .trim();
 }
 
+function extractFirstHeading(markdown) {
+  const match = markdown.match(/^\s*#\s+(.+)$/m);
+  return match ? stripHeadingMarkup(match[1]) : '';
+}
+
+// 生成唯一且兼容中英文的锚点 ID（重复标题自动追加 -2、-3）
 function makeHeadingId(text, counts) {
   const base = stripHeadingMarkup(text)
     .normalize('NFKC')
@@ -164,6 +177,7 @@ function makeHeadingId(text, counts) {
   return count === 1 ? base : `${base}-${count}`;
 }
 
+// 扫描正文中的二级/三级标题用于生成目录（自动跳过代码块内的 # 注释）
 function extractHeadings(markdown) {
   const counts = new Map();
   const headings = [];
@@ -187,14 +201,18 @@ function extractHeadings(markdown) {
   return headings;
 }
 
+// 递归提取 React 子节点纯文本，作为渲染 h2/h3 时的兜底 ID 来源
 function getTextFromChildren(children) {
-  return React.Children.toArray(children).map((child) => {
-    if (typeof child === 'string' || typeof child === 'number') return String(child);
-    if (React.isValidElement(child)) return getTextFromChildren(child.props.children);
-    return '';
-  }).join('');
+  return React.Children.toArray(children)
+    .map((child) => {
+      if (typeof child === 'string' || typeof child === 'number') return String(child);
+      if (React.isValidElement(child)) return getTextFromChildren(child.props.children);
+      return '';
+    })
+    .join('');
 }
 
+// ==================== 自动扫描同栏目上下篇文章 ====================
 function getArticleNeighbors(currentSlug, currentKind) {
   if (!fs.existsSync(NOTES_ROOT)) {
     return { previous: null, next: null };
@@ -208,6 +226,7 @@ function getArticleNeighbors(currentSlug, currentKind) {
       try {
         const raw = fs.readFileSync(path.join(NOTES_ROOT, entry.name), 'utf8');
         const { data, content } = matter(raw);
+        // 跳过草稿文章
         if (parseOptionalBoolean(data.draft) === true) return null;
 
         const kind = resolveKind(slug, data);
@@ -249,24 +268,21 @@ function getArticleNeighbors(currentSlug, currentKind) {
   };
 }
 
+// ==================== 笔记详情页主组件（服务端渲染） ====================
 export default async function NotePage({ params }) {
   const { slug } = await params;
 
-  // 先解码 slug，完美兼容中文 Markdown 文件名，同时防止越级路径访问
+  // 先解码 URL，兼容中文文件名，并用 path.basename 防止路径穿越攻击
   const currentSlug = path.basename(decodeURIComponent(slug).trim());
 
+  // 1. 读取并解析对应的 Markdown 文件
   let data;
   let content;
-  let noteNotFound = false;
   try {
     const filePath = path.join(NOTES_ROOT, `${currentSlug}.md`);
     const fileContent = fs.readFileSync(filePath, 'utf-8');
     ({ data, content } = matter(fileContent));
   } catch {
-    noteNotFound = true;
-  }
-
-  if (noteNotFound) {
     return (
       <div className="relative min-h-screen bg-[#030305] flex items-center justify-center text-white font-sans">
         <div className="relative z-10 text-center bg-black/40 backdrop-blur-xl border border-white/10 p-12 rounded-3xl">
@@ -279,19 +295,20 @@ export default async function NotePage({ params }) {
     );
   }
 
-  let displayDate = '未知日期';
-  if (data.date) {
-    if (data.date instanceof Date) {
-      displayDate = data.date.toLocaleDateString('zh-CN');
-    } else {
-      displayDate = String(data.date);
-    }
-  }
+  // 2. 整理文章元数据、目录与上下篇导航
+  const displayDate = data.date
+    ? data.date instanceof Date
+      ? data.date.toLocaleDateString('zh-CN')
+      : String(data.date)
+    : '未知日期';
 
   const currentKind = resolveKind(currentSlug, data);
   const headings = extractHeadings(content);
   const { previous: previousArticle, next: nextArticle } = getArticleNeighbors(currentSlug, currentKind);
+  const navUnit = currentKind === '讲义' ? '讲' : '篇';
+  const isWideLayout = currentSlug === 'jing-dian-gan-ying';
 
+  // 3. 匹配交互仿真（优先 React 组件映射表，其次支持 Frontmatter 内嵌 HTML 动画路径）
   const SimulatorComponent =
     SIMULATOR_MAP[currentSlug] || SIMULATOR_MAP[currentSlug.toLowerCase()] || null;
   const externalSimulationSrc =
@@ -300,6 +317,7 @@ export default async function NotePage({ params }) {
       : null;
   const hasSimulation = Boolean(SimulatorComponent || externalSimulationSrc);
 
+  // 4. 按渲染顺序将正文 h2/h3 标题与上方目录锚点 ID 精准对齐
   let headingCursor = 0;
   const renderedHeadingCounts = new Map();
   const resolveHeadingId = (level, children) => {
@@ -311,31 +329,40 @@ export default async function NotePage({ params }) {
     return makeHeadingId(getTextFromChildren(children), renderedHeadingCounts);
   };
 
+  // 自定义 Markdown 元素渲染（剔除 node 防止透传至原生 DOM 报警告）
   const markdownComponents = {
-    h2: ({ node, children, ...props }) => {
-      const id = resolveHeadingId(2, children);
-      return <h2 {...props} id={id} className="scroll-mt-24">{children}</h2>;
-    },
-    h3: ({ node, children, ...props }) => {
-      const id = resolveHeadingId(3, children);
-      return <h3 {...props} id={id} className="scroll-mt-24">{children}</h3>;
-    },
-    img: ({ node, alt, ...props }) => (
+    h2: ({ node: _node, children, ...props }) => (
+      <h2 {...props} id={resolveHeadingId(2, children)} className="scroll-mt-24">
+        {children}
+      </h2>
+    ),
+    h3: ({ node: _node, children, ...props }) => (
+      <h3 {...props} id={resolveHeadingId(3, children)} className="scroll-mt-24">
+        {children}
+      </h3>
+    ),
+    img: ({ node: _node, alt, ...props }) => (
       <img {...props} alt={alt || ''} loading="lazy" decoding="async" />
     ),
   };
 
-  const navUnit = currentKind === '讲义' ? '讲' : '篇';
+  const nextLinkClass = [
+    'group rounded-2xl border border-white/[0.08] bg-[#081321]/55 p-4 transition hover:-translate-y-0.5 hover:border-cyan-300/25 hover:bg-cyan-400/[0.045] sm:p-5',
+    previousArticle ? '' : 'sm:col-start-2',
+  ].join(' ');
 
   return (
     <div className="relative min-h-screen bg-[#030305] text-white font-sans">
-      {/* 🌟 原生 React 背景组件 */}
+      {/* 动态量子星空背景与顶部阅读进度条 */}
       <QuantumBackground/>
       <ReadingProgress/>
 
-      <main className={`relative z-10 mx-auto w-full px-4 py-12 md:py-20 ${
-        currentSlug === 'jing-dian-gan-ying' ? 'max-w-[1680px]' : 'max-w-5xl'
-      }`}>
+      <main
+        className={`relative z-10 mx-auto w-full px-4 py-12 md:py-20 ${
+          isWideLayout ? 'max-w-[1680px]' : 'max-w-5xl'
+        }`}
+      >
+        {/* 顶部返回导航与全局搜索入口 */}
         <div className="mb-8 flex items-center justify-between gap-3">
           <Link className="inline-flex min-w-0 items-center gap-2 font-mono text-sm text-cyan-500 transition-colors hover:text-cyan-300" href="/">
             &larr; 返回主页
@@ -345,6 +372,7 @@ export default async function NotePage({ params }) {
 
         <article className="bg-black/40 backdrop-blur-xl border border-white/10 rounded-3xl shadow-2xl p-6 md:p-10 lg:p-12">
           <div className="mx-auto w-full max-w-[56rem]">
+            {/* 文章主标题与发布日期 */}
             <h1 className="text-4xl md:text-5xl font-bold text-white mb-4 leading-tight text-left">
               {data.title || extractFirstHeading(content) || '未命名笔记'}
             </h1>
@@ -353,6 +381,7 @@ export default async function NotePage({ params }) {
               发布日期: {displayDate}
             </p>
 
+            {/* 可折叠小节目录（2 个以上小节时自动显示） */}
             {headings.length >= 2 && (
               <details
                 open={headings.length <= 8}
@@ -368,10 +397,16 @@ export default async function NotePage({ params }) {
                     <span className="transition-transform group-open:rotate-180">⌄</span>
                   </span>
                 </summary>
-                <nav aria-label="本篇目录" className="max-h-64 overflow-y-auto border-t border-white/[0.06] px-4 py-3 sm:px-5">
+                <nav
+                  aria-label="本篇目录"
+                  className="max-h-64 overflow-y-auto border-t border-white/[0.06] px-4 py-3 sm:px-5"
+                >
                   <ol className="space-y-1.5">
                     {headings.map((heading) => (
-                      <li key={heading.id} className={heading.level === 3 ? 'ml-4 border-l border-white/[0.08] pl-3' : ''}>
+                      <li
+                        key={heading.id}
+                        className={heading.level === 3 ? 'ml-4 border-l border-white/[0.08] pl-3' : ''}
+                      >
                         <a
                           href={`#${encodeURIComponent(heading.id)}`}
                           className="block rounded-md py-1 text-sm leading-relaxed text-slate-300/75 transition hover:text-cyan-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300/60"
@@ -395,28 +430,34 @@ export default async function NotePage({ params }) {
               </details>
             )}
 
-            <div className="markdown-content text-left text-[#E5E7EB] leading-loose text-lg tracking-wide
-            [&>p]:mb-6 [&>p]:indent-8
-            [&>h2]:text-2xl [&>h2]:font-bold [&>h2]:text-cyan-50 [&>h2]:mt-12 [&>h2]:mb-6
-            [&>h3]:text-xl [&>h3]:font-bold [&>h3]:text-cyan-200 [&>h3]:mt-10 [&>h3]:mb-4
-            [&>blockquote]:border-l-4 [&>blockquote]:border-cyan-500 [&>blockquote]:bg-cyan-900/20 [&>blockquote]:p-5 [&>blockquote]:my-8 [&>blockquote]:rounded-r-lg [&>blockquote>p]:indent-0 [&>blockquote>p]:mb-0
-            [&>ul]:list-disc [&>ul]:pl-8 [&>ul]:mb-6
-            [&>ol]:list-decimal [&>ol]:pl-8 [&>ol]:mb-6">
+            {/* Markdown + KaTeX 正文渲染区 */}
+            <div
+              className="markdown-content text-left text-[#E5E7EB] leading-loose text-lg tracking-wide
+              [&>p]:mb-6 [&>p]:indent-8
+              [&>h2]:text-2xl [&>h2]:font-bold [&>h2]:text-cyan-50 [&>h2]:mt-12 [&>h2]:mb-6
+              [&>h3]:text-xl [&>h3]:font-bold [&>h3]:text-cyan-200 [&>h3]:mt-10 [&>h3]:mb-4
+              [&>blockquote]:border-l-4 [&>blockquote]:border-cyan-500 [&>blockquote]:bg-cyan-900/20 [&>blockquote]:p-5 [&>blockquote]:my-8 [&>blockquote]:rounded-r-lg [&>blockquote>p]:indent-0 [&>blockquote>p]:mb-0
+              [&>ul]:list-disc [&>ul]:pl-8 [&>ul]:mb-6
+              [&>ol]:list-decimal [&>ol]:pl-8 [&>ol]:mb-6"
+            >
               <ReactMarkdown
                 components={markdownComponents}
-                rehypePlugins={[rehypeKatex]}
                 remarkPlugins={[remarkGfm, remarkCjkFriendly, remarkMath]}
+                rehypePlugins={[rehypeKatex]}
               >
                 {content}
               </ReactMarkdown>
             </div>
           </div>
 
-          {/* 🔬 智能物理实验室闸口 */}
+          {/* 交互仿真实验室闸口：仅在存在对应仿真组件或外链 HTML 时渲染 */}
           {hasSimulation && (
-            <div id="simulation" className={`mt-16 scroll-mt-24 border-t border-white/10 pt-10 pb-10 ${
-              currentSlug === 'jing-dian-gan-ying' ? 'mx-auto w-full max-w-[1540px]' : ''
-            }`}>
+            <div
+              id="simulation"
+              className={`mt-16 scroll-mt-24 border-t border-white/10 pt-10 pb-10 ${
+                isWideLayout ? 'mx-auto w-full max-w-[1540px]' : ''
+              }`}
+            >
               {SimulatorComponent ? (
                 <SimulatorComponent/>
               ) : (
@@ -432,24 +473,39 @@ export default async function NotePage({ params }) {
             </div>
           )}
 
+          {/* 同栏目上一篇 / 下一篇自动导航 */}
           {(previousArticle || nextArticle) && (
-            <nav aria-label="文章前后导航" className="mx-auto mt-10 grid w-full max-w-[56rem] grid-cols-1 gap-3 border-t border-white/[0.08] pt-8 sm:grid-cols-2 sm:gap-4">
+            <nav
+              aria-label="文章前后导航"
+              className="mx-auto mt-10 grid w-full max-w-[56rem] grid-cols-1 gap-3 border-t border-white/[0.08] pt-8 sm:grid-cols-2 sm:gap-4"
+            >
               {previousArticle ? (
                 <Link
-                  href={`/notes/${encodeURIComponent(previousArticle.slug)}`}
                   className="group rounded-2xl border border-white/[0.08] bg-[#081321]/55 p-4 transition hover:-translate-y-0.5 hover:border-cyan-300/25 hover:bg-cyan-400/[0.045] sm:p-5"
+                  href={`/notes/${encodeURIComponent(previousArticle.slug)}`}
                 >
-                  <span className="block text-[11px] font-mono tracking-wider text-slate-500">← 上一{navUnit}</span>
-                  <span className="mt-2 block break-words text-sm font-medium text-slate-200 transition group-hover:text-cyan-100">{previousArticle.title}</span>
+                  <span className="block text-[11px] font-mono tracking-wider text-slate-500">
+                    ← 上一{navUnit}
+                  </span>
+                  <span className="mt-2 block break-words text-sm font-medium text-slate-200 transition group-hover:text-cyan-100">
+                    {previousArticle.title}
+                  </span>
                 </Link>
-              ) : <div className="hidden sm:block" />}
+              ) : (
+                <div className="hidden sm:block" />
+              )}
+
               {nextArticle && (
                 <Link
+                  className={nextLinkClass}
                   href={`/notes/${encodeURIComponent(nextArticle.slug)}`}
-                  className={`group rounded-2xl border border-white/[0.08] bg-[#081321]/55 p-4 transition hover:-translate-y-0.5 hover:border-cyan-300/25 hover:bg-cyan-400/[0.045] sm:p-5 ${previousArticle ? '' : 'sm:col-start-2'}`}
                 >
-                  <span className="block text-[11px] font-mono tracking-wider text-slate-500 sm:text-right">下一{navUnit} →</span>
-                  <span className="mt-2 block break-words text-sm font-medium text-slate-200 transition group-hover:text-cyan-100 sm:text-right">{nextArticle.title}</span>
+                  <span className="block text-[11px] font-mono tracking-wider text-slate-500 sm:text-right">
+                    下一{navUnit} →
+                  </span>
+                  <span className="mt-2 block break-words text-sm font-medium text-slate-200 transition group-hover:text-cyan-100 sm:text-right">
+                    {nextArticle.title}
+                  </span>
                 </Link>
               )}
             </nav>
