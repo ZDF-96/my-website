@@ -144,7 +144,7 @@ export default function AcademicPortal() {
       {/* ========================================== */}
       {/* 左侧信息栏 */}
       {/* ========================================== */}
-      <aside className="site-profile-sidebar relative z-20 w-full md:w-72 h-auto max-h-[35vh] md:max-h-full md:h-full shrink-0 flex flex-col bg-[#08111f]/85 backdrop-blur-2xl border-b md:border-b-0 md:border-r border-white/[0.08] p-4 md:p-8 shadow-[4px_0_30px_rgba(0,0,0,0.45)] overflow-y-auto overflow-x-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden min-w-0">
+      <aside className="site-profile-sidebar relative z-20 w-full md:w-64 h-auto max-h-[35vh] md:max-h-full md:h-full shrink-0 flex flex-col bg-[#08111f]/85 backdrop-blur-2xl border-b md:border-b-0 md:border-r border-white/[0.08] p-4 md:p-6 shadow-[4px_0_30px_rgba(0,0,0,0.45)] overflow-y-auto overflow-x-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden min-w-0">
         
         <QuantumParticles />
 
