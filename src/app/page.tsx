@@ -144,7 +144,7 @@ export default function AcademicPortal() {
       {/* ========================================== */}
       {/* 左侧信息栏 */}
       {/* ========================================== */}
-      <aside className="relative z-20 w-full md:w-72 h-auto max-h-[35vh] md:max-h-full md:h-full shrink-0 flex flex-col bg-[#08111f]/85 backdrop-blur-2xl border-b md:border-b-0 md:border-r border-white/[0.08] p-4 md:p-8 shadow-[4px_0_30px_rgba(0,0,0,0.45)] overflow-y-auto overflow-x-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden min-w-0">
+      <aside className="site-profile-sidebar relative z-20 w-full md:w-72 h-auto max-h-[35vh] md:max-h-full md:h-full shrink-0 flex flex-col bg-[#08111f]/85 backdrop-blur-2xl border-b md:border-b-0 md:border-r border-white/[0.08] p-4 md:p-8 shadow-[4px_0_30px_rgba(0,0,0,0.45)] overflow-y-auto overflow-x-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden min-w-0">
         
         <QuantumParticles />
 
@@ -256,6 +256,22 @@ export default function AcademicPortal() {
             <GlobalSearchLauncher />
           </nav>
         </header>
+
+        {/* 全站滚动字幕：固定在顶部导航与主内容滚动区之间，栏目切换时保持可见。 */}
+        <div className="site-notice-bar relative z-20 flex h-9 w-full shrink-0 items-center overflow-hidden border-y border-cyan-300/[0.08] bg-[#08111f]/85">
+          <div
+            className="site-notice-viewport relative h-full w-full overflow-hidden whitespace-nowrap"
+            role="note"
+            aria-label="网站说明"
+            tabIndex={0}
+          >
+            <div className="site-notice-track flex w-max items-center">
+              <span className="site-notice-gradient text-[11px] font-light tracking-[0.08em] sm:text-xs">
+                本人学识有限，内容若有疏漏，欢迎指正，敬请包涵。同时也希望能帮助到大家，谢谢！
+              </span>
+            </div>
+          </div>
+        </div>
 
         <div 
           ref={scrollContainerRef}
@@ -619,7 +635,7 @@ function AboutContent() {
           <div className="space-y-5 md:space-y-6 text-white/60 leading-relaxed md:leading-loose text-sm md:text-base font-light w-full">
             <p className="flex items-start gap-3 w-full">
               <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-cyan-400 shrink-0 shadow-[0_0_8px_rgba(34,211,238,0.8)]" />
-              <span className="flex-1 min-w-0 break-words">毕业于 <strong className="text-white font-medium">华中师范大学 粒子物理研究所</strong>，师从李新强教授。</span>
+              <span className="flex-1 min-w-0 break-words">毕业于 <strong className="text-white font-medium">华中师范大学 粒子物理研究所</strong>。</span>
             </p>
             
             <p className="flex items-start gap-3 w-full">

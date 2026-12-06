@@ -47,6 +47,8 @@ import QuanXiChengXiangSim from '@/components/physics-dong-hua/quan-xi-cheng-xia
 import KirchhoffLawSimulation from '@/components/physics-dong-hua/ji-er-huo-fu-ding-lv';
 import KonigTheoremLab from '@/components/physics-dong-hua/ke-ni-xi';
 import LightParticleOrWaveLab from '@/components/physics-dong-hua/guang-shi-li-zi-hai-shi-bo';
+import LagrangeMechanicsLab from '@/components/physics-dong-hua/la-ge-lang-ri';
+
 
 // ==================== 目录与历史排序兜底配置 ====================
 // Markdown 笔记存放根目录
@@ -110,6 +112,7 @@ const SIMULATOR_MAP = {
   // 新增：光是粒子还是波之争（同时兼容拼音与英文文件名）
   'guang-shi-li-zi-hai-shi-bo': LightParticleOrWaveLab,
   'light-particle-or-wave': LightParticleOrWaveLab,
+   'la-ge-lang-ri': LagrangeMechanicsLab,
 };
 
 // ==================== Frontmatter 解析工具 ====================
@@ -381,53 +384,55 @@ export default async function NotePage({ params }) {
               发布日期: {displayDate}
             </p>
 
-            {/* 可折叠小节目录（2 个以上小节时自动显示） */}
-            {headings.length >= 2 && (
-              <details
-                open={headings.length <= 8}
-                className="group mb-10 overflow-hidden rounded-2xl border border-white/[0.08] bg-[#081321]/55"
-              >
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-4 py-3.5 text-sm text-cyan-100/90 transition hover:bg-white/[0.025] [&::-webkit-details-marker]:hidden sm:px-5">
-                  <span className="flex items-center gap-2.5">
-                    <span className="h-4 w-1 rounded-full bg-cyan-400/75 shadow-[0_0_8px_rgba(34,211,238,0.45)]" />
-                    本篇目录
-                  </span>
-                  <span className="flex items-center gap-3 text-xs text-slate-400">
-                    {headings.length} 个小节
-                    <span className="transition-transform group-open:rotate-180">⌄</span>
-                  </span>
-                </summary>
-                <nav
-                  aria-label="本篇目录"
-                  className="max-h-64 overflow-y-auto border-t border-white/[0.06] px-4 py-3 sm:px-5"
-                >
-                  <ol className="space-y-1.5">
-                    {headings.map((heading) => (
-                      <li
-                        key={heading.id}
-                        className={heading.level === 3 ? 'ml-4 border-l border-white/[0.08] pl-3' : ''}
-                      >
-                        <a
-                          href={`#${encodeURIComponent(heading.id)}`}
-                          className="block rounded-md py-1 text-sm leading-relaxed text-slate-300/75 transition hover:text-cyan-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300/60"
-                        >
-                          {heading.title}
-                        </a>
-                      </li>
-                    ))}
-                    {hasSimulation && (
-                      <li className="pt-1.5 mt-1.5 border-t border-white/[0.06]">
-                        <a
-                          href="#simulation"
-                          className="block rounded-md py-1 text-sm font-medium leading-relaxed text-cyan-300/85 transition hover:text-cyan-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300/60"
-                        >
-                          交互仿真实验 →
-                        </a>
-                      </li>
-                    )}
-                  </ol>
-                </nav>
-              </details>
+            {/* 可折叠小节目录；仿真直达链接独立显示，避免被折叠隐藏 */}
+            {(headings.length >= 2 || hasSimulation) && (
+              <div className="mb-10">
+                {headings.length >= 2 && (
+                  <details
+                    open={headings.length <= 8}
+                    className="group overflow-hidden rounded-2xl border border-white/[0.08] bg-[#081321]/55"
+                  >
+                    <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-4 py-3.5 text-sm text-cyan-100/90 transition hover:bg-white/[0.025] [&::-webkit-details-marker]:hidden sm:px-5">
+                      <span className="flex items-center gap-2.5">
+                        <span className="h-4 w-1 rounded-full bg-cyan-400/75 shadow-[0_0_8px_rgba(34,211,238,0.45)]" />
+                        本篇目录
+                      </span>
+                      <span className="flex items-center gap-3 text-xs text-slate-400">
+                        {headings.length} 个小节
+                        <span className="transition-transform group-open:rotate-180">⌄</span>
+                      </span>
+                    </summary>
+                    <nav
+                      aria-label="本篇目录"
+                      className="max-h-64 overflow-y-auto border-t border-white/[0.06] px-4 py-3 sm:px-5"
+                    >
+                      <ol className="space-y-1.5">
+                        {headings.map((heading) => (
+                          <li
+                            key={heading.id}
+                            className={heading.level === 3 ? 'ml-4 border-l border-white/[0.08] pl-3' : ''}
+                          >
+                            <a
+                              href={`#${encodeURIComponent(heading.id)}`}
+                              className="block rounded-md py-1 text-sm leading-relaxed text-slate-300/75 transition hover:text-cyan-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300/60"
+                            >
+                              {heading.title}
+                            </a>
+                          </li>
+                        ))}
+                      </ol>
+                    </nav>
+                  </details>
+                )}
+                {hasSimulation && (
+                  <a
+                    href="#simulation"
+                    className="mt-2 inline-flex rounded-lg border border-cyan-400/20 bg-cyan-500/[0.06] px-3.5 py-2 text-sm font-medium text-cyan-300/90 transition hover:border-cyan-300/40 hover:bg-cyan-500/10 hover:text-cyan-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300/60"
+                  >
+                    交互仿真实验 →
+                  </a>
+                )}
+              </div>
             )}
 
             {/* Markdown + KaTeX 正文渲染区 */}

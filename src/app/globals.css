@@ -282,3 +282,179 @@ body {
     }
   }
 }
+
+/* 字幕单句滚动、字体流光，并在上下边缘显示循环流动的微光。 */
+.site-notice-bar {
+  --site-notice-travel: 100vw;
+}
+
+@media (min-width: 768px) {
+  .site-notice-bar {
+    --site-notice-travel: calc(100vw - 18rem);
+  }
+}
+
+@keyframes site-notice-scroll {
+  from { transform: translate(var(--site-notice-travel), -50%); }
+  to { transform: translate(-100%, -50%); }
+}
+
+@keyframes site-notice-border-flow {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(520%); }
+}
+
+@keyframes site-glow-breathe {
+  0%, 100% { opacity: 0.5; filter: brightness(0.9); }
+  50% { opacity: 1; filter: brightness(1.45); }
+}
+
+@keyframes site-notice-glow {
+  from { background-position: 0% 50%; }
+  to {
+    background-position: 200% 50%;
+  }
+}
+
+.site-notice-track {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  animation: site-notice-scroll 28s linear infinite;
+  will-change: transform;
+}
+
+.site-notice-bar::before,
+.site-notice-bar::after {
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  width: 24%;
+  height: 1px;
+  pointer-events: none;
+  content: '';
+  background: linear-gradient(90deg, transparent, rgba(34, 211, 238, 0.35), rgba(165, 243, 252, 0.95), rgba(59, 130, 246, 0.65), transparent);
+  box-shadow: 0 0 8px rgba(34, 211, 238, 0.5);
+  animation: site-notice-border-flow 6s linear infinite, site-glow-breathe 2.8s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.site-notice-bar::before {
+  top: 0;
+  opacity: 0.65;
+  animation-delay: -3s;
+}
+
+.site-notice-bar::after {
+  bottom: 0;
+}
+
+/* 个人介绍与主内容的分隔光轨：桌面纵向流动，窄屏横向流动。 */
+@keyframes site-profile-divider-flow-x {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(500%); }
+}
+
+@keyframes site-profile-divider-flow-y {
+  from { transform: translateY(-100%); }
+  to { transform: translateY(500%); }
+}
+
+.site-profile-sidebar::after {
+  position: absolute;
+  z-index: 30;
+  bottom: 0;
+  left: 0;
+  width: 22%;
+  height: 1px;
+  pointer-events: none;
+  content: '';
+  background: linear-gradient(90deg, transparent, rgba(34, 211, 238, 0.4), rgba(224, 242, 254, 0.95), rgba(59, 130, 246, 0.6), transparent);
+  box-shadow: 0 0 9px rgba(34, 211, 238, 0.55);
+  animation: site-profile-divider-flow-x 7s linear infinite, site-glow-breathe 3.2s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@media (min-width: 768px) {
+  .site-profile-sidebar::after {
+    top: 0;
+    right: 0;
+    bottom: auto;
+    left: auto;
+    width: 1px;
+    height: 22%;
+    background: linear-gradient(180deg, transparent, rgba(34, 211, 238, 0.4), rgba(224, 242, 254, 0.95), rgba(59, 130, 246, 0.6), transparent);
+    box-shadow: 0 0 9px rgba(34, 211, 238, 0.55);
+    animation-name: site-profile-divider-flow-y, site-glow-breathe;
+  }
+}
+
+.site-notice-gradient {
+  display: inline-block;
+  color: transparent;
+  background: linear-gradient(90deg, #67e8f9, #e0f2fe, #22d3ee, #93c5fd, #67e8f9);
+  background-size: 200% 100%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: site-notice-glow 3.5s linear infinite;
+}
+
+.site-notice-viewport:hover .site-notice-track,
+.site-notice-viewport:focus .site-notice-track {
+  animation-play-state: paused;
+}
+
+.site-notice-viewport:hover .site-notice-gradient,
+.site-notice-viewport:focus .site-notice-gradient {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-notice-bar::before,
+  .site-notice-bar::after {
+    left: 0;
+    width: 100%;
+    opacity: 0.35;
+    transform: none;
+    animation: none;
+  }
+
+  .site-notice-track {
+    animation: none;
+    position: static;
+    left: auto;
+    width: 100%;
+    margin-inline: auto;
+    justify-content: center;
+    transform: none;
+    text-align: center;
+  }
+
+  .site-notice-gradient {
+    color: #a5f3fc;
+    background: none;
+    -webkit-text-fill-color: currentColor;
+    animation: none;
+  }
+
+  .site-profile-sidebar::after {
+    left: 0;
+    width: 100%;
+    opacity: 0.35;
+    transform: none;
+    animation: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) and (min-width: 768px) {
+  .site-profile-sidebar::after {
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: auto;
+    width: 1px;
+    height: 100%;
+    transform: none;
+  }
+}
