@@ -48,6 +48,7 @@ import KirchhoffLawSimulation from '@/components/physics-dong-hua/ji-er-huo-fu-d
 import KonigTheoremLab from '@/components/physics-dong-hua/ke-ni-xi';
 import LightParticleOrWaveLab from '@/components/physics-dong-hua/guang-shi-li-zi-hai-shi-bo';
 import LagrangeMechanicsLab from '@/components/physics-dong-hua/la-ge-lang-ri';
+import InductionCookerDemo from '@/components/physics-dong-hua/dian-ci-lu';
 
 
 // ==================== 目录与历史排序兜底配置 ====================
@@ -113,6 +114,7 @@ const SIMULATOR_MAP = {
   'guang-shi-li-zi-hai-shi-bo': LightParticleOrWaveLab,
   'light-particle-or-wave': LightParticleOrWaveLab,
    'la-ge-lang-ri': LagrangeMechanicsLab,
+  'dian-ci-lu': InductionCookerDemo,
 };
 
 // ==================== Frontmatter 解析工具 ====================
